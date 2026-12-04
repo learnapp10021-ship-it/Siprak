@@ -101,6 +101,16 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
     return () => data?.subscription?.unsubscribe?.()
   }
 
+  // Unggahan laporan QAD: SEMUA logika (pencocokan, jatah, anti-ganda, status) ada di fungsi Postgres di server.
+  // Klien hanya mengirim baris dan menampilkan hasil. dry=true: pratinjau tanpa menyimpan.
+  async function rpcUpload(fn, rows, dry) {
+    const { data, error } = await client.rpc(fn, { p_rows: rows, p_dry: !!dry })
+    if (error) throw new Error(error.message || String(error))
+    return data
+  }
+  const uploadKedatangan = (rows, dry) => rpcUpload('nrb_upload_kedatangan', rows, dry)
+  const uploadSerah = (rows, dry) => rpcUpload('nrb_upload_serah', rows, dry)
+
   // ---------- baca ----------
   async function fetchTable(k) {
     const { t } = TABLES[k]
@@ -375,5 +385,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
     }
   }
 
-  return { sync, write, newTx, session, signIn, signOut, loginUsers, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, onAuth, _readAll: readAll }
 }

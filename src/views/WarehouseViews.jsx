@@ -3,6 +3,7 @@ import { useApp } from '../store'
 import { Hd, Empty, Pill, Confirm, SrlPicker, SrlHead, useSrlPick, useMore, fokusJumlah } from '../components/ui'
 import { D, TODAY, days, sum } from '../lib/utils'
 import { SerahPenerima } from './SerahView'
+import { QadConnected } from '../components/QadUpload'
 
 const BANYAK = 6 // di atas ini, daftar barang dalam satu SRL diberi kolom cari
 
@@ -123,7 +124,7 @@ const progDtgMap = (db, sel) => {
 }
 
 export function VDtg() {
-  const { db, sel } = useApp()
+  const { db, sel, me } = useApp()
   // dihitung sekali per perubahan data, bukan setiap mengetik di kolom cari
   const { n, g, prog } = useMemo(() => {
     const g = {}
@@ -139,6 +140,7 @@ export function VDtg() {
   return (
     <>
       <Hd t="Kedatangan barang" s="Pilih nomor SRL, lalu catat barang yang tiba." />
+      {me.role === 'Admin Warehouse' ? <QadConnected kind="kedatangan" /> : null}
       {n ? (
         <>
           <SrlPicker {...pk} />
@@ -263,7 +265,7 @@ const readMode = () => {
 }
 
 export function VSrh() {
-  const { db, sel } = useApp()
+  const { db, sel, me } = useApp()
   const [mode, setMode] = useState(readMode)
   const pilih = m => {
     setMode(m)
@@ -285,6 +287,7 @@ export function VSrh() {
   return (
     <>
       <Hd t="Serah terima" s={srl ? 'Pilih nomor SRL. Barang dikelompokkan per penerima, kebutuhan terdekat di atas.' : 'Cari penerima, lalu serahkan semua barangnya sekaligus, lintas SRL.'} />
+      {me.role === 'Admin Warehouse' ? <QadConnected kind="serah" /> : null}
       <div className="sh-modes" role="group" aria-label="Cara menampilkan">
         <button className="chip" aria-pressed={!srl} onClick={() => pilih('org')}>Per penerima</button>
         <button className="chip" aria-pressed={srl} onClick={() => pilih('srl')}>Per SRL</button>

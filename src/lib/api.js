@@ -91,3 +91,6 @@ const newTxAS = () => {
 export const sync = supa ? supa.sync : syncAS
 export const write = supa ? supa.write : writeAS
 export const newTx = supa ? newTxSupa : newTxAS
+
+// Unggahan laporan QAD (hanya jalur Supabase; fungsinya dijalankan server dan membatasi ke Admin Warehouse).
+export const qad = supa ? { kedatangan: supa.uploadKedatangan, serah: supa.uploadSerah } : null
