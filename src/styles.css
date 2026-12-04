@@ -1316,3 +1316,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fill)}
   .pill{font-size:13px;padding:3px 9px}
   .empty{padding:32px 20px;font-size:15px}
 }
+
+/* Panel unggah QAD: tampak sebagai kartu yang bisa dibuka (ada panah dan petunjuk) */
+.qad{border-left:4px solid var(--brand)}
+.qad>summary{list-style:none;justify-content:space-between;gap:12px}
+.qad>summary::-webkit-details-marker{display:none}
+.qad>summary::after{content:"Buka ▾";flex:none;font-size:14px;font-weight:600;color:var(--brand)}
+.qad[open]>summary::after{content:"Tutup ▴"}
