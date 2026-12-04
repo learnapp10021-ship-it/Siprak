@@ -17,3 +17,33 @@ menampilkan galat konfigurasi, bukan mode demo (demo hanya jika `VITE_ALLOW_DEMO
 - Tulis: tiap perubahan dijaga "nilai lama masih sama" (tidak menimpa perubahan orang lain, otomatis diulang), rencana tulis dicatat di tabel `tx` (PENDING lalu OK), kirim ulang dengan tx sama tidak menggandakan data.
 - Batas: tanpa transaksi database, putus koneksi di tengah rencana menunggu klien yang sama mengirim ulang. RLS saat ini memercayai semua pengguna login; penegakan peran di database butuh fungsi Postgres (RPC), langkah lanjutan yang disarankan.
 - Cakupan skema yang diasumsikan: nama kolom sama dengan sheet lama (lihat `SCHEMA` di `backend/src/server.gs`) dan tiap tabel punya `seq` identity. Belum dites ke database asli (server saya tidak bisa menjangkau Supabase); uji dulu dengan beberapa akun sebelum dipakai massal.
+
+## Unggah laporan QAD (kedatangan) dan laporan pengeluaran per SRL (serah terima)
+
+Hak akses: hanya **Admin Warehouse** (menu Kedatangan dan Serah terima). Server juga menolak peran lain; tombol di klien hanyalah kemudahan.
+
+**Prinsip:** seluruh logika pencocokan, pembagian jatah, anti-ganda, dan penentuan status ada di **server** (fungsi Postgres). Klien hanya membaca file, mengirim baris, dan menampilkan hasil. Klien tidak pernah menulis langsung ke tabel `kedatangan` / `serahterima` dari unggahan. Logika lengkapnya ada di dokumen "NRB: Logika Kedatangan dan Serah Terima dari Laporan QAD".
+
+Alur (sama untuk keduanya): pilih file → klien membaca dan memetakan kolom → `rpc` dengan `p_dry=true` (pratinjau, tidak menyimpan) → ringkasan + tabel per baris → tombol **Simpan** memanggil `rpc` dengan `p_dry=false` → data aplikasi dimuat ulang. Maksimal 3000 baris per unggahan (file lebih besar harus dibagi). Balikan server: `{ ringkas, baris[{status, alasan, ...}], disimpan }`.
+
+| | Kedatangan | Serah terima |
+|---|---|---|
+| Fungsi | `nrb_upload_kedatangan(p_rows, p_dry)` | `nrb_upload_serah(p_rows, p_dry)` |
+| File | Laporan QAD "Receipt PO Transactions" (.xlsx, sheet `Data`) | Laporan pengeluaran per SRL (.xls) |
+| Baris dikirim | `ref, item, qty, tgl, po, line, receiver, sj, supplier, uom, site, desc` | `srl, kode, tgl, qty, desc` |
+| `ref` | `Receiver\|Purchase Order\|Line` | - |
+| Dilewati klien | baris tanpa Item Number | baris judul grup, SUB TOTAL, GRAND TOTAL, judul berulang (SRL atau Kode kosong) |
+| Tidak dikirim | harga, kurs, mata uang | harga, jumlah, dept, crew |
+
+Aturan pembaca file (`src/lib/qad.js`): `item`, `srl`, dan `kode` selalu **string** (tidak jadi angka ilmiah, nol di depan dipertahankan); tanggal menjadi `YYYY-MM-DD` tanpa pengaruh zona waktu (nomor seri Excel, ISO, dd/mm/yyyy, dd-Mon-yy); sheet `Data` dipilih untuk kedatangan, untuk serah terima dipakai sheet pertama yang memuat judul kolom.
+
+Status dari server:
+- Kedatangan: `dicatat`, `sebagian`, `menunggu_validasi`, `kelebihan`, `bukan_nrb`, `sudah_diproses`, `berbeda_dari_tercatat`, `tidak_valid`.
+- Serah terima: `dicatat`, `sebagian`, `menunggu_kedatangan`, `belum_divalidasi`, `tidak_ditemukan`, `sudah_diproses`, `lebih_kecil_dari_tercatat`, `tidak_valid`.
+
+**Syarat data agar cocok:**
+- **Kode di master item harus sama persis dengan Item Number di QAD.**
+- **Nomor SRL harus sama dengan nomor SRL dari ERO.**
+Bila tidak sama, baris tampil sebagai `bukan_nrb` / `tidak_ditemukan` dan tidak tercatat.
+
+Login: layar masuk memuat daftar nama dari `rpc login_users()` (boleh anon; hanya `id, n, dept, role` user aktif), lalu pengguna memasukkan PIN.
