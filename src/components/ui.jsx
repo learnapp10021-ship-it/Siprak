@@ -10,6 +10,31 @@ export const Hd = ({ t, s }) => (
     {s ? <p className="mut">{s}</p> : null}
   </div>
 )
+// Cari + filter ringkas: kolom cari selalu tampil, filter tambahan dilipat di balik tombol "Filter" (menghemat layar HP).
+// Isi filter tetap ada di DOM (hanya disembunyikan) supaya state dan label tidak hilang.
+export function Filters({ q, setQ, placeholder, label = 'Cari', active = 0, children }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <div className="flt">
+      <div className="flt-bar">
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} aria-label={label} enterKeyHint="search" />
+        {children ? (
+          <button type="button" className={'chip flt-btn' + (active ? ' on' : '')} aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
+            Filter{active ? <span className="bdg flt-n" aria-label={active + ' filter aktif'}>{active}</span> : null}
+          </button>
+        ) : null}
+      </div>
+      {children ? <div id={id} className="flt-panel" hidden={!open}>{children}</div> : null}
+    </div>
+  )
+}
+
+// Tombol aksi utama di dalam alur halaman (tidak melayang, tidak menutupi daftar).
+export const AddBar = ({ onClick, children }) => (
+  <div className="addbar"><button type="button" className="btn" onClick={onClick}>{children}</button></div>
+)
+
 export const Empty = ({ children }) => <div className="empty">{children}</div>
 export const Srl = ({ children, ...p }) => <div className="srl" {...p}>{children}</div>
 

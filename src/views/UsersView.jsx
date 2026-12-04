@@ -1,6 +1,6 @@
 import { useDeferredValue } from 'react'
 import { useApp } from '../store'
-import { Hd, Pill } from '../components/ui'
+import { Hd, Pill, Filters, AddBar, Empty } from '../components/ui'
 import { disp } from '../lib/utils'
 
 export function VUsr() {
@@ -13,8 +13,8 @@ export function VUsr() {
   return (
     <>
       <Hd t={wh ? 'Pengguna' : 'Pengguna ' + d} s={l.length + ' pengguna. Ketuk untuk mengubah.'} />
-      <div className="grid" style={{ gridColumn: '1/-1' }}>
-        <label>Cari<input value={ui.uq} onChange={e => setUi({ uq: e.target.value })} placeholder="Nama atau email" /></label>
+      <AddBar onClick={() => setUi({ eu: 'new', self: false })}>+ Tambah pengguna</AddBar>
+      <Filters q={ui.uq} setQ={v => setUi({ uq: v })} placeholder="Cari nama atau email" active={wh && d ? 1 : 0}>
         {wh && (
           <label>Departemen
             <select value={d} onChange={e => setUi({ ud: e.target.value })}>
@@ -23,7 +23,8 @@ export function VUsr() {
             </select>
           </label>
         )}
-      </div>
+      </Filters>
+      {l.length ? null : <Empty>Tidak ada pengguna yang cocok.</Empty>}
       {l.map(u => (
         <button key={u.id} className="urow" onClick={() => setUi({ eu: u.id, self: false })}>
           <span><b>{u.n}</b><br /><small className="mut">{u.role}, {u.dept}</small></span>
@@ -33,9 +34,6 @@ export function VUsr() {
           </span>
         </button>
       ))}
-      <div className="fabw" style={{ gridColumn: '1/-1' }}>
-        <button className="btn fab" onClick={() => setUi({ eu: 'new', self: false })}>+ Tambah pengguna</button>
-      </div>
     </>
   )
 }

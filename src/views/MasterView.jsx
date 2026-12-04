@@ -1,6 +1,6 @@
 import { useDeferredValue, useState, useMemo } from 'react'
 import { useApp } from '../store'
-import { Hd, Empty, Pill, useMore } from '../components/ui'
+import { Hd, Empty, Pill, useMore, Filters, AddBar } from '../components/ui'
 import { Dialog } from '../components/Dialog'
 import { cleanMaster, parseMaster } from '../lib/utils'
 
@@ -102,15 +102,15 @@ export function VMst() {
   return (
     <>
       <Hd t="Master item" s={db.M.length + ' item. Ketuk untuk mengubah. Kode tidak bisa diubah karena dipakai di request.'} />
-      <div className="grid" style={{ gridColumn: '1/-1' }}>
-        <label>Cari<input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Kode atau nama barang" /></label>
+      <AddBar onClick={() => setEd('new')}>+ Tambah item</AddBar>
+      <Filters q={q} setQ={setQ} placeholder="Cari kode atau nama barang" active={sat ? 1 : 0}>
         <label>Satuan
           <select value={sat} onChange={e => setSat(e.target.value)}>
             <option value="">Semua</option>
             {sats.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
-      </div>
+      </Filters>
       <div className="acts" style={{ gridColumn: '1/-1' }}>
         <button className="btn alt" onClick={() => setImp(true)}>Impor dari Excel</button>
       </div>
@@ -124,9 +124,6 @@ export function VMst() {
         </button>
       )) : <Empty>{db.M.length ? 'Tidak ada item yang cocok.' : 'Master item masih kosong. Tambah satu per satu atau impor dari Excel.'}</Empty>}
       {more}
-      <div className="fabw" style={{ gridColumn: '1/-1' }}>
-        <button className="btn fab" onClick={() => setEd('new')}>+ Tambah item</button>
-      </div>
       {ed && <ItemSheet key={ed == 'new' ? 'new' : ed.k} item={ed == 'new' ? null : ed} sats={sats} onClose={() => setEd(null)} />}
       {imp && <ImportSheet onClose={() => setImp(false)} />}
     </>

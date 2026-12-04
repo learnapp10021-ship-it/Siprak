@@ -219,19 +219,28 @@ describe('Barang 100% di dalam request yang masih berjalan', () => {
   })
 })
 
-describe('Histori tidak ada di navbar bawah', () => {
+describe('Navbar bawah per peran', () => {
   beforeAll(() => load())
 
-  it('di HP navbar bawah hanya Request saya dan Buat request; Histori ada di menu samping', async () => {
+  it('di HP navbar bawah User menampilkan Request saya, Buat request, dan Histori (tanpa tombol Lainnya)', async () => {
     const { container } = await open(mine)
     const nav = [...container.querySelectorAll('nav button')]
     const shown = nav.filter(b => !b.classList.contains('nv-x')).map(b => b.textContent.trim())
-    expect(shown).toEqual(['Request saya', 'Buat request'])
-    expect(nav.find(b => b.textContent.startsWith('Histori')).classList.contains('nv-x')).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: /^Buka menu/ }))
-    const drawer = await screen.findByRole('dialog', { name: 'Menu' })
-    fireEvent.click(within(drawer).getByRole('button', { name: /^Histori/ }))
+    expect(shown).toEqual(['Request saya', 'Buat request', 'Histori'])
+    expect(container.querySelectorAll('nav button.nv-x').length).toBe(0)
+    expect(container.querySelector('nav .nv-more')).toBeNull()
+    fireEvent.click(nav.find(b => b.textContent.startsWith('Histori')))
     await waitFor(() => expect(screen.getByRole('list', { name: /histori/i })).toBeTruthy())
+  })
+
+  it('Admin Warehouse: 3 menu harian + tombol Lainnya yang membuka menu samping', async () => {
+    const { container } = await open('wati.wh')
+    const nav = [...container.querySelectorAll('nav button')]
+    const shown = nav.filter(b => !b.classList.contains('nv-x')).map(b => b.textContent.trim().replace(/\d+$/, ''))
+    expect(shown).toEqual(['Validasi SRL', 'Kedatangan', 'Serah terima', 'Lainnya'])
+    fireEvent.click(container.querySelector('nav .nv-more'))
+    const drawer = await screen.findByRole('dialog', { name: 'Menu' })
+    expect(within(drawer).getByRole('button', { name: /^Master item/ })).toBeTruthy()
   })
 
   it('peran lain tidak terpengaruh: Atasan tetap menampilkan semua menunya di navbar bawah', async () => {

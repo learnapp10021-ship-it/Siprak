@@ -1261,3 +1261,58 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fill)}
   .qt td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}
   .qt td::before{content:attr(data-l);color:var(--mut);text-align:left;flex:none}
 }
+
+/* ==========================================================================
+   Lapisan UI/UX HP (Tugas 4). Hanya menimpa untuk layar sentuh/HP; desktop (>=1024px) tidak berubah.
+   ========================================================================== */
+
+/* Fokus terlihat jelas untuk keyboard dan pembaca layar */
+:where(button,a,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--focus,#2e6da4);outline-offset:2px}
+
+/* Aksi utama dalam alur halaman: tidak melayang, tidak menutupi daftar */
+.addbar{margin:12px 0 4px}
+.addbar .btn{width:100%;min-height:48px;font-size:16px}
+#app:has(.fabw) main{padding-bottom:0}
+
+/* Cari + Filter ringkas */
+.flt{margin:10px 0 6px}
+.flt-bar{display:flex;gap:8px;align-items:stretch}
+.flt-bar input{flex:1;min-width:0}
+.flt-btn{flex:none;min-width:88px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.flt-btn.on{border-color:var(--brand);color:var(--brand)}
+.flt-n{margin:0}
+.flt-panel{margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper)}
+.flt-panel[hidden]{display:none}
+.flt-panel label{display:grid;gap:5px;font-size:14px;font-weight:600}
+
+@media (max-width:1023px){
+  /* Navigasi bawah: ikon + label, area sentuh >= 44px, badge di sudut ikon */
+  #app nav{padding:0 2px env(safe-area-inset-bottom,0px)}
+  #app nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:6px 2px 5px;font-size:12px;font-weight:600;line-height:1.15}
+  #app nav button[aria-current=true]{font-weight:700}
+  #app nav button.nv-x{display:none}
+  #app nav .nv-t{display:block;text-align:center;max-width:100%;overflow-wrap:break-word;word-break:normal;hyphens:manual}
+  #app nav .nv-more[aria-current=true]{color:var(--brand);border-top-color:var(--brand);font-weight:700}
+  #app nav .nv-i{flex:none}
+  #app nav .bdg{position:absolute;top:3px;left:calc(50% + 6px);margin:0;min-width:18px;padding:0 5px;font-size:12px;line-height:18px}
+  #app main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:1024px){
+  #app nav .nv-i,#app nav .nv-more{display:none}
+  #app nav .nv-t{display:inline}
+}
+
+@media (max-width:699px){
+  /* Area sentuh minimal 44px */
+  .btn,.chip,.mi,.lnk,.ham,summary,select,input:not([type=checkbox]):not([type=radio]),textarea{min-height:44px}
+  .chip{padding:8px 14px;font-size:14px}
+  .acts{gap:10px}
+  .acts .btn{flex:1 1 140px}
+  .qrow .btn{min-height:48px}
+  /* Daftar dan kartu lebih lega */
+  .urow{min-height:64px;padding:14px 8px;gap:14px}
+  .row{padding:16px;margin-top:14px}
+  .item{padding:12px 14px}
+  .pill{font-size:13px;padding:3px 9px}
+  .empty{padding:32px 20px;font-size:15px}
+}

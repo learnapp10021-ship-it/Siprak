@@ -6,8 +6,30 @@ import { SaveBar } from './components/SaveBar'
 import { badgeCounts } from './lib/notes'
 import { VIEWS, preloadTabs } from './views/registry'
 
-// Menu bawah (HP/tablet) hanya untuk pekerjaan harian; menu lain ada di menu samping (hamburger). Desktop tetap menampilkan semua.
-const BOTTOM = { 'Admin Warehouse': ['dtg', 'srh'], 'Admin Dept': ['pool', 'kon'], User: ['req', 'new'] }
+// Menu bawah (HP/tablet): maksimal 4 tombol per peran. Menu yang tidak muat dikumpulkan di tombol "Lainnya" (membuka menu samping).
+// Desktop tetap menampilkan semua menu di sisi kiri.
+const BOTTOM = { 'Admin Warehouse': ['val', 'dtg', 'srh'], 'Admin Dept': ['pool', 'kon', 'allr', 'usr'], User: ['req', 'new', 'his'] }
+
+const P = {
+  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  plus: 'M12 8v8M8 12h8M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  clock: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  check: 'M8 12l3 3 5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  users: 'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 3.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM21 20v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8',
+  box: 'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8',
+  file: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+  user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM8.5 12l2.5 2.5L16 9.5',
+  truck: 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  swap: 'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
+  tag: 'M3 12V3h9l9 9-9 9-9-9zM7.5 7.5h.01',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+}
+const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', val: 'shield', dtg: 'truck', srh: 'swap', mst: 'tag', dash: 'grid' }
+const Ico = ({ k }) => (
+  <svg className="nv-i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={k === 'more' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={P[k] || P.list} /></svg>
+)
 
 export function Shell() {
   const { db, sel, ui, setUi, me, remote } = useApp()
@@ -71,9 +93,14 @@ export function Shell() {
               key={t[0]} className={hidden(t[0])} aria-current={t[0] == tab ? 'true' : undefined}
               onPointerDown={() => VIEWS[t[0]]?.preload()} onClick={() => setUi({ tab: t[0], menu: false, eu: null })}
             >
-              {t[1]}{cnt[t[0]] ? <span className="bdg" aria-label={cnt[t[0]] + ' menunggu'}>{cnt[t[0]]}</span> : null}
+              <Ico k={ICON[t[0]]} /><span className="nv-t">{t[1]}</span>{cnt[t[0]] ? <span className="bdg" aria-label={cnt[t[0]] + ' menunggu'}>{cnt[t[0]]}</span> : null}
             </button>
           ))}
+          {bottom && tabs.some(t => !bottom.includes(t[0])) ? (
+            <button className="nv-more" aria-current={bottom && !bottom.includes(tab) ? 'true' : undefined} aria-haspopup="dialog" aria-label={hamCnt ? 'Lainnya, ' + hamCnt + ' menunggu' : 'Lainnya'} onClick={() => setUi({ menu: true })}>
+              <Ico k="more" /><span className="nv-t">Lainnya</span>{hamCnt ? <span className="bdg" aria-hidden="true">{hamCnt}</span> : null}
+            </button>
+          ) : null}
         </nav>
       </div>
       <div
