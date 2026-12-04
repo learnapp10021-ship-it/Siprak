@@ -79,7 +79,7 @@ function Boot({ state, err, retry }) {
             <p><b>Menghubungkan ke server…</b></p>
             <p className="mut">
               {sec < 6 && (AUTH ? 'Mengambil data terbaru dari database.' : 'Mengambil data terbaru dari Google Sheets.')}
-              {sec >= 6 && sec < 15 && 'Masih memuat. Google Sheets kadang butuh beberapa detik, terutama saat ramai.'}
+              {sec >= 6 && sec < 15 && (AUTH ? 'Masih memuat. Koneksi bisa lambat saat ramai, mohon tunggu sebentar.' : 'Masih memuat. Google Sheets kadang butuh beberapa detik, terutama saat ramai.')}
               {sec >= 15 && 'Lebih lama dari biasanya. Periksa koneksi internet Anda; aplikasi akan terus mencoba.'}
             </p>
           </>
@@ -406,14 +406,14 @@ export function AppProvider({ children, initialUi: init }) {
 
   if (api.CONFIG_ERROR) return <Boot state="error" err={api.CONFIG_ERROR} />
   if (AUTH && authed == 'checking') return <Boot state="loading" />
-  if (AUTH && authed == 'out') return <Login signIn={signIn} />
+  if (AUTH && authed == 'out') return <Login signIn={signIn} loadUsers={AUTH.loginUsers} />
   if (boot.state != 'ready' || !db)
     return <Boot state={boot.state == 'error' ? 'error' : 'loading'} err={boot.err} retry={() => { setBoot({ state: 'loading', err: '' }); load() }} />
   if (!me && db.U.length) return <Login users={db.U} onPick={login} />
   if (!me && AUTH)
     return <Boot state="error" err={`Akun "${ui.me}" sudah bisa masuk tetapi belum terdaftar di tabel users (atau nonaktif). Hubungi admin.`} retry={logout} />
   if (!me)
-    return <Boot state="error" err="Sheet Users masih kosong. Isi pengguna atau jalankan seedDemo() di Apps Script." retry={() => { setBoot({ state: 'loading', err: '' }); load() }} />
+    return <Boot state="error" err="Data pengguna masih kosong. Hubungi admin." retry={() => { setBoot({ state: 'loading', err: '' }); load() }} />
 
   // 'sync' dipertahankan untuk header (teks status kecil di bawah nama)
   const status = { toastS, dismissToast, saving, net, sync: { pending: saving ? 1 : 0, err: net.ok ? '' : 'offline' }, retry, skip, refresh: load }

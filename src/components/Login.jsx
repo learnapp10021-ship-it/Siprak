@@ -1,38 +1,80 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import logo from '../assets/logo-dbc.png'
-import { REMOTE } from '../lib/api'
 
 const ORDER = ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']
 
-// Masuk: pilih pengguna + password. Untuk uji coba password belum diperiksa, boleh dikosongkan.
-export function Login({ users = [], onPick, signIn }) {
+const groupByRole = users =>
+  [...new Set([...ORDER, ...users.map(u => u.role)])]
+    .map(r => [r, users.filter(u => u.role == r).sort((a, b) => String(a.n).localeCompare(String(b.n)))])
+    .filter(([, a]) => a.length)
+
+// Masuk. Jalur database (signIn + loadUsers): pilih nama dari daftar pengguna aktif, lalu PIN angka.
+// Jalur lokal (onPick): pilih pengguna saja, hanya untuk pengembangan.
+export function Login({ users = [], onPick, signIn, loadUsers }) {
   const [uid, setUid] = useState('')
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
-  const sel = useRef(null)
   const [busy, setBusy] = useState(false)
+  const [list, setList] = useState(signIn ? null : users) // null = sedang memuat
+  const [loadErr, setLoadErr] = useState('')
+  const sel = useRef(null)
+  const pin = useRef(null)
 
-  const roles = [...new Set([...ORDER, ...users.map(u => u.role)])]
-    .map(r => [r, users.filter(u => u.role == r).sort((a, b) => a.n.localeCompare(b.n))])
-    .filter(([, a]) => a.length)
+  const load = useCallback(() => {
+    if (!signIn || !loadUsers) return
+    setList(null)
+    setLoadErr('')
+    return loadUsers().then(
+      a => setList(a),
+      () => setLoadErr('Daftar pengguna tidak bisa dimuat. Periksa koneksi, lalu coba lagi.')
+    )
+  }, [signIn, loadUsers])
+
+  useEffect(() => {
+    let live = true
+    if (signIn && loadUsers) {
+      loadUsers().then(
+        a => live && setList(a),
+        () => live && setLoadErr('Daftar pengguna tidak bisa dimuat. Periksa koneksi, lalu coba lagi.')
+      )
+    }
+    return () => { live = false }
+  }, [signIn, loadUsers])
+
+  const roles = groupByRole(list || [])
 
   const submit = async e => {
     e.preventDefault()
-    if (signIn) {
-      if (busy) return
-      if (!uid.trim() || !pw) { setErr('Isi ID pengguna dan PIN.'); return }
-      setBusy(true)
-      const r = await signIn(uid, pw).catch(() => ({ ok: false, err: 'Tidak bisa terhubung ke server. Coba lagi.' }))
-      if (!r.ok) { setErr(r.err); setPw(''); setBusy(false) }
+    if (busy) return
+    if (!uid) {
+      setErr('Pilih nama Anda terlebih dahulu.')
+      sel.current?.focus()
       return
     }
-    if (!uid) {
-      setErr('Pilih pengguna terlebih dahulu.')
-      sel.current?.focus()
+    if (signIn) {
+      if (!pw) { setErr('Isi PIN.'); pin.current?.focus(); return }
+      setBusy(true)
+      const r = await signIn(uid, pw).catch(() => ({ ok: false, err: 'Tidak bisa terhubung ke server. Coba lagi.' }))
+      if (!r.ok) { setErr(r.err); setPw(''); setBusy(false); pin.current?.focus() }
       return
     }
     onPick(uid)
   }
+
+  const picker = (
+    <select
+      ref={sel} className="login-in" value={uid} aria-label="Nama pengguna" aria-invalid={err && !uid ? 'true' : undefined}
+      disabled={signIn && list === null}
+      onChange={e => { setUid(e.target.value); setErr('') }}
+    >
+      <option value="">{signIn && list === null ? 'Memuat daftar nama…' : 'Pilih nama'}</option>
+      {roles.map(([r, a]) => (
+        <optgroup key={r} label={r}>
+          {a.map(u => <option key={u.id} value={u.id} disabled={!!u.off}>{u.n} ({u.dept}){u.off ? ', nonaktif' : ''}</option>)}
+        </optgroup>
+      ))}
+    </select>
+  )
 
   return (
     <div className="login">
@@ -40,31 +82,21 @@ export function Login({ users = [], onPick, signIn }) {
       <p className="login-sub">Nota Request Barang</p>
       <form className="login-card" onSubmit={submit} noValidate>
         {err ? <div className="login-err" role="alert">{err}</div> : null}
-        {signIn ? (
+        {signIn && loadErr ? (
+          <div className="login-err" role="alert">
+            {loadErr}
+            <button type="button" className="login-retry" onClick={load}>Coba lagi</button>
+          </div>
+        ) : picker}
+        {signIn && loadErr ? null : (
           <input
-            className="login-in" placeholder="ID pengguna" aria-label="ID pengguna" autoComplete="username" autoCapitalize="none" autoCorrect="off"
-            value={uid} onChange={e => { setUid(e.target.value); setErr('') }} autoFocus
+            ref={pin} className="login-in" type="password" placeholder={signIn ? 'PIN' : 'Password'} aria-label={signIn ? 'PIN' : 'Password'}
+            value={pw} onChange={e => { setPw(signIn ? e.target.value.replace(/\D/g, '') : e.target.value); setErr('') }}
+            autoComplete="current-password" inputMode={signIn ? 'numeric' : undefined} pattern={signIn ? '[0-9]*' : undefined}
           />
-        ) : <select
-          ref={sel} className="login-in" value={uid} aria-label="Pengguna" aria-invalid={err ? 'true' : undefined}
-          onChange={e => { setUid(e.target.value); setErr('') }}
-        >
-          <option value="">Pilih pengguna</option>
-          {roles.map(([r, a]) => (
-            <optgroup key={r} label={r}>
-              {a.map(u => <option key={u.id} value={u.id} disabled={!!u.off}>{u.n} ({u.dept}){u.off ? ', nonaktif' : ''}</option>)}
-            </optgroup>
-          ))}
-        </select>}
-        <input
-          className="login-in" type="password" placeholder={signIn ? 'PIN' : 'Password'} aria-label={signIn ? 'PIN' : 'Password'}
-          value={pw} onChange={e => { setPw(e.target.value); setErr('') }} autoComplete="current-password"
-          inputMode={signIn ? 'numeric' : undefined}
-        />
-        <button type="submit" className="login-btn" disabled={busy}>{busy ? 'Memeriksa…' : 'Login'}</button>
-        {!REMOTE && !signIn && <p className="login-demo" role="note">Mode demo: data contoh dan tidak tersimpan ke Google Sheets.</p>}
+        )}
+        <button type="submit" className="login-btn" disabled={busy || (signIn && (list === null || !!loadErr))}>{busy ? 'Memeriksa…' : 'Login'}</button>
         <img className="login-logo" src={logo} width="334" height="167" decoding="async" alt="DBC, Inspired to Exceed" />
-        {!signIn && <p className="login-note">Mode uji coba: password belum diperiksa, boleh dikosongkan.</p>}
       </form>
     </div>
   )

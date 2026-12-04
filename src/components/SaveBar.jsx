@@ -38,7 +38,7 @@ export function SaveBar() {
         <div>
           <b>Menyimpan {apa}…</b>
           <small>
-            {saving.note || (lama ? 'Masih menyimpan. Google Sheets kadang butuh beberapa detik. Jangan tutup halaman.' : 'Menulis ke spreadsheet, lalu memeriksa ulang.')}
+            {saving.note || (lama ? 'Masih menyimpan. Koneksi bisa lambat. Jangan tutup halaman.' : 'Menyimpan, lalu memeriksa ulang.')}
           </small>
         </div>
       </div>

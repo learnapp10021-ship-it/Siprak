@@ -88,6 +88,14 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
   async function signOut() {
     await client.auth.signOut()
   }
+  // Daftar pengguna aktif untuk layar login (rpc boleh dipanggil tanpa login). Hanya id, nama, dept, role.
+  async function loginUsers() {
+    const { data, error } = await client.rpc('login_users')
+    if (error) throw errOf(error, 'daftar pengguna')
+    return (Array.isArray(data) ? data : [])
+      .filter(u => u && u.id)
+      .map(u => ({ id: String(u.id), n: String(u.n ?? u.id), dept: String(u.dept ?? ''), role: String(u.role ?? '') }))
+  }
   function onAuth(cb) {
     const { data } = client.auth.onAuthStateChange((_e, s) => cb(s?.user ? { id: idOf(s.user.email) } : null))
     return () => data?.subscription?.unsubscribe?.()
@@ -367,5 +375,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
     }
   }
 
-  return { sync, write, newTx, session, signIn, signOut, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, signOut, loginUsers, onAuth, _readAll: readAll }
 }

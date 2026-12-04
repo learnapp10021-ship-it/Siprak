@@ -1232,3 +1232,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fill)}
 @media screen and (min-width:700px) and (max-width:1023px){
   #app main.v-req,#app main.v-his,#app main.v-tim,#app main.v-allr{column-width:auto;columns:1;max-width:920px}
 }
+
+/* Login: tombol coba lagi saat daftar nama gagal dimuat */
+.login-retry{display:block;width:100%;min-height:44px;margin-top:10px;font:inherit;font-size:16px;color:#a94442;background:#fff;border:1px solid #ebccd1;border-radius:4px;cursor:pointer}
+@media (hover:hover){.login-retry:hover{background:#fbeeee}}
