@@ -99,3 +99,14 @@ select proname from pg_proc where pronamespace='public'::regnamespace
   and proname in ('arsip_ambil','arsip_hapus','arsip_final','nrb_untuk_kon','nrb_upload_kedatangan','nrb_upload_serah')
   and prosrc ~* '(select\s+\*|row_to_json|to_jsonb|jsonb_populate|%rowtype)';
 ```
+
+### Status migrasi form request
+
+Diterapkan ke project `zwmdmtsuqazjoerplnec` (6 Des 2026) dengan nama migrasi `form_order_kolom_item_master`: tujuh kolom baru (`item.tipe, urgent, spek, mesin, ket`; `master.cls, spek`), semuanya `text default ''`. Data lama dan baris `tx='CONTOH'` tidak berubah.
+
+Pemeriksaan sebelum menerapkan:
+- `nrb_load` dan `arsip_ambil` memakai `to_jsonb(x) - 'seq'`, dan `nrb_apply` membaca kolom dari `information_schema`, jadi kolom baru ikut otomatis. Tidak ada fungsi server yang diubah.
+- `nrb_in_run` / `nrb_out_run` (unggah QAD) bekerja di `qad_in`, `qad_out`, dan `konsolidasi`, bukan `item`/`master`.
+- Hak tabel `authenticated` mencakup kolom baru; kebijakan RLS `item`/`master`/`request` berlaku per baris, bukan per kolom.
+
+Uji alur dijalankan sebagai `user`, `atasan`, dan `irvan` dalam satu transaksi yang dibatalkan (tanpa data tersisa): simpan Draft dengan kolom baru + item `NEW-xxxx`, ajukan, setujui, isi article (kunci master berganti, item ikut berganti, master sementara hilang), dan dry-run `nrb_upload_kedatangan` / `nrb_upload_serah`. Semua lulus. Login lewat aplikasi (PIN) dan jalur PostgREST dari browser belum diuji langsung.
