@@ -1411,3 +1411,110 @@ b,strong{font-weight:600}
   #app .btn,#app .lnk{font-size:14px}
   body{font-size:14px}
 }
+
+/* ==========================================================================
+   Desktop (>=1024px): tampilan SaaS enterprise. Lapisan bentuk saja; HP/tablet tidak berubah.
+   Permukaan netral abu kebiruan, sudut 8/12px, bayangan tipis, transisi 150ms, fokus berupa cincin lembut.
+   ========================================================================== */
+@media (min-width:1024px){
+  :root:not([data-theme]){--bg:#F4F6F9;--line:#E4E8EE;--bd:#CBD2DC;--ink:#18212F;--mut:#586274;--soft:#EAF1F9;--r:8px;--r2:12px;--hh:56px}
+  :root{--sh1:0 1px 2px rgba(16,24,40,.05);--sh2:0 12px 32px rgba(16,24,40,.16);--ease:cubic-bezier(.2,.6,.2,1)}
+  html{scroll-behavior:smooth}
+  *{scrollbar-width:thin;scrollbar-color:#C4CBD6 transparent}
+  ::selection{background:rgba(46,109,164,.22)}
+  body{font-size:14px;line-height:1.55;letter-spacing:-.006em}
+
+  /* header: lebih ramping, tanpa garis oranye, tombol menu disembunyikan karena menu samping selalu terlihat */
+  #app header{height:var(--hh);padding:0 28px;border-bottom:1px solid rgba(255,255,255,.08);box-shadow:0 1px 0 rgba(16,24,40,.12)}
+  #app header .ham{display:none}
+  #app header h1{font-size:16px;letter-spacing:.02em}
+  #app header small{font-size:12px;opacity:.85}
+
+  /* menu samping: ikon + teks, aktif berlatar lembut */
+  #app nav{padding:14px 12px;background:var(--paper);border-right:1px solid var(--line)}
+  #app nav button{display:flex;align-items:center;gap:12px;min-height:40px;padding:8px 12px;margin:0 0 2px;border:0;border-radius:8px;
+    font-size:14px;font-weight:500;color:#3B4556;transition:background-color .15s var(--ease),color .15s var(--ease)}
+  #app nav .nv-i{display:block;width:18px;height:18px;opacity:.75}
+  #app nav .nv-t{flex:1;text-align:left}
+  #app nav button[aria-current=true]{background:var(--soft);color:var(--brand);font-weight:600;box-shadow:none}
+  #app nav button[aria-current=true] .nv-i{opacity:1}
+  #app nav .bdg{position:static;margin:0;min-width:22px;padding:0 7px;font-size:12px;line-height:20px;border-radius:999px}
+  #app nav .nv-more{display:none}
+
+  /* area isi */
+  #app main{max-width:1240px;padding:8px 40px 64px}
+  #app .hd{padding:28px 0 8px;margin-bottom:20px;border-bottom:0}
+  #app main .hd h2{font-size:24px;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+  #app main .hd{border-bottom:0}
+  #app .hd p{font-size:14px;margin-top:4px;text-wrap:pretty}
+
+  /* kartu */
+  #app .row{padding:20px;margin-top:16px;border-radius:12px;border:1px solid var(--line);box-shadow:var(--sh1)}
+  #app .item{border-radius:8px}
+  #app main .row,#app main .row.dtg,#app .srlhd{border-radius:12px;border:1px solid var(--line);box-shadow:var(--sh1)}
+  #app .row.dtg{overflow:hidden;padding:0}
+  #app .srlhd{padding:16px 20px}
+  #app .srlact{margin:12px 0}
+
+  /* tombol */
+  #app .btn{min-height:40px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.08);
+    transition:background-color .15s var(--ease),border-color .15s var(--ease),box-shadow .15s var(--ease),color .15s var(--ease),transform .08s var(--ease)}
+  #app .btn:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+  #app .btn.alt{background:var(--paper);color:var(--ink);border:1px solid var(--bd);box-shadow:0 1px 2px rgba(16,24,40,.05)}
+  #app .btn:disabled{box-shadow:none}
+  #app .lnk{text-decoration:none;font-weight:600;transition:color .15s var(--ease)}
+  #app .addbar .btn{width:auto;min-width:200px}
+  #app .chip{min-height:36px;border-radius:999px;padding:6px 14px;font-size:13px;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+  #app .chip[aria-pressed=true]{background:var(--soft);border-color:var(--brand);color:var(--brand)}
+
+  /* kolom isian */
+  #app select,#app input:not([type=checkbox]):not([type=radio]),#app textarea{min-height:40px;border-radius:8px;border:1px solid var(--bd);background:var(--paper);
+    transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+  #app textarea{min-height:72px}
+  #app select:focus,#app input:focus,#app textarea:focus{outline:2px solid transparent;border-color:var(--brand);box-shadow:0 0 0 3px rgba(46,109,164,.18)}
+  #app label{font-size:13px;color:#2A3446}
+
+  /* daftar */
+  #app .urow{min-height:60px;padding:12px 14px;margin-inline:-14px;width:calc(100% + 28px);border-radius:10px;transition:background-color .15s var(--ease)}
+  #app .pill{border-radius:999px;padding:2px 10px;font-size:12px}
+  #app .pill::before{display:none}
+  #app .srlpick{border-radius:12px;background:var(--paper)}
+  #app .flt-bar{max-width:640px}
+  #app .flt-btn{min-width:96px}
+  #app .fbar{margin-inline:0;border:1px solid var(--line);border-radius:12px;bottom:16px}
+
+  /* Master item & Pengguna: cari + aksi satu baris, daftar berupa kartu */
+  #app main.v-mst,#app main.v-usr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:12px;align-items:start}
+  #app main.v-mst>*,#app main.v-usr>*{grid-column:1/-1}
+  #app main.v-mst>.flt,#app main.v-usr>.flt{grid-column:1;grid-row:2;margin:0 0 16px}
+  #app main.v-mst>.acts,#app main.v-usr>.acts{grid-column:2!important;grid-row:2;margin:0 0 16px}
+  #app main.v-mst>.addbar,#app main.v-usr>.addbar{grid-column:3;grid-row:2;margin:0 0 16px}
+  #app main.v-mst>.urow,#app main.v-usr>.urow{width:100%;margin:0 0 8px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--sh1);padding:14px 18px}
+  #app main.v-mst>.baru-box{margin:16px 0}
+
+  /* tabel hasil unggah */
+  #app .qad{border-left-width:3px}
+  #app .qt{font-size:13px;background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;border-collapse:separate;border-spacing:0}
+  #app .qt th{background:#F7F9FB;padding:10px 14px;border-bottom:1px solid var(--line)}
+  #app .qt td{padding:12px 14px}
+  #app .qt tr:last-child td{border-bottom:0}
+
+  /* dialog dan notifikasi */
+  #app .scrim,.scrim{backdrop-filter:blur(2px);background:rgba(16,24,40,.45)}
+  dialog,.dlg{border-radius:16px;box-shadow:var(--sh2)}
+  #toast{border-radius:10px;box-shadow:var(--sh2)}
+}
+
+/* hover hanya untuk perangkat yang punya kursor */
+@media (min-width:1024px) and (hover:hover){
+  #app nav button:hover:not([aria-current=true]){background:#F1F4F8;color:var(--ink)}
+  #app .btn:hover:not(:disabled){background:var(--fillh);border-color:var(--fillh)}
+  #app .btn.alt:hover:not(:disabled){background:#F7F9FB;border-color:#B3BCC9;color:var(--ink)}
+  #app .lnk:hover{color:var(--fillh);text-decoration:underline;text-underline-offset:3px}
+  #app .chip:hover{background:#F1F4F8}
+  #app .urow:hover{background:var(--paper);box-shadow:0 0 0 1px var(--line)}
+  #app main.v-mst>.urow:hover,#app main.v-usr>.urow:hover{border-color:#B9C4D3;box-shadow:0 2px 8px rgba(16,24,40,.08)}
+  #app .qt tbody tr:hover td{background:#FAFBFD}
+  #app select:hover,#app input:hover:not(:focus),#app textarea:hover:not(:focus){border-color:#AEB7C4}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
