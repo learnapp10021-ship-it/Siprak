@@ -100,14 +100,16 @@ describe('hapus barang di draft butuh konfirmasi dua ketukan', () => {
     await openApp(userOf('User').id)
     fireEvent.click(screen.getByRole('button', { name: 'Buat request' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Tambah barang' }))
-    expect(screen.getAllByRole('button', { name: 'Hapus barang ini' })).toHaveLength(2)
+    // Barang baru terbuka, barang pertama jadi baris ringkas: hanya satu tombol Hapus yang aktif
+    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'Hapus barang ini' })).toHaveLength(1)
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Hapus barang ini' })[0])
-    expect(screen.getAllByRole('button', { name: 'Hapus barang ini' })).toHaveLength(1) // satu lagi masih utuh
+    fireEvent.click(screen.getByRole('button', { name: 'Hapus barang ini' }))
     expect(screen.getByRole('button', { name: /Yakin/ })).toBeTruthy() // belum terhapus: menunggu ketukan kedua
+    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: /Yakin/ }))
-    expect(screen.queryByRole('button', { name: /Hapus barang ini|Yakin/ })).toBeNull() // tinggal 1 barang
+    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(1) // tinggal 1 barang
   })
 })
 

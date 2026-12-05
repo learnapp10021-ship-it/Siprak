@@ -1338,3 +1338,21 @@ textarea{resize:vertical}
 .itm-urg{color:#b3261e}
 .baru-box{border-left:4px solid #b26a00}
 @media (max-width:1023px){#app .chip{min-height:44px}}
+
+/* Form request banyak barang: baris ringkas yang bisa dilipat + bilah simpan menempel di bawah */
+.ln{padding:0;overflow:hidden}
+.ln-top{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 16px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.ln-no{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center}
+.ln-main{flex:1;min-width:0;display:grid;gap:2px}
+.ln-s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln-n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ln-s{font-size:13px}
+.ln-st{flex:none;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+.ln-body{padding:0 16px 16px;border-top:1px solid var(--line)}
+.ln-body[hidden]{display:none}
+.ln-body>.f:first-child{margin-top:14px}
+.ln-open .itm-ch{transform:rotate(180deg)}
+.fbar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;margin:16px -16px 0;padding:10px 16px;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 12px rgba(0,0,0,.06)}
+.fbar-n{flex:none;font-size:14px;color:var(--mut)}
+.fbar .btn{flex:1;min-height:48px;padding:0 8px}
+@media (max-width:1023px){.fbar{bottom:calc(64px + env(safe-area-inset-bottom,0px))}}

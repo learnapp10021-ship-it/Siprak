@@ -115,6 +115,7 @@ const Seg = ({ label, value, opts, onChange }) => (
 export function VNew() {
   const { db, sel, ui, setUi, me, act, toast } = useApp()
   const [tried, setTried] = useState(false)
+  const [open, setOpen] = useState(0) // hanya satu barang yang terbuka; lainnya jadi baris ringkas
   const f = ui.draft
   if (me.off) return <Empty>Akun Anda nonaktif. Hubungi admin departemen untuk mengaktifkan kembali.</Empty>
 
@@ -137,7 +138,9 @@ export function VNew() {
     const i = errs.findIndex(e => Object.keys(e).length)
     if (i >= 0) {
       setTried(true)
-      document.getElementById(`nr-${i}-${FIELDS.find(k => errs[i][k])}`)?.focus()
+      setOpen(i)
+      const fld = FIELDS.find(k => errs[i][k])
+      setTimeout(() => document.getElementById(`nr-${i}-${fld}`)?.focus(), 0)
       toast('Lengkapi isian yang belum benar (lihat pesan di bawah kolom).', true)
       return
     }
@@ -155,9 +158,22 @@ export function VNew() {
         const min = x.baru ? TODAY : m ? addDays(TODAY, +m.lead) : TODAY
         const nonBuf = x.baru || (m && m.buf == '0')
         const E = tried ? lineErrors(sel, x) : {}
+        const full = !Object.keys(lineErrors(sel, x)).length
         const id = k => `nr-${i}-${k}`
         return (
-          <div className="row" key={i}>
+          <div className={'row ln' + (open == i ? ' ln-open' : '')} key={i}>
+            <button type="button" className="ln-top" aria-expanded={open == i} aria-controls={`ln-${i}`} onClick={() => setOpen(open == i ? -1 : i)}>
+              <span className="ln-no" aria-hidden="true">{i + 1}</span>
+              <span className="ln-main">
+                <b className="ln-n">{m ? m.n : x.baru ? x.nama || 'Item baru' : 'Barang belum dipilih'}</b>
+                <span className="mut ln-s">
+                  {[x.qty ? x.qty + ' ' + (m ? m.sat : x.um || '') : 'Jumlah belum diisi', x.tipe || 'Local', x.urgent == 'Urgent' ? 'Urgent' : '', x.baru ? 'Item baru' : ''].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <span className={'ln-st ' + (full ? 't-ok' : tried ? 't-bad' : 't-gray')}>{full ? 'Lengkap' : 'Lengkapi'}</span>
+              <i className="itm-ch" aria-hidden="true" />
+            </button>
+            <div className="ln-body" id={`ln-${i}`} hidden={open != i}>
             <div className="f">
               <div className="seg-row">
                 <Seg label="Type" value={x.tipe || 'Local'} opts={TIPE} onChange={v => set(i, 'tipe', v)} />
@@ -236,18 +252,23 @@ export function VNew() {
                 <Err id={id('ket') + '-e'} m={E.ket} />
               </label>
             </div>
-            {f.length > 1 && (
-              <div className="acts">
-                <Confirm className="btn bad" onConfirm={() => setUi(s => ({ draft: s.draft.filter((_, n) => n != i) }))}>Hapus barang ini</Confirm>
-              </div>
-            )}
+            <div className="acts">
+              {f.length < 50 && <button type="button" className="btn alt" onClick={() => { setUi(s => ({ draft: [...s.draft.slice(0, i + 1), { ...s.draft[i] }, ...s.draft.slice(i + 1)] })); setOpen(i + 1) }}>Salin barang ini</button>}
+              {f.length > 1 && <Confirm className="btn bad" onConfirm={() => { setUi(s => ({ draft: s.draft.filter((_, n) => n != i) })); setOpen(-1) }}>Hapus barang ini</Confirm>}
+              <button type="button" className="btn alt" onClick={() => setOpen(-1)}>Selesai</button>
+            </div>
+            </div>
           </div>
         )
       })}
-      <div className="acts"><button className="btn alt grow" onClick={() => setUi(s => ({ draft: [...s.draft, newLine()] }))}>Tambah barang</button></div>
       <div className="acts">
-        <button className="btn alt grow" onClick={() => save('Draft')}>Simpan draft</button>
-        <button className="btn grow" onClick={() => save('Menunggu Approval')}>Ajukan ke atasan</button>
+        <button className="btn alt grow" disabled={f.length >= 50} onClick={() => { setUi(s => ({ draft: [...s.draft, newLine()] })); setOpen(f.length) }}>Tambah barang</button>
+      </div>
+      {f.length >= 50 ? <p className="mut">Maksimal 50 barang per request.</p> : null}
+      <div className="fbar" role="group" aria-label="Simpan request">
+        <span className="fbar-n"><b>{f.length}</b> barang</span>
+        <button className="btn alt" onClick={() => save('Draft')}>Simpan draft</button>
+        <button className="btn" onClick={() => save('Menunggu Approval')}>Ajukan ke atasan</button>
       </div>
     </>
   )
