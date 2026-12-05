@@ -52,7 +52,15 @@ Login: layar masuk memuat daftar nama dari `rpc login_users()` (boleh anon; hany
 
 **Jalankan dulu `supabase/migrasi-form-order.sql`** di Supabase > SQL Editor (sekali; aman diulang). Tanpa itu, request ditolak dengan pesan "Database belum diperbarui" supaya isian tidak hilang diam-diam.
 
-Kolom baru: `item.tipe, urgent, spek, mesin, ket` dan `master.cls, spek`.
+Kolom baru (semua `text default ''`, aditif; tabel `request` tidak berubah):
+
+| Tabel | Kolom lama | Kolom baru |
+|---|---|---|
+| `item` | seq, id, req, kode, qty, datang, pakai, status, appr, kon, tahan, alasan, _v, tx | `tipe`, `urgent`, `spek`, `mesin`, `ket` |
+| `master` | seq, k, n, sat, buf, kons, lead, _v, tx | `cls`, `spek` |
+| `request` | seq, id, by, tgl, st, cat, at, _v, tx | (tidak ada) |
+
+Daftar ini dikunci oleh tes `src/test/migrasi-kolom.test.js` (migrasi harus aditif dan cocok dengan `DEFAULT_COLS` di `src/lib/supa.js` serta field yang ditulis aksi).
 
 Field per baris barang: Type (Local/Import), Prioritas (Urgent/Non Urgent), Barang atau Item baru, Spek/Type, Jumlah, Tanggal butuh (`datang`), Tanggal pakai, Pengguna/Mesin, Keterangan detail. Tanpa Type/Prioritas, server memakai Local / Non Urgent.
 
@@ -65,3 +73,29 @@ Field per baris barang: Type (Local/Import), Prioritas (Urgent/Non Urgent), Bara
 Catatan: unggahan QAD mencocokkan Item Number QAD, jadi item `NEW-xxxx` baru bisa tercatat setelah article number diisi. Backend Apps Script lama tidak ikut memakai kolom baru (hanya jalur Supabase).
 
 Impor master mengenali judul kolom laporan Stock_Sparepart (Part No, Description, UOM, Class, Lead Days); maksimal 3000 baris sekali impor.
+
+### Memeriksa migrasi di database
+
+Setelah menjalankan `supabase/migrasi-form-order.sql`:
+
+```sql
+select table_name, column_name from information_schema.columns
+where table_schema='public' and ((table_name='item' and column_name in ('tipe','urgent','spek','mesin','ket'))
+   or (table_name='master' and column_name in ('cls','spek'))) order by 1,2;   -- harus 7 baris
+```
+
+Uji langsung memakai adaptor aplikasi (dari komputer yang bisa menjangkau Supabase; tidak pernah menghapus data):
+
+```
+npx vite-node scripts/uji-live-form-order.mjs -- --id user --pin 123            # cek kolom (hanya baca)
+npx vite-node scripts/uji-live-form-order.mjs -- --id user --pin 123 --tulis    # + request uji: Draft, Ajukan, Batal
+npx vite-node scripts/uji-live-form-order.mjs -- --id user --pin 123 --wh-id <id> --wh-pin <pin>   # + dry-run unggah QAD
+```
+
+Fungsi server yang memindahkan atau menyalin baris `item`/`master` (mis. `arsip_ambil`, `arsip_final`) perlu dicek: bila memakai `select *` / `insert ... select *` ke tabel arsip, tabel arsipnya harus punya kolom yang sama. Periksa dengan:
+
+```sql
+select proname from pg_proc where pronamespace='public'::regnamespace
+  and proname in ('arsip_ambil','arsip_hapus','arsip_final','nrb_untuk_kon','nrb_upload_kedatangan','nrb_upload_serah')
+  and prosrc ~* '(select\s+\*|row_to_json|to_jsonb|jsonb_populate|%rowtype)';
+```

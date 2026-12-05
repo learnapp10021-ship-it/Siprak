@@ -28,7 +28,7 @@ export const TABLES = {
 }
 const KEYS = Object.keys(TABLES)
 // Kolom yang diasumsikan ada bila tabel masih kosong (sama dengan sheet lama).
-const DEFAULT_COLS = {
+export const DEFAULT_COLS = {
   U: ['id', 'n', 'dept', 'role', 'boss', 'hp', 'off', '_v', 'tx'],
   M: ['k', 'n', 'sat', 'buf', 'kons', 'lead', 'cls', 'spek', '_v', 'tx'],
   R: ['id', 'by', 'tgl', 'st', 'cat', 'at', '_v', 'tx'],

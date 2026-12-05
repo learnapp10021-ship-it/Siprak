@@ -1,5 +1,6 @@
 -- NRB di Supabase: jalankan SEKALI di SQL Editor (aman diulang). Urutan: bagian 1, lalu 2.
 -- Tidak mengubah atau menghapus data yang sudah ada.
+-- Kolom form request (item.tipe/urgent/spek/mesin/ket, master.cls/spek): lihat supabase/migrasi-form-order.sql.
 
 -- 1) Kolom pendukung (versi baris, jejak transaksi, waktu). Semua teks, sama dengan sheet lama.
 do $$
