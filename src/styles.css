@@ -1356,3 +1356,58 @@ textarea{resize:vertical}
 .fbar-n{flex:none;font-size:14px;color:var(--mut)}
 .fbar .btn{flex:1;min-height:48px;padding:0 8px}
 @media (max-width:1023px){.fbar{bottom:calc(64px + env(safe-area-inset-bottom,0px))}}
+
+/* ==========================================================================
+   Tipografi enterprise (Inter): satu skala, bobot terukur, angka tabular hanya untuk data.
+   Skala: judul halaman 22 / judul bagian 17 / isi 15 / pendukung 13 / label kecil 12 (px).
+   Bobot: 400 isi, 500 label & tombol sekunder, 600 judul & tombol utama. Tidak ada teks di bawah 12px.
+   ========================================================================== */
+:root{--font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:var(--font);font-size:15px;line-height:1.55;font-weight:400;letter-spacing:-.011em;
+  font-variant-numeric:normal;font-feature-settings:"kern" 1,"calt" 1;text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+/* angka sejajar hanya di tempat yang berisi data */
+table,td,th,input,select,.num,.bdg,.itm-q,.rg,.ln-no,.ln-s,.urow small,.fbar-n,.flt-n,.pill,.chip,.lbl{font-variant-numeric:tabular-nums}
+
+/* judul */
+#app h1{font-size:17px;font-weight:600;letter-spacing:.01em}
+#app h2{font-size:18px;font-weight:600;line-height:1.3;letter-spacing:-.017em}
+#app .hd h2{font-size:22px;font-weight:600;line-height:1.2;letter-spacing:-.022em;margin-bottom:4px}
+#app .hd p{font-size:14px;line-height:1.45;color:var(--mut);letter-spacing:-.006em}
+b,strong{font-weight:600}
+
+/* teks pendukung, label, pesan */
+#app small,#app .mut{font-size:13px;line-height:1.45;letter-spacing:-.004em}
+#app label{font-size:13px;font-weight:600;letter-spacing:-.004em}
+#app label.chk,#app .chk{font-size:15px;font-weight:500;letter-spacing:-.011em}
+#app .hint{font-size:13px;font-weight:500;line-height:1.4;letter-spacing:-.004em}
+#app .seg-l{font-size:13px;font-weight:600}
+
+/* kontrol */
+#app select,#app input,#app textarea{font-family:var(--font);font-size:16px;font-weight:400;letter-spacing:-.011em}
+#app .btn,#app .lnk,#app .chip{font-family:var(--font);font-size:15px;font-weight:600;letter-spacing:-.011em}
+#app .chip{font-size:14px;font-weight:500}
+#app .chip[aria-pressed=true],#app .chip.on{font-weight:600}
+#app .pill,#app .bdg{font-size:12px;font-weight:600;line-height:1.5;letter-spacing:.01em}
+#app .lbl{font-size:13px;font-weight:600;letter-spacing:-.004em}
+#app nav button{font-size:12px;font-weight:600;letter-spacing:.005em}
+#app .itm-q{font-weight:600}
+
+/* daftar dan kartu */
+#app .urow b,#app .itm-main b,#app .ln-n{font-size:15px;font-weight:600;letter-spacing:-.012em}
+#app .urow small{font-size:13px}
+#app .qt{font-size:14px}
+#app .qt th{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+#app .ln-st{font-size:12px;font-weight:600;letter-spacing:.01em}
+
+/* layar masuk */
+#app .login-t,.login-t{font-size:30px;font-weight:700;letter-spacing:-.03em}
+.login-sub{font-size:14px;color:var(--mut);letter-spacing:-.006em}
+
+@media (min-width:1024px){
+  #app .hd h2{font-size:24px}
+  #app select,#app input,#app textarea{font-size:14px}
+  #app .btn,#app .lnk{font-size:14px}
+  body{font-size:14px}
+}
