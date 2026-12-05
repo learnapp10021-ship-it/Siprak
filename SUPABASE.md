@@ -47,3 +47,21 @@ Status dari server:
 Bila tidak sama, baris tampil sebagai `bukan_nrb` / `tidak_ditemukan` dan tidak tercatat.
 
 Login: layar masuk memuat daftar nama dari `rpc login_users()` (boleh anon; hanya `id, n, dept, role` user aktif), lalu pengguna memasukkan PIN.
+
+## Form request (mengikuti sheet ORDER) dan item baru tanpa article number
+
+**Jalankan dulu `supabase/migrasi-form-order.sql`** di Supabase > SQL Editor (sekali; aman diulang). Tanpa itu, request ditolak dengan pesan "Database belum diperbarui" supaya isian tidak hilang diam-diam.
+
+Kolom baru: `item.tipe, urgent, spek, mesin, ket` dan `master.cls, spek`.
+
+Field per baris barang: Type (Local/Import), Prioritas (Urgent/Non Urgent), Barang atau Item baru, Spek/Type, Jumlah, Tanggal butuh (`datang`), Tanggal pakai, Pengguna/Mesin, Keterangan detail. Tanpa Type/Prioritas, server memakai Local / Non Urgent.
+
+**Buffer / non buffer** tidak dipilih user: diambil dari master. Master menyimpan Class (`cls`) dan menurunkan `buf`/`kons` darinya: `BUFFER STOCK*` = buffer; `KONSINYASI` = buffer + konsinyasi; lainnya (NO-BUFFER STOCK, JASA, dst) = non buffer. Tanggal pakai wajib untuk non buffer.
+
+**Item baru** (centang "Item baru"): user mengisi nama, spek, satuan. Server membuat baris master sementara `NEW-0001`, `NEW-0002`, dst (non buffer, lead 0). Nama + spek yang sama memakai kode sementara yang sama. Item ini bisa diajukan, disetujui, dan diproses seperti biasa; ditandai "Item baru" dan muncul di bagian **Belum ada article number** pada menu Master item.
+
+**Isi article:** Admin Warehouse membuka item itu di Master item, mengisi article number, lalu simpan (aksi `isiArticle`). Semua request dan konsolidasi yang memakai kode sementara ikut berganti. Bila article sudah ada di master, item sementara digabung ke item itu.
+
+Catatan: unggahan QAD mencocokkan Item Number QAD, jadi item `NEW-xxxx` baru bisa tercatat setelah article number diisi. Backend Apps Script lama tidak ikut memakai kolom baru (hanya jalur Supabase).
+
+Impor master mengenali judul kolom laporan Stock_Sparepart (Part No, Description, UOM, Class, Lead Days); maksimal 3000 baris sekali impor.

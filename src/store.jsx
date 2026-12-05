@@ -21,7 +21,7 @@ const AUTH = api.AUTH // Supabase: login nyata (Supabase Auth); null untuk Apps 
 const STORE_NAME = AUTH ? 'database' : 'spreadsheet'
 const emptyDb = () => ({ U: [], HP: {}, M: [], R: [], I: [], K: [], L: [], KD: [], SR: [], RM: [] })
 
-const emptyLine = () => ({ kode: '', qty: '', datang: '', pakai: '' })
+const emptyLine = () => ({ kode: '', qty: '', datang: '', pakai: '', tipe: 'Local', urgent: 'Non Urgent', baru: false, nama: '', um: '', spek: '', mesin: '', ket: '' })
 export const newLine = emptyLine
 
 export const TABS = {

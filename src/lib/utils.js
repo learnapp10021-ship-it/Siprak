@@ -73,26 +73,54 @@ const FLAG_OFF = /^(0|n|no|tidak|false|-|non buffer|non konsinyasi)?$/i
 export const flag = v => (FLAG_ON.test(String(v ?? '').trim()) ? '1' : '0')
 // Nilai selain Ya/Tidak/1/0 (mis. "2", "x", salah ketik) ditolak, jangan diam-diam dianggap 0
 const flagOk = v => { const t = String(v ?? '').trim(); return FLAG_ON.test(t) || FLAG_OFF.test(t) }
+// Item baru yang belum punya article number memakai kode sementara NEW-0001, NEW-0002, dst.
+export const isBaru = k => /^NEW-\d+$/.test(String(k == null ? '' : k))
+// Jenis stok dari kolom Class (Stock_Sparepart): buffer / non buffer + konsinyasi.
+export const bufDariClass = c => {
+  const t = String(c || '').trim().toUpperCase()
+  return { buf: /^BUFFER STOCK/.test(t) || t === 'KONSINYASI' ? '1' : '0', kons: t === 'KONSINYASI' ? '1' : '0' }
+}
 export function cleanMaster(r) {
   const k = String(r.k || '').trim().toUpperCase().replace(/\s+/g, '-')
   const n = String(r.n || '').trim()
   const sat = String(r.sat || '').trim()
+  const cls = String(r.cls || '').trim().toUpperCase()
   const lead = r.lead === '' || r.lead == null ? '3' : String(r.lead).trim()
+  // Kolom Buffer/Konsinyasi kosong tetapi Class ada: turunkan dari Class
+  const dr = cls ? bufDariClass(cls) : null
+  const bufV = dr && String(r.buf ?? '').trim() === '' ? dr.buf : r.buf
+  const konsV = dr && String(r.kons ?? '').trim() === '' ? dr.kons : r.kons
   let err = ''
   if (!k) err = 'Kode kosong'
   else if (!n) err = 'Nama kosong'
   else if (!sat) err = 'Satuan kosong'
   else if (!/^\d+$/.test(lead)) err = 'Lead time harus angka hari'
-  else if (!flagOk(r.buf)) err = 'Buffer harus 1/0 atau Ya/Tidak (nilai "' + String(r.buf).trim() + '" tidak dikenal)'
-  else if (!flagOk(r.kons)) err = 'Konsinyasi harus 1/0 atau Ya/Tidak (nilai "' + String(r.kons).trim() + '" tidak dikenal)'
-  return { k, n, sat, buf: flag(r.buf), kons: flag(r.kons), lead, err }
+  else if (!flagOk(bufV)) err = 'Buffer harus 1/0 atau Ya/Tidak (nilai "' + String(bufV).trim() + '" tidak dikenal)'
+  else if (!flagOk(konsV)) err = 'Konsinyasi harus 1/0 atau Ya/Tidak (nilai "' + String(konsV).trim() + '" tidak dikenal)'
+  return { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, err }
 }
 // Urutan kolom: Kode | Nama | Satuan | Buffer | Konsinyasi | Lead time (hari). Pemisah: tab, ; | atau koma.
+const HDR = {
+  k: ['kode', 'code', 'item', 'part no', 'part number', 'article', 'article number', 'item number'],
+  n: ['nama', 'name', 'description', 'deskripsi', 'nama item'],
+  sat: ['satuan', 'uom', 'um', 'unit', 'unit of measure'],
+  buf: ['buffer'],
+  kons: ['konsinyasi'],
+  lead: ['lead', 'lead time', 'lead days', 'lead time (hari)'],
+  cls: ['class', 'kelas', 'jenis'],
+}
 export function parseMaster(text) {
   const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
   if (!lines.length) return []
   const sep = [/\t/, /;/, /\|/, /,/].find(re => re.test(lines[0])) || /\t/
   const rows = lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, '')))
+  // Baris judul dengan nama kolom dikenali (mis. Part No, Description, UOM, Class, Lead Days): petakan per nama kolom
+  const h = rows[0].map(c => c.toLowerCase().replace(/\s+/g, ' '))
+  const col = {}
+  Object.entries(HDR).forEach(([f, names]) => { const i = h.findIndex(c => names.includes(c)); if (i >= 0) col[f] = i })
+  if ('k' in col && 'n' in col && 'sat' in col) {
+    return rows.slice(1).map(c => cleanMaster(Object.fromEntries(Object.keys(HDR).map(f => [f, f in col ? c[col[f]] : '']))))
+  }
   if (/^(kode|code|item)/i.test(rows[0][0]) && !/^[A-Z]{2,}-?\d/.test(rows[0][0])) rows.shift()
-  return rows.map(c => cleanMaster({ k: c[0], n: c[1], sat: c[2], buf: c[3], kons: c[4], lead: c[5] }))
+  return rows.map(c => cleanMaster({ k: c[0], n: c[1], sat: c[2], buf: c[3], kons: c[4], lead: c[5], cls: c[6] }))
 }

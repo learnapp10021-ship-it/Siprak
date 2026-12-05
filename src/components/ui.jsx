@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
-import { D, TODAY } from '../lib/utils'
+import { D, TODAY, isBaru } from '../lib/utils'
 import { reqStage, reqSummary } from '../lib/reqStage'
 
 export const Pill = ({ t, children }) => <span className={`pill ${t}`}>{children}</span>
@@ -104,6 +104,12 @@ export const ItemCard = memo(function ItemCard({ it }) {
     if (g == 3 && srl?.est) facts.push(['Estimasi tiba', D(srl.est)])
     facts.push(['Butuh datang', D(it.datang)])
     if (it.pakai) facts.push(['Dipakai', D(it.pakai)])
+    if (it.tipe) facts.push(['Type', it.tipe])
+    if (it.urgent) facts.push(['Prioritas', it.urgent])
+    if (it.spek) facts.push(['Spek/Type', it.spek])
+    if (it.mesin) facts.push(['Pengguna / Mesin', it.mesin])
+    if (it.ket) facts.push(['Keterangan', it.ket])
+    if (isBaru(it.kode)) facts.push(['Article number', 'Belum ada (kode sementara ' + it.kode + ')'])
   }
   const hasMore = !dead || ss.length > 0
 
@@ -114,7 +120,7 @@ export const ItemCard = memo(function ItemCard({ it }) {
         <Ring pct={pct} tone={t} dead={dead} wait={wait} />
         <span className="itm-main">
           <span className="between"><b>{m.n}</b><span className="itm-q">{it.qty} {m.sat}</span></span>
-          <span className={`lbl ${t}`}>{l}</span>
+          <span className={`lbl ${t}`}>{l}{it.urgent == 'Urgent' ? <> &middot; <b className="itm-urg">Urgent</b></> : null}{isBaru(it.kode) ? ' · Item baru' : ''}</span>
         </span>
         {hasMore ? <i className="itm-ch" aria-hidden="true" /> : null}
       </button>

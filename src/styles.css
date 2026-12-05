@@ -1323,3 +1323,18 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fill)}
 .qad>summary::-webkit-details-marker{display:none}
 .qad>summary::after{content:"Buka ▾";flex:none;font-size:14px;font-weight:600;color:var(--brand)}
 .qad[open]>summary::after{content:"Tutup ▴"}
+
+/* Form request: pilihan Type / Prioritas */
+.seg-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg-w{display:grid;gap:5px;min-width:0}
+.seg-l{font-size:14px;font-weight:600;color:var(--ink)}
+.seg{display:flex;gap:6px}
+.seg .chip{flex:1;min-height:44px;height:auto;padding:8px 6px;line-height:1.2}
+@media (max-width:480px){.seg-row{grid-template-columns:1fr}}
+.qnew{margin:0;font-size:13px}
+textarea{resize:vertical}
+
+/* Item baru / prioritas */
+.itm-urg{color:#b3261e}
+.baru-box{border-left:4px solid #b26a00}
+@media (max-width:1023px){#app .chip{min-height:44px}}

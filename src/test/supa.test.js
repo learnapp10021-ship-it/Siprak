@@ -4,7 +4,7 @@ import { buildSeed } from '../data/seed'
 import { TODAY, addDays } from '../lib/utils'
 
 // Supabase tiruan di memori: hanya bagian yang dipakai adapter (select/insert/update/delete + eq/is + auth).
-function fakeClient(seed, { user = 'andi.prod' } = {}) {
+function fakeClient(seed, { user = 'andi.prod', migrated = true } = {}) {
   const tables = {}
   const hooks = { beforeWrite: null, failInsertOn: null }
   let seq = 0
@@ -16,6 +16,9 @@ function fakeClient(seed, { user = 'andi.prod' } = {}) {
       for (const [c, v] of Object.entries(r)) o[c] = c === 'off' ? (v ? 'Y' : '') : String(v ?? '')
       if (k === 'U') o.hp = seed.HP[r.id] || ''
       if (['U', 'M', 'R', 'I', 'K'].includes(k)) o._v = '1'
+      if (k === 'R' && o.at === undefined) o.at = '' // kolom at ada di database asli (setup.sql)
+      if (migrated && k === 'I') Object.assign(o, { tipe: '', urgent: '', spek: '', mesin: '', ket: '' })
+      if (migrated && k === 'M') Object.assign(o, { cls: '', spek: '' })
       o.tx = 'SEED'
       return o
     })
@@ -152,6 +155,17 @@ describe('Supabase adapter', () => {
     expect(f.tables.request.filter(x => x.tx === tx(5)).length).toBe(1)
     expect(f.tables.item.filter(x => x.tx === tx(5)).length).toBe(1)
     expect(f.tables.tx.find(x => x.tx === tx(5)).status).toBe('OK')
+  })
+
+  it('database belum dimigrasi: field baru tidak hilang diam-diam, request ditolak dengan petunjuk SQL', async () => {
+    const f = fakeClient(buildSeed(), { migrated: false })
+    const api = createSupaApi(f.client)
+    const u = buildSeed().U.find(x => x.id === 'andi.prod')
+    const lines = [{ kode: buildSeed().M[0].k, qty: '1', datang: addDays(TODAY, 30), pakai: addDays(TODAY, 31), tipe: 'Import', urgent: 'Urgent' }]
+    const r = await api.write({ tx: api.newTx(), name: 'saveRequest', args: [{ status: 'Draft', lines, me: u }] })
+    expect(r.ok).toBe(false)
+    expect(r.err).toMatch(/migrasi-form-order\.sql/)
+    expect(r.err).toMatch(/item\.tipe/)
   })
 })
 const seedItemCount = buildSeed().I.length

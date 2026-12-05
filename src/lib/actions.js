@@ -1,4 +1,4 @@
-import { D, TODAY, addDays, nowStr, sum, wa, nextId, minsAgo, cleanMaster } from './utils'
+import { D, TODAY, addDays, nowStr, sum, wa, nextId, minsAgo, cleanMaster, isBaru } from './utils'
 
 // Setiap aksi: (sel, d, ...args) => { err } | { ok } | undefined
 // `d` adalah draft immer / salinan data (boleh dimutasi), `sel` selector atas data yang sama.
@@ -19,30 +19,59 @@ const setR = (d, id, s) => {
 // Dua entri identik dalam rentang ini dianggap input ganda (klik ulang, dua admin menginput hal yang sama)
 const DUP_MENIT = 2
 
-// Galat per kolom untuk satu baris barang: { kode?, qty?, datang?, pakai? }. Satu-satunya sumber aturan baris;
+export const TIPE = ['Local', 'Import']
+export const URGENT = ['Non Urgent', 'Urgent']
+const rap = v => String(v == null ? '' : v).trim().replace(/\s+/g, ' ')
+
+// Galat per kolom untuk satu baris barang. Satu-satunya sumber aturan baris;
 // dipakai server (lewat checkLines) dan layar Buat request (untuk menandai kolom yang salah).
+// Item baru (x.baru): belum ada article number, jadi nama + satuan diisi manual dan dianggap non buffer.
 export const lineErrors = (sel, x) => {
-  const m = x.kode && sel.mi(x.kode)
-  if (!m) return { kode: 'Pilih barang di setiap baris.' }
   const e = {}
+  const m = !x.baru && x.kode && sel.mi(x.kode)
+  if (x.baru) {
+    if (rap(x.nama).length < 3) e.nama = 'Isi nama barang (minimal 3 huruf).'
+    if (!rap(x.um)) e.um = 'Isi satuan (UM), mis. PC.'
+  } else if (!m) return { kode: 'Pilih barang di setiap baris.' }
+  const nm = x.baru ? rap(x.nama) || 'Barang baru' : m.n
   if (!(+x.qty > 0) || !isFinite(+x.qty)) e.qty = 'Jumlah harus lebih dari 0.'
-  if (!x.datang || x.datang < addDays(TODAY, +m.lead)) e.datang = `${m.n}: tgl datang paling cepat ${D(addDays(TODAY, +m.lead))}.`
-  if (m.buf == '0' && !x.pakai) e.pakai = `${m.n}: tgl pakai wajib untuk barang non buffer.`
-  else if (x.pakai && x.pakai < x.datang) e.pakai = `${m.n}: tgl pakai tidak boleh sebelum tgl datang.`
+  const min = x.baru ? TODAY : addDays(TODAY, +m.lead)
+  if (!x.datang || x.datang < min) e.datang = `${nm}: tgl butuh paling cepat ${D(min)}.`
+  if ((x.baru || m.buf == '0') && !x.pakai) e.pakai = `${nm}: tgl pakai wajib untuk barang non buffer.`
+  else if (x.pakai && x.pakai < x.datang) e.pakai = `${nm}: tgl pakai tidak boleh sebelum tgl butuh.`
+  if (x.tipe && !TIPE.includes(x.tipe)) e.tipe = 'Pilih Local atau Import.'
+  if (x.urgent && !URGENT.includes(x.urgent)) e.urgent = 'Pilih Urgent atau Non Urgent.'
+  if (rap(x.spek).length > 120) e.spek = 'Spek/Type maksimal 120 huruf.'
+  if (rap(x.mesin).length > 100) e.mesin = 'Pengguna/Mesin maksimal 100 huruf.'
+  if (rap(x.ket).length > 300) e.ket = 'Keterangan maksimal 300 huruf.'
   return e
 }
 
+const FIELDS_ERR = ['kode', 'nama', 'um', 'qty', 'datang', 'pakai', 'tipe', 'urgent', 'spek', 'mesin', 'ket']
 // Validasi baris barang (dipakai saat simpan dan saat Ajukan draft). Mengembalikan pesan galat pertama atau ''.
 const checkLines = (sel, lines) => {
   for (const x of lines) {
     const e = lineErrors(sel, x)
-    const k = ['kode', 'qty', 'datang', 'pakai'].find(f => e[f])
+    const k = FIELDS_ERR.find(f => e[f])
     if (k) return e[k]
   }
   return ''
 }
 
-const sidik = ls => ls.map(x => [x.kode, +x.qty, x.datang, x.pakai || ''].join('~')).sort().join('|')
+// Item baru -> baris master sementara NEW-0001, dst. Nama + spek yang sama memakai kode sementara yang sama (tidak ganda).
+const kodeBaru = (d, x) => {
+  const n = rap(x.nama).toUpperCase()
+  const sp = rap(x.spek).toUpperCase()
+  const ada = d.M.find(m => isBaru(m.k) && rap(m.n).toUpperCase() == n && rap(m.spek).toUpperCase() == sp)
+  if (ada) return ada.k
+  let mx = 0
+  d.M.forEach(m => { if (isBaru(m.k)) mx = Math.max(mx, parseInt(String(m.k).slice(4), 10)) })
+  const k = 'NEW-' + String(mx + 1).padStart(4, '0')
+  d.M.push({ k, n: rap(x.nama), sat: rap(x.um), buf: '0', kons: '0', lead: '0', cls: '', spek: rap(x.spek) })
+  return k
+}
+
+const sidik = ls => ls.map(x => [x.kode, +x.qty, x.datang, x.pakai || '', x.tipe || 'Local', x.urgent || 'Non Urgent', rap(x.spek), rap(x.mesin), rap(x.ket)].join('~')).sort().join('|')
 
 export const actions = {
   saveUser(sel, d, f) {
@@ -91,7 +120,9 @@ export const actions = {
     const bad = checkLines(sel, lines)
     if (bad) return { err: bad }
     // Penjaga duplikat: request identik dari orang yang sama dalam beberapa menit terakhir
-    const fp = sidik(lines)
+    // Item baru: buat kode sementara dulu supaya pengecekan ganda memakai kode yang sama
+    const ls = lines.map(x => (x.baru ? { ...x, kode: kodeBaru(d, x) } : x))
+    const fp = sidik(ls)
     const kembar = d.R.find(
       r => r.by == me.id && r.st == status && minsAgo(r.at) <= DUP_MENIT && sidik(d.I.filter(i => i.req == r.id)) == fp
     )
@@ -99,10 +130,11 @@ export const actions = {
 
     const id = nextId(d.R, 'RQ-')
     d.R.push({ id, by: me.id, tgl: TODAY, st: status, cat: '', at: nowStr() })
-    lines.forEach(x =>
+    ls.forEach(x =>
       d.I.push({
         id: nextId(d.I, 'ITM-'), req: id, kode: x.kode, qty: String(+x.qty), datang: x.datang,
         pakai: x.pakai || '', status, appr: '', kon: '', tahan: '', alasan: '',
+        tipe: x.tipe || 'Local', urgent: x.urgent || 'Non Urgent', spek: rap(x.spek), mesin: rap(x.mesin), ket: rap(x.ket),
       })
     )
     return { ok: (status == 'Draft' ? 'Draft disimpan' : 'Diajukan ke atasan') + ' sebagai ' + id + '.' }
@@ -296,6 +328,33 @@ export const actions = {
       if (ex) { Object.assign(ex, row); ubah++ } else { d.M.push(row); baru++ }
     })
     return { ok: `${baru} item baru, ${ubah} item diperbarui.` + (skip ? ` ${skip} baris tidak valid dilewati.` : '') }
+  },
+
+  // Admin Warehouse mengisi article number untuk item baru (kode sementara NEW-xxxx). Semua request dan SRL yang memakai
+  // kode sementara ikut berganti. Bila article sudah ada di master, item sementara digabung ke item itu.
+  isiArticle(sel, d, f) {
+    const { from, to } = f || {}
+    const ex = d.M.find(m => m.k == from)
+    if (!ex || !isBaru(ex.k)) return { err: 'Item sementara tidak ditemukan atau sudah punya article number.' }
+    const kode = String(to || '').trim().toUpperCase().replace(/\s+/g, '-')
+    if (!kode) return { err: 'Isi article number.' }
+    if (isBaru(kode)) return { err: 'Article number tidak boleh memakai kode sementara NEW-xxxx.' }
+    const ganti = () => {
+      d.I.forEach(i => { if (i.kode == from) i.kode = kode })
+      d.K.forEach(k => { if (k.kode == from) k.kode = kode })
+    }
+    const tgt = d.M.find(m => m.k == kode)
+    if (tgt) {
+      ganti()
+      d.M.splice(d.M.indexOf(ex), 1)
+      return { ok: `Digabung ke item ${kode} (${tgt.n}).` }
+    }
+    const r = cleanMaster({ k: kode, n: f.n || ex.n, sat: f.sat || ex.sat, buf: f.buf ?? ex.buf, kons: f.kons ?? ex.kons, lead: f.lead ?? ex.lead, cls: f.cls ?? ex.cls })
+    if (r.err) return { err: r.err + '.' }
+    const { err, ...row } = r
+    Object.assign(ex, row)
+    ganti()
+    return { ok: `Article number ${kode} tersimpan. Request terkait ikut diperbarui.` }
   },
 
   // Admin Warehouse memeriksa SRL dari Admin Dept: barang yang tidak sesuai dikeluarkan (kembali ke Pool), sisanya divalidasi.

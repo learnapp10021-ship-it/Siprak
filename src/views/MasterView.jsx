@@ -2,24 +2,38 @@ import { useDeferredValue, useState, useMemo } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters, AddBar } from '../components/ui'
 import { Dialog } from '../components/Dialog'
-import { cleanMaster, parseMaster } from '../lib/utils'
+import { cleanMaster, parseMaster, isBaru, bufDariClass } from '../lib/utils'
 
-const NEW = { k: '', n: '', sat: '', buf: '0', kons: '0', lead: '3' }
+const NEW = { k: '', n: '', sat: '', buf: '0', kons: '0', lead: '3', cls: '' }
+const CLASSES = ['BUFFER STOCK', 'NO-BUFFER STOCK', 'KONSINYASI', 'JASA']
 
 function ItemSheet({ item, sats, onClose }) {
   const { act } = useApp()
   const nw = !item
   const [f, setF] = useState(item || NEW)
   const set = (k, v) => setF(s => ({ ...s, [k]: v }))
-  const save = async () => { if (await act('saveMaster', { mode: nw ? 'new' : 'edit', f })) onClose() }
+  const baru = !nw && isBaru(item.k) // item baru: masih memakai kode sementara NEW-xxxx
+  const artikel = baru && f.k.trim() && !isBaru(f.k.trim().toUpperCase())
+  const setCls = v => setF(s => ({ ...s, cls: v.toUpperCase(), ...(CLASSES.includes(v.toUpperCase()) ? bufDariClass(v) : {}) }))
+  const save = async () => {
+    // Kode sementara diganti article number: semua request yang memakainya ikut berganti
+    if (artikel) { if (await act('isiArticle', { from: item.k, to: f.k, n: f.n, sat: f.sat, buf: f.buf, kons: f.kons, lead: f.lead, cls: f.cls })) onClose(); return }
+    if (await act('saveMaster', { mode: nw ? 'new' : 'edit', f: baru ? { ...f, k: item.k } : f })) onClose()
+  }
   return (
     <>
       <div className="scrim" onClick={onClose} />
       <Dialog label={nw ? 'Tambah item' : 'Ubah item'}>
         <h2>{nw ? 'Tambah item' : 'Ubah item'}</h2>
         <div className="f">
-          <label>Kode item
-            <input value={f.k} disabled={!nw} onChange={e => set('k', e.target.value.toUpperCase())} placeholder="Contoh: BRG-204" autoCapitalize="characters" />
+          {baru ? (
+            <div className="qad-banner t-warn" role="note">
+              Item baru, belum ada article number. Isi article number di bawah setelah kodenya dibuat; request dan SRL yang memakai {item.k} ikut berganti.
+              {item.spek ? <><br />Spek/Type: {item.spek}</> : null}
+            </div>
+          ) : null}
+          <label>{baru ? 'Article number' : 'Kode item'}
+            <input value={baru ? (isBaru(f.k) ? '' : f.k) : f.k} disabled={!nw && !baru} onChange={e => set('k', e.target.value.toUpperCase())} placeholder={baru ? 'Isi bila sudah dibuat (kode sementara: ' + item.k + ')' : 'Contoh: BRG-204'} autoCapitalize="characters" inputMode={baru ? 'numeric' : undefined} />
           </label>
           <label>Nama item<input value={f.n} onChange={e => set('n', e.target.value)} /></label>
           <div className="grid">
@@ -31,6 +45,10 @@ function ItemSheet({ item, sats, onClose }) {
               <input type="number" inputMode="numeric" min="0" step="1" value={f.lead} onChange={e => set('lead', e.target.value)} />
             </label>
           </div>
+          <label>Class (jenis stok)
+            <input list="cls-dl" value={f.cls || ''} onChange={e => setCls(e.target.value)} placeholder="BUFFER STOCK, NO-BUFFER STOCK, ..." autoCapitalize="characters" />
+            <datalist id="cls-dl">{CLASSES.map(c => <option key={c} value={c} />)}</datalist>
+          </label>
           <label className="chk"><input type="checkbox" checked={f.buf == '1'} onChange={e => set('buf', e.target.checked ? '1' : '0')} />Barang buffer (tanggal pakai opsional)</label>
           <label className="chk"><input type="checkbox" checked={f.kons == '1'} onChange={e => set('kons', e.target.checked ? '1' : '0')} />Barang konsinyasi</label>
         </div>
@@ -58,8 +76,9 @@ function ImportSheet({ onClose }) {
       <Dialog label="Impor master item">
         <h2>Impor master item</h2>
         <p className="mut" style={{ margin: '0 0 8px' }}>
-          Salin dari Excel lalu tempel di bawah. Urutan kolom: <b>Kode, Nama, Satuan, Buffer, Konsinyasi, Lead time (hari)</b>.
-          Buffer/Konsinyasi isi 1 atau 0 (boleh Ya/Tidak). Kode yang sudah ada akan diperbarui.
+          Salin dari Excel lalu tempel di bawah. Baris judul dikenali otomatis, mis. <b>Part No, Description, UOM, Class, Lead Days</b> (format Stock_Sparepart):
+          buffer dan konsinyasi diturunkan dari Class. Tanpa judul, urutan kolom: <b>Kode, Nama, Satuan, Buffer, Konsinyasi, Lead time (hari), Class</b>
+          (Buffer/Konsinyasi isi 1 atau 0, boleh Ya/Tidak). Kode yang sudah ada diperbarui. Maksimal 3000 baris sekali impor.
         </p>
         <div className="f">
           <textarea rows="8" value={t} onChange={e => setT(e.target.value)} placeholder={'BRG-204\tBearing 6204\tPcs\t1\t0\t7'} aria-label="Data master item" />
@@ -99,6 +118,7 @@ export function VMst() {
   const key = useDeferredValue(q).trim().toLowerCase()
   const l = db.M.filter(m => (!sat || m.sat == sat) && (!key || (m.k + ' ' + m.n).toLowerCase().includes(key)))
   const [vis, more] = useMore(l, 20)
+  const tanpa = db.M.filter(m => isBaru(m.k))
   return (
     <>
       <Hd t="Master item" s={db.M.length + ' item. Ketuk untuk mengubah. Kode tidak bisa diubah karena dipakai di request.'} />
@@ -114,11 +134,23 @@ export function VMst() {
       <div className="acts" style={{ gridColumn: '1/-1' }}>
         <button className="btn alt" onClick={() => setImp(true)}>Impor dari Excel</button>
       </div>
+      {tanpa.length ? (
+        <div className="row baru-box" role="region" aria-label="Item belum ada article number">
+          <b>Belum ada article number ({tanpa.length})</b>
+          <p className="mut" style={{ margin: '4px 0 8px' }}>Item baru dari request. Ketuk untuk mengisi article number setelah kodenya dibuat.</p>
+          {tanpa.map(m => (
+            <button key={m.k} className="urow" onClick={() => setEd(m)}>
+              <span><b>{m.n}</b><br /><small className="mut">{m.k}{m.spek ? ', ' + m.spek : ''}, {m.sat}</small></span>
+              <span><Pill t="t-warn">Isi article</Pill><br /><small className="mut">{use[m.k] ? 'Dipakai di ' + use[m.k] + ' request' : 'Belum dipakai'}</small></span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       {l.length ? vis.map(m => (
         <button key={m.k} className="urow" onClick={() => setEd(m)}>
           <span><b>{m.n}</b><br /><small className="mut">{m.k}, {m.sat}, lead {m.lead} hari</small></span>
           <span>
-            <Pill t="t-info">{m.buf == '1' ? 'Buffer' : 'Non buffer'}</Pill>{m.kons == '1' ? <> <Pill t="t-vio">Konsinyasi</Pill></> : null}<br />
+            {isBaru(m.k) ? <><Pill t="t-warn">Belum ada article</Pill>{' '}</> : null}<Pill t="t-info">{m.buf == '1' ? 'Buffer' : 'Non buffer'}</Pill>{m.kons == '1' ? <> <Pill t="t-vio">Konsinyasi</Pill></> : null}<br />
             <small className="mut">{use[m.k] ? 'Dipakai di ' + use[m.k] + ' request' : 'Belum dipakai'}</small>
           </span>
         </button>

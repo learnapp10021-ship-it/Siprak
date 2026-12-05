@@ -80,28 +80,56 @@ const FLAG_OFF = /^(0|n|no|tidak|false|-|non buffer|non konsinyasi)?$/i
 const flag = v => (FLAG_ON.test(String(v ?? '').trim()) ? '1' : '0')
 // Nilai selain Ya/Tidak/1/0 (mis. "2", "x", salah ketik) ditolak, jangan diam-diam dianggap 0
 const flagOk = v => { const t = String(v ?? '').trim(); return FLAG_ON.test(t) || FLAG_OFF.test(t) }
+// Item baru yang belum punya article number memakai kode sementara NEW-0001, NEW-0002, dst.
+const isBaru = k => /^NEW-\d+$/.test(String(k == null ? '' : k))
+// Jenis stok dari kolom Class (Stock_Sparepart): buffer / non buffer + konsinyasi.
+const bufDariClass = c => {
+  const t = String(c || '').trim().toUpperCase()
+  return { buf: /^BUFFER STOCK/.test(t) || t === 'KONSINYASI' ? '1' : '0', kons: t === 'KONSINYASI' ? '1' : '0' }
+}
 function cleanMaster(r) {
   const k = String(r.k || '').trim().toUpperCase().replace(/\s+/g, '-')
   const n = String(r.n || '').trim()
   const sat = String(r.sat || '').trim()
+  const cls = String(r.cls || '').trim().toUpperCase()
   const lead = r.lead === '' || r.lead == null ? '3' : String(r.lead).trim()
+  // Kolom Buffer/Konsinyasi kosong tetapi Class ada: turunkan dari Class
+  const dr = cls ? bufDariClass(cls) : null
+  const bufV = dr && String(r.buf ?? '').trim() === '' ? dr.buf : r.buf
+  const konsV = dr && String(r.kons ?? '').trim() === '' ? dr.kons : r.kons
   let err = ''
   if (!k) err = 'Kode kosong'
   else if (!n) err = 'Nama kosong'
   else if (!sat) err = 'Satuan kosong'
   else if (!/^\d+$/.test(lead)) err = 'Lead time harus angka hari'
-  else if (!flagOk(r.buf)) err = 'Buffer harus 1/0 atau Ya/Tidak (nilai "' + String(r.buf).trim() + '" tidak dikenal)'
-  else if (!flagOk(r.kons)) err = 'Konsinyasi harus 1/0 atau Ya/Tidak (nilai "' + String(r.kons).trim() + '" tidak dikenal)'
-  return { k, n, sat, buf: flag(r.buf), kons: flag(r.kons), lead, err }
+  else if (!flagOk(bufV)) err = 'Buffer harus 1/0 atau Ya/Tidak (nilai "' + String(bufV).trim() + '" tidak dikenal)'
+  else if (!flagOk(konsV)) err = 'Konsinyasi harus 1/0 atau Ya/Tidak (nilai "' + String(konsV).trim() + '" tidak dikenal)'
+  return { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, err }
 }
 // Urutan kolom: Kode | Nama | Satuan | Buffer | Konsinyasi | Lead time (hari). Pemisah: tab, ; | atau koma.
+const HDR = {
+  k: ['kode', 'code', 'item', 'part no', 'part number', 'article', 'article number', 'item number'],
+  n: ['nama', 'name', 'description', 'deskripsi', 'nama item'],
+  sat: ['satuan', 'uom', 'um', 'unit', 'unit of measure'],
+  buf: ['buffer'],
+  kons: ['konsinyasi'],
+  lead: ['lead', 'lead time', 'lead days', 'lead time (hari)'],
+  cls: ['class', 'kelas', 'jenis'],
+}
 function parseMaster(text) {
   const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
   if (!lines.length) return []
   const sep = [/\t/, /;/, /\|/, /,/].find(re => re.test(lines[0])) || /\t/
   const rows = lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, '')))
+  // Baris judul dengan nama kolom dikenali (mis. Part No, Description, UOM, Class, Lead Days): petakan per nama kolom
+  const h = rows[0].map(c => c.toLowerCase().replace(/\s+/g, ' '))
+  const col = {}
+  Object.entries(HDR).forEach(([f, names]) => { const i = h.findIndex(c => names.includes(c)); if (i >= 0) col[f] = i })
+  if ('k' in col && 'n' in col && 'sat' in col) {
+    return rows.slice(1).map(c => cleanMaster(Object.fromEntries(Object.keys(HDR).map(f => [f, f in col ? c[col[f]] : '']))))
+  }
   if (/^(kode|code|item)/i.test(rows[0][0]) && !/^[A-Z]{2,}-?\d/.test(rows[0][0])) rows.shift()
-  return rows.map(c => cleanMaster({ k: c[0], n: c[1], sat: c[2], buf: c[3], kons: c[4], lead: c[5] }))
+  return rows.map(c => cleanMaster({ k: c[0], n: c[1], sat: c[2], buf: c[3], kons: c[4], lead: c[5], cls: c[6] }))
 }
 
 
@@ -300,30 +328,59 @@ const setR = (d, id, s) => {
 // Dua entri identik dalam rentang ini dianggap input ganda (klik ulang, dua admin menginput hal yang sama)
 const DUP_MENIT = 2
 
-// Galat per kolom untuk satu baris barang: { kode?, qty?, datang?, pakai? }. Satu-satunya sumber aturan baris;
+const TIPE = ['Local', 'Import']
+const URGENT = ['Non Urgent', 'Urgent']
+const rap = v => String(v == null ? '' : v).trim().replace(/\s+/g, ' ')
+
+// Galat per kolom untuk satu baris barang. Satu-satunya sumber aturan baris;
 // dipakai server (lewat checkLines) dan layar Buat request (untuk menandai kolom yang salah).
+// Item baru (x.baru): belum ada article number, jadi nama + satuan diisi manual dan dianggap non buffer.
 const lineErrors = (sel, x) => {
-  const m = x.kode && sel.mi(x.kode)
-  if (!m) return { kode: 'Pilih barang di setiap baris.' }
   const e = {}
+  const m = !x.baru && x.kode && sel.mi(x.kode)
+  if (x.baru) {
+    if (rap(x.nama).length < 3) e.nama = 'Isi nama barang (minimal 3 huruf).'
+    if (!rap(x.um)) e.um = 'Isi satuan (UM), mis. PC.'
+  } else if (!m) return { kode: 'Pilih barang di setiap baris.' }
+  const nm = x.baru ? rap(x.nama) || 'Barang baru' : m.n
   if (!(+x.qty > 0) || !isFinite(+x.qty)) e.qty = 'Jumlah harus lebih dari 0.'
-  if (!x.datang || x.datang < addDays(TODAY, +m.lead)) e.datang = `${m.n}: tgl datang paling cepat ${D(addDays(TODAY, +m.lead))}.`
-  if (m.buf == '0' && !x.pakai) e.pakai = `${m.n}: tgl pakai wajib untuk barang non buffer.`
-  else if (x.pakai && x.pakai < x.datang) e.pakai = `${m.n}: tgl pakai tidak boleh sebelum tgl datang.`
+  const min = x.baru ? TODAY : addDays(TODAY, +m.lead)
+  if (!x.datang || x.datang < min) e.datang = `${nm}: tgl butuh paling cepat ${D(min)}.`
+  if ((x.baru || m.buf == '0') && !x.pakai) e.pakai = `${nm}: tgl pakai wajib untuk barang non buffer.`
+  else if (x.pakai && x.pakai < x.datang) e.pakai = `${nm}: tgl pakai tidak boleh sebelum tgl butuh.`
+  if (x.tipe && !TIPE.includes(x.tipe)) e.tipe = 'Pilih Local atau Import.'
+  if (x.urgent && !URGENT.includes(x.urgent)) e.urgent = 'Pilih Urgent atau Non Urgent.'
+  if (rap(x.spek).length > 120) e.spek = 'Spek/Type maksimal 120 huruf.'
+  if (rap(x.mesin).length > 100) e.mesin = 'Pengguna/Mesin maksimal 100 huruf.'
+  if (rap(x.ket).length > 300) e.ket = 'Keterangan maksimal 300 huruf.'
   return e
 }
 
+const FIELDS_ERR = ['kode', 'nama', 'um', 'qty', 'datang', 'pakai', 'tipe', 'urgent', 'spek', 'mesin', 'ket']
 // Validasi baris barang (dipakai saat simpan dan saat Ajukan draft). Mengembalikan pesan galat pertama atau ''.
 const checkLines = (sel, lines) => {
   for (const x of lines) {
     const e = lineErrors(sel, x)
-    const k = ['kode', 'qty', 'datang', 'pakai'].find(f => e[f])
+    const k = FIELDS_ERR.find(f => e[f])
     if (k) return e[k]
   }
   return ''
 }
 
-const sidik = ls => ls.map(x => [x.kode, +x.qty, x.datang, x.pakai || ''].join('~')).sort().join('|')
+// Item baru -> baris master sementara NEW-0001, dst. Nama + spek yang sama memakai kode sementara yang sama (tidak ganda).
+const kodeBaru = (d, x) => {
+  const n = rap(x.nama).toUpperCase()
+  const sp = rap(x.spek).toUpperCase()
+  const ada = d.M.find(m => isBaru(m.k) && rap(m.n).toUpperCase() == n && rap(m.spek).toUpperCase() == sp)
+  if (ada) return ada.k
+  let mx = 0
+  d.M.forEach(m => { if (isBaru(m.k)) mx = Math.max(mx, parseInt(String(m.k).slice(4), 10)) })
+  const k = 'NEW-' + String(mx + 1).padStart(4, '0')
+  d.M.push({ k, n: rap(x.nama), sat: rap(x.um), buf: '0', kons: '0', lead: '0', cls: '', spek: rap(x.spek) })
+  return k
+}
+
+const sidik = ls => ls.map(x => [x.kode, +x.qty, x.datang, x.pakai || '', x.tipe || 'Local', x.urgent || 'Non Urgent', rap(x.spek), rap(x.mesin), rap(x.ket)].join('~')).sort().join('|')
 
 const actions = {
   saveUser(sel, d, f) {
@@ -372,7 +429,9 @@ const actions = {
     const bad = checkLines(sel, lines)
     if (bad) return { err: bad }
     // Penjaga duplikat: request identik dari orang yang sama dalam beberapa menit terakhir
-    const fp = sidik(lines)
+    // Item baru: buat kode sementara dulu supaya pengecekan ganda memakai kode yang sama
+    const ls = lines.map(x => (x.baru ? { ...x, kode: kodeBaru(d, x) } : x))
+    const fp = sidik(ls)
     const kembar = d.R.find(
       r => r.by == me.id && r.st == status && minsAgo(r.at) <= DUP_MENIT && sidik(d.I.filter(i => i.req == r.id)) == fp
     )
@@ -380,10 +439,11 @@ const actions = {
 
     const id = nextId(d.R, 'RQ-')
     d.R.push({ id, by: me.id, tgl: TODAY, st: status, cat: '', at: nowStr() })
-    lines.forEach(x =>
+    ls.forEach(x =>
       d.I.push({
         id: nextId(d.I, 'ITM-'), req: id, kode: x.kode, qty: String(+x.qty), datang: x.datang,
         pakai: x.pakai || '', status, appr: '', kon: '', tahan: '', alasan: '',
+        tipe: x.tipe || 'Local', urgent: x.urgent || 'Non Urgent', spek: rap(x.spek), mesin: rap(x.mesin), ket: rap(x.ket),
       })
     )
     return { ok: (status == 'Draft' ? 'Draft disimpan' : 'Diajukan ke atasan') + ' sebagai ' + id + '.' }
@@ -579,6 +639,33 @@ const actions = {
     return { ok: `${baru} item baru, ${ubah} item diperbarui.` + (skip ? ` ${skip} baris tidak valid dilewati.` : '') }
   },
 
+  // Admin Warehouse mengisi article number untuk item baru (kode sementara NEW-xxxx). Semua request dan SRL yang memakai
+  // kode sementara ikut berganti. Bila article sudah ada di master, item sementara digabung ke item itu.
+  isiArticle(sel, d, f) {
+    const { from, to } = f || {}
+    const ex = d.M.find(m => m.k == from)
+    if (!ex || !isBaru(ex.k)) return { err: 'Item sementara tidak ditemukan atau sudah punya article number.' }
+    const kode = String(to || '').trim().toUpperCase().replace(/\s+/g, '-')
+    if (!kode) return { err: 'Isi article number.' }
+    if (isBaru(kode)) return { err: 'Article number tidak boleh memakai kode sementara NEW-xxxx.' }
+    const ganti = () => {
+      d.I.forEach(i => { if (i.kode == from) i.kode = kode })
+      d.K.forEach(k => { if (k.kode == from) k.kode = kode })
+    }
+    const tgt = d.M.find(m => m.k == kode)
+    if (tgt) {
+      ganti()
+      d.M.splice(d.M.indexOf(ex), 1)
+      return { ok: `Digabung ke item ${kode} (${tgt.n}).` }
+    }
+    const r = cleanMaster({ k: kode, n: f.n || ex.n, sat: f.sat || ex.sat, buf: f.buf ?? ex.buf, kons: f.kons ?? ex.kons, lead: f.lead ?? ex.lead, cls: f.cls ?? ex.cls })
+    if (r.err) return { err: r.err + '.' }
+    const { err, ...row } = r
+    Object.assign(ex, row)
+    ganti()
+    return { ok: `Article number ${kode} tersimpan. Request terkait ikut diperbarui.` }
+  },
+
   // Admin Warehouse memeriksa SRL dari Admin Dept: barang yang tidak sesuai dikeluarkan (kembali ke Pool), sisanya divalidasi.
   keluarkan(sel, d, { ids, alasan, by }) {
     if (!alasan) return { err: 'Isi alasan mengeluarkan barang.' }
@@ -719,6 +806,7 @@ const PERM = {
   datang: a => (a.role === 'Admin Warehouse' ? '' : 'Hanya Admin Warehouse yang boleh mencatat kedatangan.'),
   saveMaster: a => (a.role === 'Admin Warehouse' ? '' : 'Hanya Admin Warehouse yang boleh mengubah master item.'),
   importMaster: a => PERM.saveMaster(a),
+  isiArticle: a => PERM.saveMaster(a),
   keluarkan: a => PERM.saveMaster(a),
   validasiSrl: a => PERM.saveMaster(a),
   serahAll: a => PERM.saveMaster(a),
