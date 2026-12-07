@@ -139,7 +139,7 @@ export function VDtg() {
   const pk = useSrlPick(g, sel, prog)
   return (
     <>
-      <Hd t="Kedatangan barang" s="Pilih nomor SRL, lalu catat barang yang tiba." />
+      <Hd t="Kedatangan barang" s="Pilih nomor SRL, lalu catat barang yang tiba" />
       {me.role === 'Admin Warehouse' ? <QadConnected kind="kedatangan" /> : null}
       {n ? (
         <>

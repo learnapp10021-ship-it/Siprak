@@ -71,14 +71,14 @@ export function VHis() {
   if (!histori.length)
     return (
       <>
-        <Hd t="Histori" s="Request yang sudah selesai, ditolak, atau dibatalkan." />
+        <Hd t="Histori" s="Request yang sudah selesai, ditolak, atau dibatalkan" />
         <Empty>Belum ada histori. Request yang sudah 100% selesai akan pindah ke sini.</Empty>
       </>
     )
 
   return (
     <>
-      <Hd t="Histori" s="Request yang sudah selesai, ditolak, atau dibatalkan." />
+      <Hd t="Histori" s="Request yang sudah selesai, ditolak, atau dibatalkan" />
       <div className="his-bar">
         <label>Cari request
           <input type="search" value={f.q} placeholder="No. request atau nama barang" onChange={e => set({ q: e.target.value })} />

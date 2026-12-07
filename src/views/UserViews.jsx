@@ -40,7 +40,7 @@ export function VReq() {
 
   return (
     <>
-      <Hd t="Request saya" s="Pantau barang Anda sampai diambil." />
+      <Hd t="Request saya" s="Pantau barang Anda sampai diambil" />
       {aktif.length ? (
         <>
           {!cat && ready.length ? (
@@ -163,7 +163,7 @@ export function VNew() {
     const add = () => setUi(st => ({ draft: [...st.draft, newLine()] }))
     return (
       <>
-        <Hd t="Buat request" s="Isi baris barang di tabel, lalu simpan sebagai draft atau ajukan ke atasan." />
+        <Hd t="Buat request" s="Isi baris barang di tabel, lalu simpan sebagai draft atau ajukan ke atasan" />
         <div className="rg-info" role="group" aria-label="Informasi request">
           <div><span>Pemohon</span><b>{me.n}</b></div>
           <div><span>Departemen</span><b>{me.dept || '-'}</b></div>
@@ -239,7 +239,7 @@ export function VNew() {
 
   return (
     <>
-      <Hd t="Buat request" s="Satu request bisa berisi beberapa barang." />
+      <Hd t="Buat request" s="Satu request bisa berisi beberapa barang" />
       {f.map((x, i) => {
         const m = !x.baru && x.kode && sel.mi(x.kode)
         const min = x.baru ? TODAY : m ? addDays(TODAY, +m.lead) : TODAY

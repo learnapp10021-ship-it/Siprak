@@ -29,7 +29,7 @@ const fmt = v => {
   return Number.isFinite(n) ? n.toLocaleString('id-ID', { maximumFractionDigits: 4 }) : String(v)
 }
 const DICATAT = ['qty_dicatat', 'dicatat', 'qty_catat', 'qtyDicatat', 'catat']
-const SISA = ['sisa', 'qty_sisa', 'sisa_jatah']
+const SISA = ['belum_teralokasi', 'belum_dicatat', 'sisa', 'qty_sisa', 'sisa_jatah']
 
 export function QadUpload({ kind, upload, onSaved }) {
   const cfg = CFG[kind]
@@ -83,9 +83,11 @@ export function QadUpload({ kind, upload, onSaved }) {
   }
 
   const baris = Array.isArray(res?.baris) ? res.baris : []
-  const sama = parsed && baris.length === parsed.rows.length // urutan hasil = urutan kiriman
+  // Server mengurutkan hasil sendiri (tanggal, ref); cocokkan ke baris kiriman lewat kunci, bukan urutan
+  const kunci = r => (kind == 'serah' ? [r.srl, r.kode, r.tgl].join('|') : r.ref)
+  const bySrc = new Map((parsed ? parsed.rows : []).map(r => [kunci(r), r]))
   const ringkas = Object.entries(res?.ringkas || {}).filter(([, v]) => typeof v === 'number')
-  const list = baris.map((b, i) => ({ b, src: sama ? parsed.rows[i] : null })).filter(x => !flt || x.b.status === flt)
+  const list = baris.map(b => ({ b, src: bySrc.get(kunci(b)) || null })).filter(x => !flt || x.b.status === flt)
   const [shown, more] = useMore(list, 30)
   const busy = ph === 'reading' || ph === 'previewing' || ph === 'saving'
 
@@ -113,6 +115,12 @@ export function QadUpload({ kind, upload, onSaved }) {
             {ph === 'saved'
               ? (res.disimpan === false ? 'Server tidak menandai data tersimpan. Periksa hasil di bawah.' : 'Tersimpan. Data aplikasi dimuat ulang.')
               : 'Pratinjau, belum tersimpan.'}
+          </div>
+          <div className="stbar" role="img" aria-label={'Proporsi status: ' + ringkas.filter(([, n]) => n > 0).map(([k, n]) => statusOf(k)[0] + ' ' + n).join(', ')}>
+            {ringkas.filter(([, n]) => n > 0).map(([k, n]) => {
+              const t = statusOf(k)[1]
+              return <i key={k} className={t == 't-ok' ? 'ok' : t == 't-bad' ? 'bad' : t == 't-gray' ? '' : 'mid'} style={{ flexGrow: n, flexBasis: 0 }} />
+            })}
           </div>
           <div className="qad-sum" role="group" aria-label="Ringkasan per status">
             <button type="button" className="chip" aria-pressed={!flt} onClick={() => setFlt('')}>Semua {baris.length}</button>
