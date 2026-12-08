@@ -13,6 +13,7 @@
 import { produce } from 'immer'
 import { makeSel } from './selectors'
 import { actions } from './actions'
+import { createMasterCache } from './masterCache'
 import { PERM, BIND } from './perm'
 
 export const TABLES = {
@@ -67,7 +68,11 @@ function errOf(error, ctx) {
   return e
 }
 
-export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
+export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}) {
+  // Cache master di perangkat (IndexedDB). masterCache: null = nonaktif (tes); tidak diisi = bawaan per proyek.
+  const mcache = masterCache === undefined ? createMasterCache(String((client && client.supabaseUrl) || 'default'), { need: DEFAULT_COLS.M }) : masterCache
+  let memMaster = null // { mver, rows } baris master mentah terakhir (seq ikut) yang diketahui sesuai mver itu
+  let loadedVer = null // meta.ver pada pemuatan terakhir; dipakai sync() untuk menjawab { same: true } tanpa unduhan
   // ---------- sesi ----------
   async function session() {
     const { data, error } = await client.auth.getSession()
@@ -124,14 +129,55 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
     return rows
   }
 
-  // Mengembalikan { snap (bentuk sama dengan snapshot Apps Script, tanpa ver), raw, cols }.
-  async function readAll() {
-    const parts = await Promise.all(KEYS.map(fetchTable))
+  // Baca satu baris meta: { ver, mver }. ver naik tiap ada perubahan di tabel mana pun, mver hanya saat master berubah.
+  // Selalu dibaca SEBELUM tabel lain: bila data berubah di tengah pembacaan, versi yang tercatat lebih lama dari datanya,
+  // sehingga siklus berikutnya memuat ulang (tidak pernah "versi baru, data lama").
+  async function readMeta() {
+    const { data, error } = await client.from('meta').select('ver,mver').eq('id', 1).limit(1)
+    // tabel meta belum ada (database lama): null = mode lama. Galat lain (jaringan, izin) dilempar agar tidak mencampur versi.
+    if (error) {
+      if (['42P01', 'PGRST205', 'PGRST116'].includes(error.code)) return null
+      throw errOf(error, 'meta')
+    }
+    const m = data && data[0]
+    if (!m) return null
+    const ver = Number(m.ver)
+    const mver = Number(m.mver)
+    return Number.isFinite(ver) && Number.isFinite(mver) ? { ver, mver } : null
+  }
+
+  // Baris master mentah: dari memori / cache perangkat bila mver sama, selain itu unduh penuh lalu simpan ke cache.
+  async function getMaster(meta, fresh) {
+    const mv = meta ? meta.mver : null
+    if (!fresh && mv != null) {
+      if (memMaster && memMaster.mver === mv) return memMaster.rows
+      const cached = mcache ? await mcache.get(mv).catch(() => null) : null
+      if (cached) {
+        memMaster = { mver: mv, rows: cached }
+        return cached
+      }
+    }
+    const rows = await fetchTable('M')
+    if (mv != null) {
+      memMaster = { mver: mv, rows }
+      if (mcache) mcache.set(mv, rows).catch(() => {}) // tidak menahan pemuatan
+    }
+    return rows
+  }
+
+  // Mengembalikan { snap (bentuk sama dengan snapshot Apps Script, tanpa ver), raw, cols, ver, mver }.
+  // Tabel selain master selalu dibaca ulang; master hanya bila mver berubah (atau fresh).
+  async function readAll({ fresh = false, meta } = {}) {
+    const m = meta === undefined ? await readMeta() : meta
+    const others = KEYS.filter(k => k !== 'M')
+    const [master, ...parts] = await Promise.all([getMaster(m, fresh), ...others.map(fetchTable)])
+    const byKey = { M: master }
+    others.forEach((k, i) => { byKey[k] = parts[i] })
     const snap = { HP: {} }
     const raw = {}
     const cols = {}
-    KEYS.forEach((k, i) => {
-      const rows = parts[i]
+    KEYS.forEach(k => {
+      const rows = byKey[k]
       cols[k] = rows.length ? Object.keys(rows[0]).filter(c => c !== 'seq') : DEFAULT_COLS[k]
       raw[k] = new Map()
       snap[k] = rows.map(r => {
@@ -146,7 +192,8 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
         return x
       })
     })
-    return { snap, raw, cols }
+    if (m) loadedVer = m.ver
+    return { snap, raw, cols, ver: m ? m.ver : null, mver: m ? m.mver : null }
   }
 
   let lastHash = ''
@@ -156,9 +203,17 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
     return (h >>> 0).toString(36) + ':' + s.length
   }
   // Sama seperti api.sync: { ok, snap } atau { ok, same }.
+  // Polling ringan: satu baris meta. Versi sama dengan yang terakhir dimuat => tidak ada unduhan tabel.
   async function sync(since) {
     try {
-      const { snap } = await readAll()
+      const meta = await readMeta()
+      if (meta) {
+        if (since && since === meta.ver && loadedVer === meta.ver) return { ok: true, same: true }
+        const { snap } = await readAll({ meta })
+        return { ok: true, snap: { ver: meta.ver, ...snap } }
+      }
+      // meta tidak tersedia (database lama): pembacaan penuh + perbandingan hash seperti sebelumnya
+      const { snap } = await readAll({ meta: null })
       const h = hash(JSON.stringify(snap))
       if (since && h === lastHash) return { ok: true, same: true }
       lastHash = h
@@ -167,6 +222,7 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
       return { ok: false, err: e.message }
     }
   }
+
 
   // ---------- diff ----------
   // Bandingkan snapshot lama & baru -> rencana { ins:[{k,row}], upd:[{k,key,before,after}], del:[{k,key,before}] }
@@ -307,10 +363,11 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
     return 'ok'
   }
 
+  // Setelah klien sendiri menulis: muat ulang seperlunya (versi baru, master hanya bila mver berubah); tidak menunggu polling.
   const withSnap = async r => {
     try {
-      const { snap } = await readAll()
-      return { ...r, snap: { ver: Date.now(), ...snap } }
+      const { snap, ver } = await readAll()
+      return { ...r, snap: { ver: ver ?? Date.now(), ...snap } }
     } catch { return r }
   }
   const retry = (err, extra) => ({ ok: false, retry: true, err, ...extra })
@@ -340,9 +397,10 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
       }
 
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-        const { snap, raw, cols } = await readAll()
+        // percobaan ulang setelah konflik: baca segar (termasuk master) agar kunci optimistik berpijak pada data terbaru
+        const { snap, raw, cols, ver } = await readAll({ fresh: attempt > 0 })
         const actor = snap.U.find(u => u.id === s.id)
-        if (!actor || actor.off) return { ok: false, rejected: true, err: 'Akun tidak ditemukan atau nonaktif.', snap: { ver: Date.now(), ...snap } }
+        if (!actor || actor.off) return { ok: false, rejected: true, err: 'Akun tidak ditemukan atau nonaktif.', snap: { ver: ver ?? Date.now(), ...snap } }
 
         const hpBefore = snap.HP
         let res
@@ -361,12 +419,12 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN } = {}) {
           err = 'Permintaan tidak valid.'
         }
         if (err || res?.err) {
-          const rej = { ok: false, rejected: true, err: err || res.err, snap: { ver: Date.now(), ...snap } }
+          const rej = { ok: false, rejected: true, err: err || res.err, snap: { ver: ver ?? Date.now(), ...snap } }
           return rej
         }
         const ops = plan(snap, next, raw, cols, tx, hpBefore, next.HP || {})
         if (ops.miss.length) {
-          return { ok: false, rejected: true, err: `Database belum diperbarui: kolom ${ops.miss.join(', ')} belum ada. Minta admin menjalankan supabase/migrasi-form-order.sql di SQL Editor, lalu coba lagi.`, snap: { ver: Date.now(), ...snap } }
+          return { ok: false, rejected: true, err: `Database belum diperbarui: kolom ${ops.miss.join(', ')} belum ada. Minta admin menjalankan supabase/migrasi-form-order.sql di SQL Editor, lalu coba lagi.`, snap: { ver: ver ?? Date.now(), ...snap } }
         }
         const msg = res?.ok || ''
         const total = ops.ins.length + ops.upd.length + ops.del.length

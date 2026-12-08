@@ -110,3 +110,15 @@ Pemeriksaan sebelum menerapkan:
 - Hak tabel `authenticated` mencakup kolom baru; kebijakan RLS `item`/`master`/`request` berlaku per baris, bukan per kolom.
 
 Uji alur dijalankan sebagai `user`, `atasan`, dan `irvan` dalam satu transaksi yang dibatalkan (tanpa data tersisa): simpan Draft dengan kolom baru + item `NEW-xxxx`, ajukan, setujui, isi article (kunci master berganti, item ikut berganti, master sementara hilang), dan dry-run `nrb_upload_kedatangan` / `nrb_upload_serah`. Semua lulus. Login lewat aplikasi (PIN) dan jalur PostgREST dari browser belum diuji langsung.
+
+## Polling ringan dan cache master
+
+Klien tidak lagi mengunduh semua tabel tiap polling. Tabel `meta` (id=1) punya `ver` (naik tiap ada perubahan di tabel mana pun) dan `mver` (naik hanya saat `master` berubah); keduanya dinaikkan trigger `nrb_bump_*` / `nrb_mver_*`.
+
+- Tiap polling hanya membaca satu baris `meta` (sekitar 30 byte). `ver` sama dengan yang terakhir dimuat: tidak ada unduhan (`{ ok: true, same: true }`).
+- `ver` berubah: semua tabel kecuali `master` dimuat ulang. `master` hanya diunduh bila `mver` berubah.
+- Baris `master` disimpan di perangkat (IndexedDB, cadangan localStorage untuk data kecil) berkunci `mver` (`src/lib/masterCache.js`). Cache kosong, rusak, bentuk atau kolom tidak cocok, atau lebih dari 12 jam dianggap tidak ada, lalu klien mengunduh penuh. Cache hanya mempercepat; sumber kebenaran tetap database.
+- Setelah klien sendiri menulis, snapshot yang dikembalikan `write` sudah terbaru, jadi polling berikutnya tidak mengunduh apa pun.
+- Database lama tanpa tabel `meta` tetap jalan dengan mode lama (unduh penuh + hash).
+
+Mengukur unduhan per polling dengan data sebesar produksi: `npx vite-node scripts/ukur-polling.mjs`.
