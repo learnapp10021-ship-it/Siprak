@@ -6,9 +6,10 @@ import { SaveBar } from './components/SaveBar'
 import { badgeCounts } from './lib/notes'
 import { VIEWS, preloadTabs } from './views/registry'
 
-// Menu bawah (HP/tablet): maksimal 4 tombol per peran. Menu yang tidak muat dikumpulkan di tombol "Lainnya" (membuka menu samping).
+// Menu bawah (HP/tablet): MAKSIMAL 4 tombol per peran, termasuk "Lainnya". Peran dengan lebih dari 4 menu menampilkan 3 menu harian + "Lainnya"
+// (membuka menu samping berisi semua menu); peran dengan 4 menu atau kurang menampilkan semuanya.
 // Desktop tetap menampilkan semua menu di sisi kiri.
-const BOTTOM = { 'Admin Warehouse': ['val', 'dtg', 'srh'], 'Admin Dept': ['pool', 'kon', 'allr', 'usr'], User: ['req', 'new', 'stk', 'his'] }
+const BOTTOM = { 'Admin Warehouse': ['val', 'dtg', 'srh'], 'Admin Dept': ['pool', 'kon', 'allr'], User: ['req', 'new', 'his'] }
 
 const P = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
@@ -43,7 +44,7 @@ export function Shell() {
   // badge menu hanya bergantung pada data (bukan pada ketikan di kotak pencarian)
   const cnt = useMemo(() => badgeCounts(db, sel, me), [db, sel, me.id, me.dept, me.role]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const bottom = BOTTOM[me.role]
+  const bottom = tabs.length > 4 ? BOTTOM[me.role] : undefined
   const hidden = k => (bottom && !bottom.includes(k) ? 'nv-x' : undefined)
   const hamCnt = bottom ? tabs.filter(t => !bottom.includes(t[0])).reduce((a, t) => a + (cnt[t[0]] || 0), 0) : 0
 

@@ -222,12 +222,12 @@ describe('Barang 100% di dalam request yang masih berjalan', () => {
 describe('Navbar bawah per peran', () => {
   beforeAll(() => load())
 
-  it('di HP navbar bawah User menampilkan Request saya, Buat request, Stock, dan Histori; Monitoring ada di Lainnya', async () => {
+  it('di HP navbar bawah User menampilkan Request saya, Buat request, Histori, dan Lainnya (Stock, Monitoring di Lainnya)', async () => {
     const { container } = await open(mine)
     const nav = [...container.querySelectorAll('nav button')]
     const shown = nav.filter(b => !b.classList.contains('nv-x')).map(b => b.textContent.trim())
-    expect(shown).toEqual(['Request saya', 'Buat request', 'Stock', 'Histori', 'Lainnya'])
-    expect(nav.filter(b => b.classList.contains('nv-x')).map(b => b.textContent.trim())).toEqual(['Monitoring'])
+    expect(shown).toEqual(['Request saya', 'Buat request', 'Histori', 'Lainnya'])
+    expect(nav.filter(b => b.classList.contains('nv-x')).map(b => b.textContent.trim())).toEqual(['Stock', 'Monitoring'])
     expect(container.querySelector('nav .nv-more')).toBeTruthy()
     fireEvent.click(nav.find(b => b.textContent.startsWith('Histori')))
     await waitFor(() => expect(screen.getByRole('list', { name: /histori/i })).toBeTruthy())
@@ -242,6 +242,17 @@ describe('Navbar bawah per peran', () => {
     const drawer = await screen.findByRole('dialog', { name: 'Menu' })
     expect(within(drawer).getByRole('button', { name: /^Master item/ })).toBeTruthy()
   })
+
+  it.each([['siti.prod', 'User'], ['budi.spv', 'Atasan'], ['dewi.admin', 'Admin Dept'], ['wati.wh', 'Admin Warehouse'], ['agus.spv', 'Spv Warehouse']])(
+    'navbar bawah %s (%s) tidak pernah lebih dari 4 tombol (termasuk Lainnya) dan semua menu tetap terjangkau', async id => {
+      const { container } = await open(id)
+      const nav = [...container.querySelectorAll('nav button')]
+      const shown = nav.filter(b => !b.classList.contains('nv-x'))
+      expect(shown.length).toBeLessThanOrEqual(4)
+      // menu yang disembunyikan dari navbar hanya ada bila tombol Lainnya tersedia untuk membukanya
+      if (nav.some(b => b.classList.contains('nv-x'))) expect(container.querySelector('nav .nv-more')).toBeTruthy()
+    }
+  )
 
   it('peran lain tidak terpengaruh: Atasan tetap menampilkan semua menunya di navbar bawah', async () => {
     const { container } = await open('budi.spv')
