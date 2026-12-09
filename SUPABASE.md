@@ -131,13 +131,13 @@ Mengukur unduhan per polling dengan data sebesar produksi: `npx vite-node script
 
 ## Menu Monitoring (impor laporan Pra RO oleh Admin Dept)
 
-Menu **Monitoring** (hanya peran **Admin Dept**) menampilkan progres Pra RO dari laporan **Report Pra RO** (ekspor sistem ERO/EAM, .xls/.xlsx/.csv). Admin Dept memilih file lewat tombol **Impor laporan Pra RO**; daftar dikelompokkan per No. Pra RO dengan ringkasan Progress, filter (progress, Departemen RO, Source, pencarian), penanda "Lewat tgl butuh", dan rantai persetujuan per barang.
+Menu **Monitoring** (dilihat **semua peran**, hanya-lihat; yang mengimpor hanya **Admin Dept**) menampilkan progres Pra RO dari laporan **Report Pra RO** (ekspor sistem ERO/EAM, .xls/.xlsx/.csv). Admin Dept memilih file lewat tombol **Impor laporan Pra RO**; daftar dikelompokkan per No. Pra RO dengan ringkasan Progress, filter (progress, Departemen RO, Source, pencarian), penanda "Lewat tgl butuh", dan rantai persetujuan per barang.
 
 **Jalankan `supabase/migrasi-monitoring.sql`** di SQL Editor (sekali; aman diulang). Ia membuat tabel `monitor` dan fungsi `nrb_monitor_import`, `nrb_peran`, `nrb_dept_pengguna`. Tanpa itu, impor ditolak dengan pesan "Database belum diperbarui".
 
 Hak akses ditegakkan di **database**, bukan hanya di tombol aplikasi:
 - Tulis hanya lewat `nrb_monitor_import(p_rows, p_batch, p_last, p_replace)`; fungsi ini menolak selain `Admin Dept`. Klien tidak punya izin insert/update/delete langsung ke tabel `monitor`.
-- Baca dibatasi kebijakan RLS ke `Admin Dept`. Peran dicari dari akun login (`<id>@login.siprak.app` -> `users.id` -> `users.role`; pengguna nonaktif ditolak).
+- Baca: kebijakan RLS mengizinkan semua pengguna login yang aktif (`nrb_peran() is not null`); pengguna nonaktif atau akun tanpa baris `users` ditolak. Peran dicari dari akun login (`<id>@login.siprak.app` -> `users.id` -> `users.role`; pengguna nonaktif ditolak).
 
 Perilaku impor:
 - Satu baris = satu baris barang. Kunci = `No. Pra RO | Kode Item | Nama Item` (kembar di satu file diberi `#2`, `#3`), jadi impor ulang memperbarui baris yang sama.

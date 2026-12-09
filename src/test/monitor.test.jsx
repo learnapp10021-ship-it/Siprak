@@ -127,16 +127,16 @@ describe('pengelompokan dan urutan', () => {
 })
 
 describe('hak akses', () => {
-  it('hanya Admin Dept yang mengimpor dan melihat menu Monitoring', () => {
+  it('hanya Admin Dept yang mengimpor; semua peran melihat menu Monitoring', () => {
     expect(canImportMonitor('Admin Dept')).toBe(true)
     for (const r of ['User', 'Atasan', 'Admin Warehouse', 'Spv Warehouse']) expect(canImportMonitor(r)).toBe(false)
     expect(TABS['Admin Dept'].some(t => t[0] == 'mon')).toBe(true)
-    for (const r of ['User', 'Atasan', 'Admin Warehouse', 'Spv Warehouse']) expect(TABS[r].some(t => t[0] == 'mon')).toBe(false)
+    for (const r of ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']) expect(TABS[r].some(t => t[0] == 'mon')).toBe(true)
   })
 })
 
-async function bukaMonitoring() {
-  localStorage.setItem('siprak.me', 'dewi.admin')
+async function bukaMonitoring(id = 'dewi.admin') {
+  localStorage.setItem('siprak.me', id)
   const { container } = render(<AppProvider><Shell /></AppProvider>)
   await waitFor(() => expect(container.querySelector('main')).toBeTruthy())
   fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Monitoring/.test(b.textContent)))
@@ -198,6 +198,16 @@ describe('menu Monitoring di UI', () => {
     expect(c.querySelector('.mon-card').textContent).toMatch(/^a/)
   })
 
+  it('User biasa melihat hasil impor tetapi tidak punya tombol Impor', async () => {
+    fake.db = [{ id: 'a|1|X', pra: 'a', prog: 'Proses Buyer', butuh: '2099-01-01', src: 'EAM', dept: 'LGL', nama: 'PIPA', kode: '1', ap: '', imp_at: '2026-12-09T10:00', imp_by: 'dewi.admin' }]
+    const { seed } = { seed: (await import('../data/seed')).buildSeed() }
+    const u = seed.U.find(x => x.role === 'User')
+    const c = await bukaMonitoring(u.id)
+    await waitFor(() => expect(c.querySelectorAll('.mon-card').length).toBe(1))
+    expect(screen.queryByRole('button', { name: 'Impor laporan Pra RO' })).toBeNull()
+    expect(screen.getByText(/Data diimpor oleh Admin Dept/)).toBeTruthy()
+  })
+
   it('Pra RO yang lewat tanggal butuh dan belum selesai diberi tanda; yang selesai tidak', async () => {
     fake.db = [
       { id: 'a|1|X', pra: 'a', prog: 'Proses Buyer', butuh: '2020-01-01', src: 'EAM', dept: 'LGL', nama: 'A', kode: '1', ap: '' },
@@ -257,11 +267,11 @@ describe('migrasi SQL monitoring', () => {
     const tbl = sql.match(/create table if not exists public\.monitor \(([\s\S]*?)\n\);/)[1]
     for (const k of Object.keys(r)) expect(tbl, k).toMatch(new RegExp('^\\s+' + k + '\\s+text', 'm'))
   })
-  it('hak akses ditegakkan di database: hanya Admin Dept menulis lewat rpc, klien tak punya izin tulis langsung', () => {
+  it('hak akses ditegakkan di database: hanya Admin Dept menulis lewat rpc, klien tak punya izin tulis langsung, semua pengguna aktif boleh membaca', () => {
     expect(sql).toMatch(/nrb_peran\(\) is distinct from 'Admin Dept'/)
     expect(sql).toMatch(/revoke insert, update, delete on public\.monitor from authenticated, anon/)
     expect(sql).not.toMatch(/create policy "[^"]*" on public\.monitor for (insert|update|delete)/)
-    expect(sql).toMatch(/for select to authenticated using \(public\.nrb_peran\(\) = 'Admin Dept'\)/)
+    expect(sql).toMatch(/for select to authenticated using \(public\.nrb_peran\(\) is not null\)/)
     expect(sql).toMatch(/revoke all on function public\.nrb_monitor_import.*from public, anon/)
   })
   it('hapus data lama hanya pada bagian terakhir, hanya milik dept pengimpor, dan hanya bila dept diketahui', () => {

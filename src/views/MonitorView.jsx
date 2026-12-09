@@ -146,7 +146,7 @@ function Kartu({ g, buka, toggle }) {
   )
 }
 
-// Menu Monitoring (Admin Dept): daftar Pra RO hasil impor laporan, dikelompokkan per No. Pra RO.
+// Menu Monitoring: semua peran melihat daftar Pra RO hasil impor laporan (dikelompokkan per No. Pra RO); hanya Admin Dept yang mengimpor.
 export function VMon({ api = monitor }) {
   const { me } = useApp()
   const [st, setSt] = useState({ k: api ? 'load' : 'off', rows: [], err: '' })
@@ -194,10 +194,11 @@ export function VMon({ api = monitor }) {
   const m = imported.at ? minsAgo(imported.at) : Infinity
   return (
     <>
-      <Hd t="Monitoring" s={groups.length ? `${groups.length} Pra RO, ${st.rows.length} baris barang dari laporan terakhir` : 'Impor laporan Pra RO untuk melihat progresnya di sini.'} />
+      <Hd t="Monitoring" s={groups.length ? `${groups.length} Pra RO, ${st.rows.length} baris barang dari laporan terakhir` : (canImportMonitor(me.role) ? 'Impor laporan Pra RO untuk melihat progresnya di sini.' : 'Belum ada data. Admin Dept akan mengimpor laporan Pra RO.')} />
       {imported.at ? (
         <div className="qad-banner stok-n" role="status">
           <b>Data diperbarui: {tglJam(imported.at)}</b> ({lalu(m)}){imported.by ? <>, oleh {imported.by}</> : null}
+          {canImportMonitor(me.role) ? null : <><br />Data diimpor oleh Admin Dept.</>}
         </div>
       ) : null}
       <div className="acts" style={{ gridColumn: '1/-1' }}>
@@ -226,7 +227,7 @@ export function VMon({ api = monitor }) {
           </select>
         </label>
       </Filters>
-      {l.length ? vis.map(g => <Kartu key={g.pra} g={g} buka={open.has(g.pra)} toggle={() => toggle(g.pra)} />) : <Empty>{st.k == 'load' ? 'Memuat…' : groups.length ? 'Tidak ada Pra RO yang cocok.' : 'Belum ada data. Impor laporan Pra RO dulu.'}</Empty>}
+      {l.length ? vis.map(g => <Kartu key={g.pra} g={g} buka={open.has(g.pra)} toggle={() => toggle(g.pra)} />) : <Empty>{st.k == 'load' ? 'Memuat…' : groups.length ? 'Tidak ada Pra RO yang cocok.' : (canImportMonitor(me.role) ? 'Belum ada data. Impor laporan Pra RO dulu.' : 'Belum ada data. Admin Dept perlu mengimpor laporan Pra RO.')}</Empty>}
       {more}
       {imp && <ImportSheet api={api} onClose={() => setImp(false)} onDone={() => { setImp(false); load() }} />}
     </>

@@ -4,7 +4,7 @@
 -- Hak akses ditegakkan DI DATABASE (bukan hanya di aplikasi):
 --   * Tulis: hanya lewat fungsi nrb_monitor_import(), dan fungsi itu menolak selain peran 'Admin Dept'.
 --            Tabel monitor TIDAK punya kebijakan insert/update/delete untuk klien, jadi tidak bisa ditulis langsung.
---   * Baca : hanya peran 'Admin Dept' (kebijakan select memakai nrb_peran()).
+--   * Baca : semua pengguna login yang aktif (peran apa pun) boleh melihat; kebijakan select memakai nrb_peran() is not null.
 -- Peran dicari dari akun login: email '<id>@login.siprak.app' -> users.id -> users.role (pengguna nonaktif ditolak).
 
 -- 1) Peran pengguna yang sedang login
@@ -65,7 +65,7 @@ drop policy if exists "monitor_select" on public.monitor;
 drop policy if exists "auth_insert" on public.monitor;
 drop policy if exists "auth_update" on public.monitor;
 drop policy if exists "auth_delete" on public.monitor;
-create policy "monitor_select" on public.monitor for select to authenticated using (public.nrb_peran() = 'Admin Dept');
+create policy "monitor_select" on public.monitor for select to authenticated using (public.nrb_peran() is not null);
 grant select on public.monitor to authenticated;
 revoke insert, update, delete on public.monitor from authenticated, anon;
 
