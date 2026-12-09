@@ -116,6 +116,24 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
   const uploadKedatangan = (rows, dry) => rpcUpload('nrb_upload_kedatangan', rows, dry)
   const uploadSerah = (rows, dry) => rpcUpload('nrb_upload_serah', rows, dry)
 
+  // Menu Monitoring (impor laporan Pra RO). Tulis HANYA lewat rpc (server menolak selain Admin Dept); baca dibatasi RLS.
+  // batch = penanda satu kali impor; last = bagian terakhir (di sini baris lama milik dept pengimpor dihapus bila replace).
+  async function monitorImport(rows, { batch, last = true, replace = true } = {}) {
+    const { data, error } = await client.rpc('nrb_monitor_import', { p_rows: rows, p_batch: batch, p_last: !!last, p_replace: !!replace })
+    if (error) throw new Error(error.message || String(error))
+    return data
+  }
+  async function monitorList() {
+    const rows = []
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await client.from('monitor').select('*').order('seq', { ascending: true }).range(from, from + PAGE - 1)
+      if (error) throw errOf(error, 'monitor')
+      rows.push(...(data || []))
+      if (!data || data.length < PAGE) break
+    }
+    return rows.map(({ seq, ...r }) => r)
+  }
+
   // ---------- baca ----------
   async function fetchTable(k) {
     const { t } = TABLES[k]
@@ -452,5 +470,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     }
   }
 
-  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, onAuth, _readAll: readAll }
 }

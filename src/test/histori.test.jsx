@@ -222,13 +222,13 @@ describe('Barang 100% di dalam request yang masih berjalan', () => {
 describe('Navbar bawah per peran', () => {
   beforeAll(() => load())
 
-  it('di HP navbar bawah User menampilkan Request saya, Buat request, Stock, dan Histori (tanpa tombol Lainnya)', async () => {
+  it('di HP navbar bawah User menampilkan Request saya, Buat request, Stock, dan Histori; Monitoring ada di Lainnya', async () => {
     const { container } = await open(mine)
     const nav = [...container.querySelectorAll('nav button')]
     const shown = nav.filter(b => !b.classList.contains('nv-x')).map(b => b.textContent.trim())
-    expect(shown).toEqual(['Request saya', 'Buat request', 'Stock', 'Histori'])
-    expect(container.querySelectorAll('nav button.nv-x').length).toBe(0)
-    expect(container.querySelector('nav .nv-more')).toBeNull()
+    expect(shown).toEqual(['Request saya', 'Buat request', 'Stock', 'Histori', 'Lainnya'])
+    expect(nav.filter(b => b.classList.contains('nv-x')).map(b => b.textContent.trim())).toEqual(['Monitoring'])
+    expect(container.querySelector('nav .nv-more')).toBeTruthy()
     fireEvent.click(nav.find(b => b.textContent.startsWith('Histori')))
     await waitFor(() => expect(screen.getByRole('list', { name: /histori/i })).toBeTruthy())
   })

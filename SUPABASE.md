@@ -128,3 +128,22 @@ Klien tidak lagi mengunduh semua tabel tiap polling. Tabel `meta` (id=1) punya `
 - Database lama tanpa tabel `meta` tetap jalan dengan mode lama (unduh penuh + hash).
 
 Mengukur unduhan per polling dengan data sebesar produksi: `npx vite-node scripts/ukur-polling.mjs`.
+
+## Menu Monitoring (impor laporan Pra RO oleh Admin Dept)
+
+Menu **Monitoring** (dilihat **semua peran**, hanya-lihat; yang mengimpor hanya **Admin Dept**) menampilkan progres Pra RO dari laporan **Report Pra RO** (ekspor sistem ERO/EAM, .xls/.xlsx/.csv). Admin Dept memilih file lewat tombol **Impor laporan Pra RO**; daftar dikelompokkan per No. Pra RO dengan ringkasan Progress, filter (progress, Departemen RO, Source, pencarian), penanda "Lewat tgl butuh", dan rantai persetujuan per barang.
+
+**Jalankan `supabase/migrasi-monitoring.sql`** di SQL Editor (sekali; aman diulang). Ia membuat tabel `monitor` dan fungsi `nrb_monitor_import`, `nrb_peran`, `nrb_dept_pengguna`. Tanpa itu, impor ditolak dengan pesan "Database belum diperbarui".
+
+Hak akses ditegakkan di **database**, bukan hanya di tombol aplikasi:
+- Tulis hanya lewat `nrb_monitor_import(p_rows, p_batch, p_last, p_replace)`; fungsi ini menolak selain `Admin Dept`. Klien tidak punya izin insert/update/delete langsung ke tabel `monitor`.
+- Baca: kebijakan RLS mengizinkan semua pengguna login yang aktif (`nrb_peran() is not null`); pengguna nonaktif atau akun tanpa baris `users` ditolak. Peran dicari dari akun login (`<id>@login.siprak.app` -> `users.id` -> `users.role`; pengguna nonaktif ditolak).
+
+Perilaku impor:
+- Satu baris = satu baris barang. Kunci = `No. Pra RO | Kode Item | Nama Item` (kembar di satu file diberi `#2`, `#3`), jadi impor ulang memperbarui baris yang sama.
+- Centang **Ganti data impor sebelumnya** (bawaan aktif): setelah semua bagian terkirim, baris hasil impor dept yang sama yang tidak ada di file terbaru dihapus (laporan Pra RO adalah potret penuh). Data dept lain tidak tersentuh. Bila impor berhenti di tengah, tidak ada yang dihapus.
+- Maksimal 3000 baris per kiriman; file lebih besar dikirim bertahap dengan penanda `batch` yang sama.
+- Kolom yang disimpan: Source, No. Pra RO, No. RO, Type, Departemen RO, Department SO, Progress, Urgent/Non, Pemohon, Tgl. Butuh, Tgl. Akhir, Qty, UM, Kode, Nama, Spek, Ket. Detail, User Request + Tgl. Buat, rantai persetujuan (SH, DH, Div, Chief, Admin Pooling, Pooling, SH Purch, Pricing, Buyer), dan penghitung RO EAM. Kolom harga/biaya (Unit Cost, Diskon, Purc Acct, Cost Center, dst) tidak disimpan.
+- Pembaca file ada di `src/lib/monitor.js` (judul dua baris bergrup dikenali; "Tgl. Approve SH" yang muncul di dua grup dibedakan lewat grupnya). Tes: `src/test/monitor.test.jsx` (termasuk kecocokan kolom dengan migrasi SQL).
+
+Belum diuji ke database Supabase asli (server pengembang tidak menjangkaunya): setelah menjalankan migrasi, uji impor dengan satu akun Admin Dept dan satu akun peran lain (harus ditolak).

@@ -94,3 +94,6 @@ export const newTx = supa ? newTxSupa : newTxAS
 
 // Unggahan laporan QAD (hanya jalur Supabase; fungsinya dijalankan server dan membatasi ke Admin Warehouse).
 export const qad = supa ? { kedatangan: supa.uploadKedatangan, serah: supa.uploadSerah } : null
+
+// Menu Monitoring (hanya jalur Supabase): impor laporan Pra RO oleh Admin Dept dan baca daftarnya.
+export const monitor = supa ? { import: supa.monitorImport, list: supa.monitorList } : null

@@ -25,11 +25,11 @@ const emptyLine = () => ({ kode: '', qty: '', datang: '', pakai: '', tipe: 'Loca
 export const newLine = emptyLine
 
 export const TABS = {
-  User: [['req', 'Request saya'], ['new', 'Buat request'], ['stk', 'Stock'], ['his', 'Histori']],
-  Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stk', 'Stock']],
-  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['stk', 'Stock'], ['usr', 'Pengguna']],
-  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['mst', 'Master item'], ['usr', 'Pengguna']],
-  'Spv Warehouse': [['dash', 'Dashboard'], ['stk', 'Stock']],
+  User: [['req', 'Request saya'], ['new', 'Buat request'], ['stk', 'Stock'], ['mon', 'Monitoring'], ['his', 'Histori']],
+  Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stk', 'Stock'], ['mon', 'Monitoring']],
+  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['mon', 'Monitoring'], ['stk', 'Stock'], ['usr', 'Pengguna']],
+  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['mst', 'Master item'], ['mon', 'Monitoring'], ['usr', 'Pengguna']],
+  'Spv Warehouse': [['dash', 'Dashboard'], ['stk', 'Stock'], ['mon', 'Monitoring']],
 }
 
 const initialUi = {
