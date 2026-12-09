@@ -3,7 +3,7 @@ import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters, AddBar } from '../components/ui'
 import { Dialog } from '../components/Dialog'
 import { cleanMaster, parseMaster, isBaru, bufDariClass, stokTerbaru, minsAgo, STOK_BARU_MENIT, fmtWaktu, agoLabel } from '../lib/utils'
-import { readMasterFile } from '../lib/masterFile'
+import { readMasterFile, unduhTemplatMaster } from '../lib/masterFile'
 
 const NEW = { k: '', n: '', sat: '', buf: '0', kons: '0', lead: '3', cls: '' }
 const CLASSES = ['BUFFER STOCK', 'NO-BUFFER STOCK', 'KONSINYASI', 'JASA']
@@ -98,9 +98,18 @@ function ImportSheet({ onClose }) {
       <Dialog label="Impor master item">
         <h2>Impor master item</h2>
         <p className="mut" style={{ margin: '0 0 8px' }}>
-          Pilih file Excel (.xlsx, .xls atau .csv), atau salin dari Excel lalu tempel di bawah. Baris judul dikenali otomatis, mis. <b>Part No, Description, UOM, Class, Lead Days</b> (format Stock_Sparepart):
-          buffer dan konsinyasi diturunkan dari Class. Tanpa judul, urutan kolom: <b>Kode, Nama, Satuan, Buffer, Konsinyasi, Lead time (hari), Class</b>
-          (Buffer/Konsinyasi isi 1 atau 0, boleh Ya/Tidak). Kolom <b>Stock</b> atau <b>Qty</b> (opsional) mengisi menu Stock beserta waktu pembaruannya. Kode yang sudah ada diperbarui. Maksimal 3000 baris sekali impor.
+          Pilih file Excel (.xlsx, .xls, .csv) atau tempel dari Excel. Kode yang sudah ada diperbarui, maksimal 3000 baris sekali impor.
+        </p>
+        <details className="imp-fmt">
+          <summary>Format kolom</summary>
+          <p className="mut">
+            Dengan baris judul (dikenali otomatis): <b>Part No, Description, UOM, Class, Lead Days, Stock</b>. Buffer dan konsinyasi diturunkan dari Class.
+            Kolom <b>Stock</b> atau <b>Qty</b> (opsional) mengisi menu Stock beserta waktu pembaruannya; baris tanpa stok tidak mengubah stok lama.
+            Tanpa judul, urutan kolom: <b>Kode, Nama, Satuan, Buffer, Konsinyasi, Lead time (hari), Class, Stock</b> (Buffer/Konsinyasi isi 1 atau 0, boleh Ya/Tidak).
+          </p>
+        </details>
+        <p style={{ margin: '0 0 8px' }}>
+          <button type="button" className="btn alt" onClick={() => unduhTemplatMaster()}>Unduh templat Excel</button>
         </p>
         <div className="f">
           {stokAt ? (

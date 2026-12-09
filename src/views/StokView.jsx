@@ -6,7 +6,7 @@ import { adaStok, agoLabel, fmtQty, fmtWaktu, minsAgo, stokTerbaru, STOK_BARU_ME
 // Menu Stok: dibaca semua peran. Stok berasal dari impor master (kolom Stock/Qty), bukan diubah di sini.
 // Waktu "diperbarui" ditampilkan jelas supaya tidak ada yang mengimpor ulang dalam waktu dekat.
 export function VStok() {
-  const { db } = useApp()
+  const { db, me, setUi } = useApp()
   const [q, setQ] = useState('')
   const [sat, setSat] = useState('')
   const [st, setSt] = useState('') // '' | ada | kosong | habis
@@ -52,7 +52,15 @@ export function VStok() {
           </select>
         </label>
       </Filters>
-      {list.length ? vis.map(m => (
+      {!at ? (
+        <div className="empty stok-empty" role="status">
+          <b>Belum ada data stok</b>
+          <br />Stok muncul di sini setelah Admin Warehouse mengimpor file master yang berisi kolom Stock atau Qty.
+          {me.role == 'Admin Warehouse' ? (
+            <><br /><button className="btn" onClick={() => setUi({ tab: 'mst' })}>Buka Impor master item</button></>
+          ) : null}
+        </div>
+      ) : list.length ? vis.map(m => (
         <div key={m.k} className="row stok-row">
           <span>
             <b>{m.n}</b>

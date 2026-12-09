@@ -19,3 +19,18 @@ export async function readMasterFile(file) {
   if (!best || !best.rows.length) return { err: 'Tidak ada data di file ini. Baris judul yang dikenali, mis. Part No, Description, UOM, Class, Lead Days.' }
   return { rows: best.rows, sheet: best.name }
 }
+
+// Templat Excel kosong dengan judul kolom yang dikenali parser, plus dua baris contoh.
+export const TEMPLAT_MASTER = [
+  ['Part No', 'Description', 'UOM', 'Class', 'Lead Days', 'Stock'],
+  ['83010010006', 'AMPLAS NO 0', 'LB', 'BUFFER STOCK', 35, 120],
+  ['83010010009', 'AMPLAS 1000', 'LB', 'KONSINYASI', 35, 0],
+]
+export async function unduhTemplatMaster() {
+  const XLSX = await import('xlsx')
+  const ws = XLSX.utils.aoa_to_sheet(TEMPLAT_MASTER)
+  ws['!cols'] = [{ wch: 16 }, { wch: 32 }, { wch: 8 }, { wch: 18 }, { wch: 10 }, { wch: 10 }]
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, 'Master')
+  XLSX.writeFile(wb, 'Templat-Master-Item.xlsx')
+}

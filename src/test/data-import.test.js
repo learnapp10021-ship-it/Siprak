@@ -119,3 +119,13 @@ describe('stok dari impor master', () => {
     expect(u.agoLabel(u.nowStr())).toBe('baru saja')
   })
 })
+
+describe('templat Excel master', () => {
+  it('templat yang diunduh terbaca parser tanpa error, termasuk kolom Stock', async () => {
+    const { TEMPLAT_MASTER } = await import('../lib/masterFile')
+    const { parseMasterRows } = await import('../lib/utils')
+    const r = parseMasterRows(TEMPLAT_MASTER)
+    expect(r.map(x => x.err)).toEqual(['', ''])
+    expect(r.map(x => x.stok)).toEqual(['120', '0'])
+  })
+})

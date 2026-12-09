@@ -1619,7 +1619,9 @@ b,strong{font-weight:500}
 
 /* gerak: satu kurva, satu masuk singkat untuk isi halaman */
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
-#app main{animation:rise .3s var(--ease) both}
+/* backwards, bukan both: transform sisa animasi menjadikan main "containing block" bagi .sheet/.scrim yang fixed,
+   sehingga dialog di layar panjang (Master item, dll.) muncul di dasar daftar, di luar layar HP. */
+#app main{animation:rise .3s var(--ease) backwards}
 
 /* momen: ringkasan hasil unggahan sebagai satu batang proporsi */
 .stbar{display:flex;gap:2px;height:8px;margin:16px 0 8px;border-radius:4px;overflow:hidden;background:var(--raised)}
@@ -1634,3 +1636,7 @@ b,strong{font-weight:500}
 /* Menu Stock */
 .stok-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .stok-q{text-align:right;white-space:nowrap}
+.imp-fmt{margin:0 0 8px}
+.imp-fmt summary{cursor:pointer;color:var(--brand);font-size:13px;min-height:32px;display:flex;align-items:center}
+.imp-fmt p{margin:4px 0 0;font-size:13px;line-height:1.5}
+.stok-empty .btn{margin-top:12px}
