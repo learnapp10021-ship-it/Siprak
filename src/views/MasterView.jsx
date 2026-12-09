@@ -2,6 +2,7 @@ import { useDeferredValue, useState, useMemo } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters, AddBar } from '../components/ui'
 import { Dialog } from '../components/Dialog'
+import { StokWaktu } from '../components/StokWaktu'
 import { cleanMaster, parseMaster, isBaru, bufDariClass } from '../lib/utils'
 
 const NEW = { k: '', n: '', sat: '', buf: '0', kons: '0', lead: '3', cls: '' }
@@ -80,6 +81,7 @@ function ImportSheet({ onClose }) {
           buffer dan konsinyasi diturunkan dari Class. Tanpa judul, urutan kolom: <b>Kode, Nama, Satuan, Buffer, Konsinyasi, Lead time (hari), Class</b>
           (Buffer/Konsinyasi isi 1 atau 0, boleh Ya/Tidak). Kode yang sudah ada diperbarui. Maksimal 3000 baris sekali impor.
         </p>
+        <StokWaktu M={db.M} mode="impor" />
         <div className="f">
           <textarea rows="8" value={t} onChange={e => setT(e.target.value)} placeholder={'BRG-204\tBearing 6204\tPcs\t1\t0\t7'} aria-label="Data master item" />
           {rows.length ? (
@@ -122,6 +124,7 @@ export function VMst() {
   return (
     <>
       <Hd t="Master item" s={db.M.length + ' item. Ketuk untuk mengubah. Kode tidak bisa diubah karena dipakai di request.'} />
+      <StokWaktu M={db.M} />
       <AddBar onClick={() => setEd('new')}>+ Tambah item</AddBar>
       <Filters q={q} setQ={setQ} placeholder="Cari kode atau nama barang" active={sat ? 1 : 0}>
         <label>Satuan

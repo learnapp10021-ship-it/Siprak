@@ -43,6 +43,22 @@ const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt
 // Format tanggal pendek Indonesia, tanpa Intl supaya sama di browser dan Google Apps Script
 const D = d => (d ? +d.slice(8, 10) + ' ' + BLN[+d.slice(5, 7) - 1] : 'belum diisi')
 
+// Stempel waktu "2026-12-09T14:32" (atau dengan spasi) -> "9 Des 2026, 14.32"; kosong/tidak valid -> ""
+const tglJam = at => {
+  const s = String(at || '').replace(' ', 'T')
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) ? `${+s.slice(8, 10)} ${BLN[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}, ${s.slice(11, 13)}.${s.slice(14, 16)}` : ''
+}
+// Menit -> teks relatif: "baru saja", "12 menit lalu", "3 jam lalu", "2 hari lalu"
+const lalu = m => {
+  if (!Number.isFinite(m)) return ''
+  if (m < 1) return 'baru saja'
+  if (m < 60) return Math.floor(m) + ' menit lalu'
+  if (m < 1440) return Math.floor(m / 60) + ' jam lalu'
+  return Math.floor(m / 1440) + ' hari lalu'
+}
+// Waktu impor stock terakhir = stempel `at` terbaru di master (diisi hanya oleh importMaster)
+const stokTerakhir = M => M.reduce((a, m) => { const t = String(m.at || '').replace(' ', 'T'); return t > a ? t : a }, '')
+
 // "2026-11" -> "Nov 2026"
 const monthLabel = ym => (ym ? BLN[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4) : '')
 
@@ -631,8 +647,10 @@ const actions = {
     if (!ok.length) return { err: 'Tidak ada baris yang valid.' }
     let baru = 0
     let ubah = 0
+    const at = nowStr() // waktu stock diperbarui; ditampilkan di menu Stock agar user tidak impor ulang dalam waktu dekat
     ok.forEach(r => {
       const { err, ...row } = r
+      row.at = at
       const ex = d.M.find(m => m.k == row.k)
       if (ex) { Object.assign(ex, row); ubah++ } else { d.M.push(row); baru++ }
     })

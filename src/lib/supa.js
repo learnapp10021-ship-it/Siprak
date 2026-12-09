@@ -31,7 +31,7 @@ const KEYS = Object.keys(TABLES)
 // Kolom yang diasumsikan ada bila tabel masih kosong (sama dengan sheet lama).
 export const DEFAULT_COLS = {
   U: ['id', 'n', 'dept', 'role', 'boss', 'hp', 'off', '_v', 'tx'],
-  M: ['k', 'n', 'sat', 'buf', 'kons', 'lead', 'cls', 'spek', '_v', 'tx'],
+  M: ['k', 'n', 'sat', 'buf', 'kons', 'lead', 'cls', 'spek', 'at', '_v', 'tx'],
   R: ['id', 'by', 'tgl', 'st', 'cat', 'at', '_v', 'tx'],
   I: ['id', 'req', 'kode', 'qty', 'datang', 'pakai', 'status', 'appr', 'kon', 'tahan', 'alasan', 'tipe', 'urgent', 'spek', 'mesin', 'ket', '_v', 'tx'],
   K: ['id', 'dept', 'by', 'kode', 'tahap', 'srl', 'ero', 'tutup', 'alasan', '_v', 'tx'],
@@ -424,7 +424,7 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
         }
         const ops = plan(snap, next, raw, cols, tx, hpBefore, next.HP || {})
         if (ops.miss.length) {
-          return { ok: false, rejected: true, err: `Database belum diperbarui: kolom ${ops.miss.join(', ')} belum ada. Minta admin menjalankan supabase/migrasi-form-order.sql di SQL Editor, lalu coba lagi.`, snap: { ver: ver ?? Date.now(), ...snap } }
+          return { ok: false, rejected: true, err: `Database belum diperbarui: kolom ${ops.miss.join(', ')} belum ada. Minta admin menjalankan berkas SQL di folder supabase/ (migrasi-form-order.sql untuk kolom form request, migrasi-stock-waktu.sql untuk kolom master.at) di SQL Editor, lalu coba lagi.`, snap: { ver: ver ?? Date.now(), ...snap } }
         }
         const msg = res?.ok || ''
         const total = ops.ins.length + ops.upd.length + ops.del.length

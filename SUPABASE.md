@@ -52,6 +52,12 @@ Login: layar masuk memuat daftar nama dari `rpc login_users()` (boleh anon; hany
 
 **Jalankan dulu `supabase/migrasi-form-order.sql`** di Supabase > SQL Editor (sekali; aman diulang). Tanpa itu, request ditolak dengan pesan "Database belum diperbarui" supaya isian tidak hilang diam-diam.
 
+## Menu Stock + waktu stock diperbarui
+
+Menu **Stock** (User, Atasan, Admin Dept, Spv Warehouse) menampilkan item hasil impor master secara hanya-lihat, dengan banner "Stock diperbarui: tanggal, jam". Admin Warehouse melihat banner yang sama di Master item dan di dialog Impor (peringatan bila impor terakhir belum lewat 6 jam; batas diatur `STOK_BARU_MENIT` di `src/components/StokWaktu.jsx`).
+
+**Jalankan `supabase/migrasi-stock-waktu.sql`** di SQL Editor (sekali; aman diulang). Ia menambah kolom `master.at`, yang diisi otomatis tiap Impor master item. Tanpa itu, impor master ditolak dengan pesan "Database belum diperbarui".
+
 Kolom baru (semua `text default ''`, aditif; tabel `request` tidak berubah):
 
 | Tabel | Kolom lama | Kolom baru |

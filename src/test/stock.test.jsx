@@ -1,0 +1,81 @@
+// Menu Stock: tampil untuk peran non-warehouse, hanya lihat, memuat waktu stock diperbarui yang dicatat saat impor master.
+import { describe, it, expect, beforeEach } from 'vitest'
+import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react'
+import { produce } from 'immer'
+import { AppProvider, TABS } from '../store'
+import { Shell } from '../App'
+import { buildSeed } from '../data/seed'
+import { makeSel } from '../lib/selectors'
+import { actions } from '../lib/actions'
+import { parseMaster, tglJam, lalu, stokTerakhir, nowStr } from '../lib/utils'
+
+beforeEach(() => {
+  window.scrollTo = () => {}
+  cleanup()
+  localStorage.clear()
+})
+
+describe('helper waktu stock', () => {
+  it('tglJam memformat stempel dengan T maupun spasi; kosong bila tidak valid', () => {
+    expect(tglJam('2026-12-09T14:32')).toBe('9 Des 2026, 14.32')
+    expect(tglJam('2026-12-09 07:05')).toBe('9 Des 2026, 07.05')
+    expect(tglJam('')).toBe('')
+    expect(tglJam('kemarin')).toBe('')
+  })
+  it('lalu memberi teks relatif', () => {
+    expect(lalu(0.2)).toBe('baru saja')
+    expect(lalu(12)).toBe('12 menit lalu')
+    expect(lalu(180)).toBe('3 jam lalu')
+    expect(lalu(2 * 1440 + 5)).toBe('2 hari lalu')
+    expect(lalu(Infinity)).toBe('')
+  })
+  it('stokTerakhir mengambil stempel terbaru, kosong bila belum ada', () => {
+    expect(stokTerakhir([{ k: 'A' }, { k: 'B', at: '2026-12-01T08:00' }, { k: 'C', at: '2026-12-09 14:32' }])).toBe('2026-12-09T14:32')
+    expect(stokTerakhir(buildSeed().M)).toBe('')
+  })
+})
+
+describe('importMaster mencatat waktu', () => {
+  it('semua baris yang diimpor (baru dan diperbarui) mendapat at = sekarang; baris lain tidak berubah', () => {
+    const db = buildSeed()
+    const lama = db.M[0].k
+    const lain = db.M[1].k
+    const rows = parseMaster(`${lama}\tNama Baru\tPcs\t1\t0\t5\nZ-900\tBarang Z\tPcs\t0\t0\t3`)
+    const next = produce(db, d => { actions.importMaster(makeSel(d), d, rows) })
+    const t = nowStr()
+    expect(next.M.find(m => m.k == lama).at.slice(0, 10)).toBe(t.slice(0, 10))
+    expect(next.M.find(m => m.k == 'Z-900').at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    expect(next.M.find(m => m.k == lain).at).toBeUndefined()
+    expect(stokTerakhir(next.M)).toMatch(/^\d{4}-/)
+  })
+  it('simpan satu item lewat form tidak mengubah waktu stock', () => {
+    const db = buildSeed()
+    const k = db.M[0].k
+    const next = produce(db, d => { actions.saveMaster(makeSel(d), d, { mode: 'edit', f: { ...d.M[0], n: 'Diubah' } }) })
+    expect(stokTerakhir(next.M)).toBe('')
+    expect(next.M.find(m => m.k == k).n).toBe('Diubah')
+  })
+})
+
+describe('menu Stock di aplikasi', () => {
+  it('tersedia untuk User, Atasan, Admin Dept, Spv Warehouse; Admin Warehouse memakai Master item', () => {
+    for (const r of ['User', 'Atasan', 'Admin Dept', 'Spv Warehouse']) expect(TABS[r].some(t => t[0] == 'stk'), r).toBe(true)
+    expect(TABS['Admin Warehouse'].some(t => t[0] == 'stk')).toBe(false)
+  })
+
+  it('user membuka menu Stock: daftar item, banner belum tercatat, bisa dicari', async () => {
+    localStorage.setItem('siprak.me', 'andi.prod')
+    const { container } = render(<AppProvider><Shell /></AppProvider>)
+    await waitFor(() => expect(container.querySelector('main.v-req')).toBeTruthy())
+    fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Stock/.test(b.textContent)))
+    await waitFor(() => expect(container.querySelector('main.v-stk')).toBeTruthy())
+    const seed = buildSeed()
+    expect(screen.getByText(/belum tercatat/i)).toBeTruthy()
+    expect(container.querySelectorAll('.v-stk .urow').length).toBe(seed.M.length)
+    // hanya lihat: tidak ada tombol tambah/impor
+    expect(screen.queryByText(/Impor dari Excel/)).toBeNull()
+    fireEvent.change(container.querySelector('.v-stk input[type="search"]'), { target: { value: 'bearing' } })
+    await waitFor(() => expect(container.querySelectorAll('.v-stk .urow').length).toBeLessThan(seed.M.length))
+    expect(container.querySelectorAll('.v-stk .urow').length).toBeGreaterThan(0)
+  })
+})

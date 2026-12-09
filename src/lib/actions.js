@@ -322,8 +322,10 @@ export const actions = {
     if (!ok.length) return { err: 'Tidak ada baris yang valid.' }
     let baru = 0
     let ubah = 0
+    const at = nowStr() // waktu stock diperbarui; ditampilkan di menu Stock agar user tidak impor ulang dalam waktu dekat
     ok.forEach(r => {
       const { err, ...row } = r
+      row.at = at
       const ex = d.M.find(m => m.k == row.k)
       if (ex) { Object.assign(ex, row); ubah++ } else { d.M.push(row); baru++ }
     })
