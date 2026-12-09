@@ -27,7 +27,7 @@ export const newLine = emptyLine
 export const TABS = {
   User: [['req', 'Request saya'], ['new', 'Buat request'], ['stk', 'Stock'], ['his', 'Histori']],
   Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stk', 'Stock']],
-  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['stk', 'Stock'], ['usr', 'Pengguna']],
+  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['mon', 'Monitoring'], ['stk', 'Stock'], ['usr', 'Pengguna']],
   'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['mst', 'Master item'], ['usr', 'Pengguna']],
   'Spv Warehouse': [['dash', 'Dashboard'], ['stk', 'Stock']],
 }

@@ -51,6 +51,7 @@ export const VIEWS = {
   dtg: lazyView(() => import('./WarehouseViews'), m => m.VDtg),
   srh: lazyView(() => import('./WarehouseViews'), m => m.VSrh),
   stk: lazyView(() => import('./StockView'), m => m.VStk),
+  mon: lazyView(() => import('./MonitorView'), m => m.VMon),
   mst: lazyView(() => import('./MasterView'), m => m.VMst),
   val: lazyView(() => import('./ValidasiView'), m => m.VVal),
 }

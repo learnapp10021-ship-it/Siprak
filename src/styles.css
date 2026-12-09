@@ -1632,3 +1632,10 @@ b,strong{font-weight:500}
 :root:not([data-theme]) #app header small{color:#D3DBE6;opacity:1}
 
 .stok-n{background:var(--soft)}
+
+/* Menu Monitoring */
+.mon-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;grid-column:1/-1}
+.mon-card{padding-top:4px;padding-bottom:4px}
+.mon-items{border-top:1px solid var(--line);margin-top:4px}
+.mon-it{padding:10px 0;border-bottom:1px solid var(--line);line-height:1.45}
+.mon-it:last-child{border-bottom:0}
