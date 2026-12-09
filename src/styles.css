@@ -1630,3 +1630,5 @@ b,strong{font-weight:500}
 
 /* Header tema Biru: teks pendukung harus terbaca di atas navy (kontras > 7:1) */
 :root:not([data-theme]) #app header small{color:#D3DBE6;opacity:1}
+
+.stok-n{background:var(--soft)}

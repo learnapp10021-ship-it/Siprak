@@ -129,7 +129,12 @@ export function parseMaster(text) {
   const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
   if (!lines.length) return []
   const sep = [/\t/, /;/, /\|/, /,/].find(re => re.test(lines[0])) || /\t/
-  const rows = lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, '')))
+  return parseMasterRows(lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, ''))))
+}
+// Inti parser: array baris (tiap baris = array sel teks). Dipakai tempel teks dan file Excel.
+export function parseMasterRows(rows0) {
+  const rows = rows0.filter(r => r.some(c => String(c ?? '').trim() !== '')).map(r => r.map(c => String(c ?? '').trim()))
+  if (!rows.length) return []
   // Baris judul dengan nama kolom dikenali (mis. Part No, Description, UOM, Class, Lead Days): petakan per nama kolom
   const h = rows[0].map(c => c.toLowerCase().replace(/\s+/g, ' '))
   const col = {}

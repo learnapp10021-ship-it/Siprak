@@ -99,3 +99,39 @@ describe('izin impor master', () => {
     expect(PERM.saveMaster({ role: 'Admin Dept' })).not.toBe('') // ubah/tambah per item tetap khusus Admin Warehouse
   })
 })
+
+describe('impor master dari file Excel', () => {
+  it('parseMasterRows membaca baris dari sel Excel (judul Stock_Sparepart) sama dengan tempel teks', async () => {
+    const { parseMasterRows } = await import('../lib/utils')
+    const aoa = [['Part No', 'Description', 'UOM', 'Class', 'Lead Days'], ['BOR-102', 'Mata Bor tipe B 10', 'Pcs', 'BUFFER STOCK', '6'], ['', '', '', '', ''], ['BRG-1', 'Bearing', 'Pcs', 'KONSINYASI', '']]
+    const r = parseMasterRows(aoa)
+    expect(r).toHaveLength(2)
+    expect(r[0]).toMatchObject({ k: 'BOR-102', sat: 'Pcs', buf: '1', kons: '0', lead: '6', cls: 'BUFFER STOCK', err: '' })
+    expect(r[1]).toMatchObject({ k: 'BRG-1', buf: '1', kons: '1', lead: '3', err: '' })
+    expect(parseMaster('Part No\tDescription\tUOM\tClass\tLead Days\nBOR-102\tMata Bor tipe B 10\tPcs\tBUFFER STOCK\t6')[0]).toEqual(r[0])
+  })
+
+  it('Admin Dept memilih file .xlsx di dialog impor: pratinjau baris dan tombol Impor aktif', async () => {
+    const XLSX = await import('xlsx')
+    const ws = XLSX.utils.aoa_to_sheet([['Part No', 'Description', 'UOM', 'Class', 'Lead Days'], ['ZZ-1', 'Barang Uji Satu', 'Pcs', 'BUFFER STOCK', 5], ['ZZ-2', 'Barang Uji Dua', 'Box', 'NO-BUFFER STOCK', 7]])
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Stock')
+    const bytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' })
+    const file = new File([bytes], 'stock.xlsx', { type: 'application/octet-stream' })
+    file.arrayBuffer = async () => bytes
+    localStorage.setItem('siprak.me', 'dewi.admin')
+    const { container } = render(<AppProvider><Shell /></AppProvider>)
+    await waitFor(() => expect(container.querySelector('main')).toBeTruthy())
+    fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Stock/.test(b.textContent)))
+    await waitFor(() => expect(container.querySelector('main.v-stk')).toBeTruthy())
+    fireEvent.click(screen.getByText('Impor dari Excel'))
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
+    fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [file] } })
+    await waitFor(() => expect(screen.getByText(/2 baris terbaca/)).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'Impor 2 item' }).disabled).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Impor 2 item' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.change(container.querySelector('.v-stk input[type="search"]'), { target: { value: 'barang uji' } })
+    await waitFor(() => expect(container.querySelectorAll('.v-stk .urow').length).toBe(2))
+    expect(screen.getByText(/Stock diperbarui:/)).toBeTruthy()
+  })
+})
