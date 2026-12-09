@@ -55,7 +55,7 @@ export const PERM = {
   },
   datang: a => (a.role === 'Admin Warehouse' ? '' : 'Hanya Admin Warehouse yang boleh mencatat kedatangan.'),
   saveMaster: a => (a.role === 'Admin Warehouse' ? '' : 'Hanya Admin Warehouse yang boleh mengubah master item.'),
-  importMaster: a => PERM.saveMaster(a),
+  importMaster: a => (ADMIN_ROLES.includes(a.role) ? '' : 'Hanya admin yang boleh mengimpor stock/master item.'),
   isiArticle: a => PERM.saveMaster(a),
   keluarkan: a => PERM.saveMaster(a),
   validasiSrl: a => PERM.saveMaster(a),

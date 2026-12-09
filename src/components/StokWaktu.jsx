@@ -14,7 +14,7 @@ export function StokWaktu({ M, mode = 'lihat' }) {
   const cls = 'qad-banner' + (baru ? (mode === 'impor' ? ' t-warn' : ' t-ok') : '')
   const pesan = mode === 'impor'
     ? (baru ? 'Stock baru saja diperbarui. Impor ulang hanya bila memang ada perubahan.' : 'Cek waktu ini sebelum impor supaya tidak impor ulang.')
-    : (baru ? 'Data baru diperbarui, tidak perlu impor ulang.' : 'Impor stock dilakukan oleh Admin Warehouse.')
+    : (baru ? 'Data baru diperbarui, tidak perlu impor ulang.' : 'Impor stock dilakukan oleh admin.')
   return (
     <div className={cls} role="status">
       <b>Stock diperbarui: {tglJam(at)}</b> ({lalu(m)})<br />{pesan}

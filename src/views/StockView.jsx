@@ -2,11 +2,13 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters } from '../components/ui'
 import { StokWaktu } from '../components/StokWaktu'
+import { ImportSheet } from './MasterView'
 import { isBaru, tglJam } from '../lib/utils'
 
 // Menu Stock (hanya lihat) untuk semua peran: daftar item hasil impor master + waktu terakhir diperbarui.
 export function VStk() {
-  const { db } = useApp()
+  const { db, me } = useApp()
+  const [imp, setImp] = useState(false)
   const [q, setQ] = useState('')
   const [cls, setCls] = useState('')
   const key = useDeferredValue(q).trim().toLowerCase()
@@ -21,7 +23,12 @@ export function VStk() {
   return (
     <>
       <Hd t="Stock" s={(l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' item stock dari master'} />
-      <StokWaktu M={db.M} />
+      <StokWaktu M={db.M} mode={me.role == 'Admin Dept' ? 'impor' : 'lihat'} />
+      {me.role == 'Admin Dept' ? (
+        <div className="acts" style={{ gridColumn: '1/-1' }}>
+          <button className="btn alt" onClick={() => setImp(true)}>Impor dari Excel</button>
+        </div>
+      ) : null}
       <Filters q={q} setQ={setQ} placeholder="Cari kode atau nama barang" active={cls ? 1 : 0}>
         <label>Class
           <select value={cls} onChange={e => setCls(e.target.value)}>
@@ -40,6 +47,7 @@ export function VStk() {
         </div>
       )) : <Empty>{all.length ? 'Tidak ada item yang cocok.' : 'Stock belum ada. Admin Warehouse perlu mengimpor master item.'}</Empty>}
       {more}
+      {imp && <ImportSheet onClose={() => setImp(false)} />}
     </>
   )
 }

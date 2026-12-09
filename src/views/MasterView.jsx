@@ -62,7 +62,7 @@ function ItemSheet({ item, sats, onClose }) {
   )
 }
 
-function ImportSheet({ onClose }) {
+export function ImportSheet({ onClose }) {
   const { db, act } = useApp()
   const [t, setT] = useState('')
   const rows = parseMaster(t)

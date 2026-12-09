@@ -7,6 +7,7 @@ import { Shell } from '../App'
 import { buildSeed } from '../data/seed'
 import { makeSel } from '../lib/selectors'
 import { actions } from '../lib/actions'
+import { PERM } from '../lib/perm'
 import { parseMaster, tglJam, lalu, stokTerakhir, nowStr } from '../lib/utils'
 
 beforeEach(() => {
@@ -77,5 +78,24 @@ describe('menu Stock di aplikasi', () => {
     fireEvent.change(container.querySelector('.v-stk input[type="search"]'), { target: { value: 'bearing' } })
     await waitFor(() => expect(container.querySelectorAll('.v-stk .urow').length).toBeLessThan(seed.M.length))
     expect(container.querySelectorAll('.v-stk .urow').length).toBeGreaterThan(0)
+  })
+
+  it('Admin Dept melihat tombol Impor di menu Stock dan dialog impor terbuka; user biasa tidak', async () => {
+    localStorage.setItem('siprak.me', 'dewi.admin')
+    const { container } = render(<AppProvider><Shell /></AppProvider>)
+    await waitFor(() => expect(container.querySelector('main')).toBeTruthy())
+    fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Stock/.test(b.textContent)))
+    await waitFor(() => expect(container.querySelector('main.v-stk')).toBeTruthy())
+    fireEvent.click(screen.getByText('Impor dari Excel'))
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
+  })
+})
+
+describe('izin impor master', () => {
+  it('Admin Dept dan Admin Warehouse boleh; User, Atasan, Spv ditolak', () => {
+    expect(PERM.importMaster({ role: 'Admin Dept' })).toBe('')
+    expect(PERM.importMaster({ role: 'Admin Warehouse' })).toBe('')
+    for (const r of ['User', 'Atasan', 'Spv Warehouse']) expect(PERM.importMaster({ role: r })).not.toBe('')
+    expect(PERM.saveMaster({ role: 'Admin Dept' })).not.toBe('') // ubah/tambah per item tetap khusus Admin Warehouse
   })
 })
