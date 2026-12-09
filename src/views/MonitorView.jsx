@@ -3,8 +3,9 @@ import { useApp } from '../store'
 import { monitor } from '../lib/api'
 import { Hd, Empty, Pill, useMore, Filters } from '../components/ui'
 import { Dialog } from '../components/Dialog'
-import { D, TODAY, days, tglJam, lalu, minsAgo } from '../lib/utils'
-import { MAX_ROWS, PROGRESS, SELESAI, canImportMonitor, kelompok, urut, progTone, readMonitorFile, rantai, terakhir } from '../lib/monitor'
+import { useMedia } from '../lib/useMedia'
+import { D, TODAY, addDays, days, tglJam, lalu, minsAgo } from '../lib/utils'
+import { MAX_ROWS, PROGRESS, SELESAI, SORTS, WAKTU, canImportMonitor, kelompok, katakunci, keCsv, pengurut, progTone, readMonitorFile, rantai, saring, siapkan, terakhir } from '../lib/monitor'
 
 const isSelesai = p => String(p || '').toLowerCase() == SELESAI.toLowerCase()
 const lewat = g => (g.butuh && g.butuh < TODAY && !isSelesai(g.prog) ? days(g.butuh) : 0)
@@ -108,6 +109,32 @@ function ImportSheet({ api, onClose, onDone }) {
   )
 }
 
+const fmt = n => Number(n).toLocaleString('id-ID')
+
+// Daftar barang dalam satu Pra RO + rantai persetujuannya (dipakai kartu HP dan baris tabel desktop)
+function Items({ g }) {
+  return (
+    <div className="mon-items">
+      {g.items.map(x => {
+        const tr = terakhir(x.ap)
+        const rt = rantai(x.ap).filter(a => a[2])
+        return (
+          <div key={x.id} className="mon-it">
+            <b>{x.nama}</b>{x.prog && x.prog != g.prog ? <>{' '}<Pill t={progTone(x.prog)}>{x.prog}</Pill></> : null}<br />
+            <small className="mut">
+              {[x.kode, x.qty ? x.qty + ' ' + x.um : '', x.spek && x.spek != '0' ? x.spek : '', x.urgent].filter(Boolean).join(' · ')}
+            </small>
+            {x.ket ? <><br /><small className="mut">{x.ket}</small></> : null}
+            {tr ? <><br /><small>Terakhir: <b>{tr[0]}</b>, {tr[1]}, {D(tr[2])}</small></> : <><br /><small className="mut">Belum ada persetujuan.</small></>}
+            {rt.length > 1 ? <><br /><small className="mut">{rt.map(a => a[0] + ' ' + D(a[2])).join(' → ')}</small></> : null}
+            {x.ro || x.eam_no ? <><br /><small className="mut">{[x.ro ? 'No. RO ' + x.ro : '', x.eam_no ? 'RO EAM ' + x.eam_no : ''].filter(Boolean).join(' · ')}</small></> : null}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function Kartu({ g, buka, toggle }) {
   const tl = lewat(g)
   return (
@@ -122,42 +149,96 @@ function Kartu({ g, buka, toggle }) {
           {tl ? <><br /><Pill t="t-bad">Lewat {tl} hari</Pill></> : null}
         </span>
       </button>
-      {buka ? (
-        <div className="mon-items">
-          {g.items.map(x => {
-            const tr = terakhir(x.ap)
-            const rt = rantai(x.ap).filter(a => a[2])
-            return (
-              <div key={x.id} className="mon-it">
-                <b>{x.nama}</b>{x.prog && x.prog != g.prog ? <>{' '}<Pill t={progTone(x.prog)}>{x.prog}</Pill></> : null}<br />
-                <small className="mut">
-                  {[x.kode, x.qty ? x.qty + ' ' + x.um : '', x.spek && x.spek != '0' ? x.spek : '', x.urgent].filter(Boolean).join(' · ')}
-                </small>
-                {x.ket ? <><br /><small className="mut">{x.ket}</small></> : null}
-                {tr ? <><br /><small>Terakhir: <b>{tr[0]}</b>, {tr[1]}, {D(tr[2])}</small></> : <><br /><small className="mut">Belum ada persetujuan.</small></>}
-                {rt.length > 1 ? <><br /><small className="mut">{rt.map(a => a[0] + ' ' + D(a[2])).join(' → ')}</small></> : null}
-                {x.ro || x.eam_no ? <><br /><small className="mut">{[x.ro ? 'No. RO ' + x.ro : '', x.eam_no ? 'RO EAM ' + x.eam_no : ''].filter(Boolean).join(' · ')}</small></> : null}
-              </div>
-            )
-          })}
-        </div>
-      ) : null}
+      {buka ? <Items g={g} /> : null}
     </div>
   )
 }
 
+// Tabel desktop: satu baris = satu Pra RO; klik No. Pra RO untuk melihat barang dan persetujuan
+function Tabel({ list, open, toggle }) {
+  return (
+    <div className="tblw mon-tbl">
+      <table className="dtbl">
+        <thead>
+          <tr>
+            <th scope="col">No. Pra RO</th><th scope="col">Departemen</th><th scope="col">Pemohon</th><th scope="col">Barang</th>
+            <th scope="col">Progress</th><th scope="col">Tgl butuh</th><th scope="col">Persetujuan terakhir</th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map(g => {
+            const tl = lewat(g)
+            const buka = open.has(g.pra)
+            return [
+              <tr key={g.pra} className={buka ? 'mon-on' : undefined}>
+                <td><button type="button" className="lnk mon-t" aria-expanded={buka} onClick={() => toggle(g.pra)}><b>{g.pra}</b></button><small className="mut">{g.src}</small></td>
+                <td>{g.dept || '-'}</td>
+                <td>{g.pemohon || g.req || '-'}</td>
+                <td>{g.items[0].nama}{g.items.length > 1 ? <small className="mut">+{g.items.length - 1} barang lain</small> : null}</td>
+                <td><Pill t={progTone(g.prog)}>{g.prog || '-'}</Pill></td>
+                <td>{D(g.butuh)}{tl ? <small><Pill t="t-bad">Lewat {tl} hari</Pill></small> : null}</td>
+                <td>{g.last ? <>{g.last[0]}<small className="mut">{D(g.last[2])}</small></> : <span className="mut">-</span>}</td>
+              </tr>,
+              buka ? <tr key={g.pra + '#'} className="sub"><td colSpan={7}><Items g={g} /></td></tr> : null,
+            ]
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Pager({ total, page, size, setPage, setSize }) {
+  const pages = Math.max(1, Math.ceil(total / size))
+  const dari = total ? page * size + 1 : 0
+  const ke = Math.min(total, (page + 1) * size)
+  return (
+    <div className="mon-pg" role="navigation" aria-label="Halaman daftar">
+      <span>{fmt(dari)}–{fmt(ke)} dari {fmt(total)}</span>
+      <span className="mon-pg-r">
+        <label>Per halaman
+          <select value={size} onChange={e => setSize(+e.target.value)}>{[25, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}</select>
+        </label>
+        <button type="button" className="btn alt" disabled={page <= 0} onClick={() => setPage(page - 1)}>Sebelumnya</button>
+        <span>Halaman {fmt(page + 1)} dari {fmt(pages)}</span>
+        <button type="button" className="btn alt" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Berikutnya</button>
+      </span>
+    </div>
+  )
+}
+
+function unduh(groups) {
+  const blob = new Blob([keCsv(groups)], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `monitoring-pra-ro-${TODAY}.csv`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
 // Menu Monitoring: semua peran melihat daftar Pra RO hasil impor laporan (dikelompokkan per No. Pra RO); hanya Admin Dept yang mengimpor.
+// Dibuat untuk ribuan baris: pencarian multi-kata, filter, urutan, halaman (desktop: tabel; HP: kartu), unduh hasil saringan.
 export function VMon({ api = monitor }) {
-  const { me } = useApp()
+  const { me, toast } = useApp()
+  const wide = useMedia('(min-width:1024px)')
   const [st, setSt] = useState({ k: api ? 'load' : 'off', rows: [], err: '' })
   const [imp, setImp] = useState(false)
   const [q, setQ] = useState('')
   const [pf, setPf] = useState('') // '' | 'late' | nama progress
   const [df, setDf] = useState('')
   const [sf, setSf] = useState('')
+  const [uf, setUf] = useState('') // '' | 'urgent' | 'non'
+  const [wf, setWf] = useState('') // filter tanggal butuh
+  const [mine, setMine] = useState(false)
+  const [so, setSo] = useState('mendesak')
+  const [page, setPage] = useState(0)
+  const [size, setSize] = useState(25)
   const [open, setOpen] = useState(() => new Set())
   const alive = useRef(true)
-  useEffect(() => () => { alive.current = false }, [])
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, []) // true lagi saat dipasang ulang (StrictMode)
 
   const load = useCallback(async () => {
     if (!api) return
@@ -171,8 +252,9 @@ export function VMon({ api = monitor }) {
   }, [api])
   useEffect(() => { load() }, [load])
 
-  const groups = useMemo(() => kelompok(st.rows).sort(urut), [st.rows])
-  const key = useDeferredValue(q).trim().toLowerCase()
+  // Persiapan berat hanya sekali per data (kelompok + teks pencarian); mengetik/mengganti filter hanya menyaring
+  const groups = useMemo(() => siapkan(kelompok(st.rows)), [st.rows])
+  const key = useDeferredValue(q)
   const depts = useMemo(() => [...new Set(groups.map(g => g.dept).filter(Boolean))].sort(), [groups])
   const srcs = useMemo(() => [...new Set(groups.map(g => g.src).filter(Boolean))].sort(), [groups])
   const prog = useMemo(() => {
@@ -182,19 +264,58 @@ export function VMon({ api = monitor }) {
     return urutan.map(p => [p, c[p]])
   }, [groups])
   const nLate = useMemo(() => groups.filter(g => lewat(g)).length, [groups])
-  const l = useMemo(() => groups.filter(g =>
-    (!pf || (pf == 'late' ? lewat(g) : g.prog == pf)) && (!df || g.dept == df) && (!sf || g.src == sf) &&
-    (!key || (g.pra + ' ' + g.pemohon + ' ' + g.req + ' ' + g.items.map(x => x.nama + ' ' + x.kode + ' ' + x.ket).join(' ')).toLowerCase().includes(key))
-  ), [groups, pf, df, sf, key])
+  const nMine = useMemo(() => groups.filter(g => (String(g.pemohon) + ' ' + String(g.req)).toLowerCase().includes(String(me.n || '\u0000').toLowerCase())).length, [groups, me.n])
+  const t = useMemo(() => ({ today: TODAY, plus7: addDays(TODAY, 7), plus30: addDays(TODAY, 30) }), [])
+  const l = useMemo(
+    () => saring(groups, { q: katakunci(key), pf, df, sf, uf, wf, mine, me: me.n }, t).sort(pengurut(so)),
+    [groups, key, pf, df, sf, uf, wf, mine, me.n, so, t]
+  )
+  const aktif = (df ? 1 : 0) + (sf ? 1 : 0) + (uf ? 1 : 0) + (wf ? 1 : 0) + (mine ? 1 : 0) + (pf ? 1 : 0) + (key.trim() ? 1 : 0)
+  const reset = () => { setQ(''); setPf(''); setDf(''); setSf(''); setUf(''); setWf(''); setMine(false) }
+  useEffect(() => { setPage(0) }, [key, pf, df, sf, uf, wf, mine, so, size, st.rows])
   const [vis, more] = useMore(l, 15)
+  const hal = l.slice(page * size, page * size + size)
   const imported = useMemo(() => st.rows.reduce((a, r) => (r.imp_at > a.at ? { at: r.imp_at, by: r.imp_by } : a), { at: '', by: '' }), [st.rows])
   const toggle = p => setOpen(s => { const n = new Set(s); n.has(p) ? n.delete(p) : n.add(p); return n })
 
   if (st.k == 'off') return <><Hd t="Monitoring" /><Empty>Monitoring hanya tersedia bila aplikasi terhubung ke Supabase.</Empty></>
   const m = imported.at ? minsAgo(imported.at) : Infinity
+  const selects = (
+    <>
+      <label>Departemen RO
+        <select value={df} onChange={e => setDf(e.target.value)}>
+          <option value="">Semua</option>
+          {depts.map(d => <option key={d} value={d}>{d}</option>)}
+        </select>
+      </label>
+      <label>Source
+        <select value={sf} onChange={e => setSf(e.target.value)}>
+          <option value="">Semua</option>
+          {srcs.map(x => <option key={x} value={x}>{x}</option>)}
+        </select>
+      </label>
+      <label>Prioritas
+        <select value={uf} onChange={e => setUf(e.target.value)}>
+          <option value="">Semua</option>
+          <option value="urgent">Urgent</option>
+          <option value="non">Non Urgent</option>
+        </select>
+      </label>
+      <label>Tanggal butuh
+        <select value={wf} onChange={e => setWf(e.target.value)}>
+          {WAKTU.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+        </select>
+      </label>
+      <label>Urutkan
+        <select value={so} onChange={e => setSo(e.target.value)}>
+          {SORTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+        </select>
+      </label>
+    </>
+  )
   return (
     <>
-      <Hd t="Monitoring" s={groups.length ? `${groups.length} Pra RO, ${st.rows.length} baris barang dari laporan terakhir` : (canImportMonitor(me.role) ? 'Impor laporan Pra RO untuk melihat progresnya di sini.' : 'Belum ada data. Admin Dept akan mengimpor laporan Pra RO.')} />
+      <Hd t="Monitoring" s={groups.length ? `${fmt(groups.length)} Pra RO, ${fmt(st.rows.length)} baris barang dari laporan terakhir` : (canImportMonitor(me.role) ? 'Impor laporan Pra RO untuk melihat progresnya di sini.' : 'Belum ada data. Admin Dept akan mengimpor laporan Pra RO.')} />
       {imported.at ? (
         <div className="qad-banner stok-n" role="status">
           <b>Data diperbarui: {tglJam(imported.at)}</b> ({lalu(m)}){imported.by ? <>, oleh {imported.by}</> : null}
@@ -204,31 +325,37 @@ export function VMon({ api = monitor }) {
       <div className="acts" style={{ gridColumn: '1/-1' }}>
         {canImportMonitor(me.role) ? <button className="btn alt" onClick={() => setImp(true)}>Impor laporan Pra RO</button> : null}
         <button className="btn alt" onClick={load} disabled={st.k == 'load'}>{st.k == 'load' ? 'Memuat…' : 'Muat ulang'}</button>
+        {l.length ? <button className="btn alt" onClick={() => { try { unduh(l) } catch { toast('Gagal membuat file unduhan.', true) } }}>Unduh hasil (CSV)</button> : null}
       </div>
       {st.k == 'err' ? <div className="login-err" role="alert">{st.err}</div> : null}
       {groups.length ? (
         <div className="mon-chips" role="group" aria-label="Filter progress">
-          <button type="button" className="chip" aria-pressed={!pf} onClick={() => setPf('')}>Semua ({groups.length})</button>
-          {nLate ? <button type="button" className="chip" aria-pressed={pf == 'late'} onClick={() => setPf(pf == 'late' ? '' : 'late')}>Lewat tgl butuh ({nLate})</button> : null}
-          {prog.map(([p, n]) => <button type="button" key={p} className="chip" aria-pressed={pf == p} onClick={() => setPf(pf == p ? '' : p)}>{p} ({n})</button>)}
+          <button type="button" className="chip" aria-pressed={!pf} onClick={() => setPf('')}>Semua ({fmt(groups.length)})</button>
+          {nLate ? <button type="button" className="chip" aria-pressed={pf == 'late'} onClick={() => setPf(pf == 'late' ? '' : 'late')}>Lewat tgl butuh ({fmt(nLate)})</button> : null}
+          {prog.map(([p, n]) => <button type="button" key={p} className="chip" aria-pressed={pf == p} onClick={() => setPf(pf == p ? '' : p)}>{p} ({fmt(n)})</button>)}
+          {nMine ? <button type="button" className="chip" aria-pressed={mine} onClick={() => setMine(v => !v)}>Milik saya ({fmt(nMine)})</button> : null}
         </div>
       ) : null}
-      <Filters q={q} setQ={setQ} placeholder="Cari No. Pra RO, barang, atau pemohon" active={(df ? 1 : 0) + (sf ? 1 : 0)}>
-        <label>Departemen RO
-          <select value={df} onChange={e => setDf(e.target.value)}>
-            <option value="">Semua</option>
-            {depts.map(d => <option key={d} value={d}>{d}</option>)}
-          </select>
-        </label>
-        <label>Source
-          <select value={sf} onChange={e => setSf(e.target.value)}>
-            <option value="">Semua</option>
-            {srcs.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-      </Filters>
-      {l.length ? vis.map(g => <Kartu key={g.pra} g={g} buka={open.has(g.pra)} toggle={() => toggle(g.pra)} />) : <Empty>{st.k == 'load' ? 'Memuat…' : groups.length ? 'Tidak ada Pra RO yang cocok.' : (canImportMonitor(me.role) ? 'Belum ada data. Impor laporan Pra RO dulu.' : 'Belum ada data. Admin Dept perlu mengimpor laporan Pra RO.')}</Empty>}
-      {more}
+      {wide ? (
+        <div className="mon-bar">
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari No. Pra RO, nama atau kode barang, pemohon, keterangan" aria-label="Cari" />
+          {selects}
+        </div>
+      ) : (
+        <Filters q={q} setQ={setQ} placeholder="Cari No. Pra RO, barang, atau pemohon" active={(df ? 1 : 0) + (sf ? 1 : 0) + (uf ? 1 : 0) + (wf ? 1 : 0) + (so != 'mendesak' ? 1 : 0)}>{selects}</Filters>
+      )}
+      {groups.length ? (
+        <div className="mon-res" role="status">
+          <span>{aktif ? <>Menampilkan <b>{fmt(l.length)}</b> dari {fmt(groups.length)} Pra RO</> : <>{fmt(l.length)} Pra RO</>}</span>
+          {aktif ? <button type="button" className="lnk" onClick={reset}>Reset filter</button> : null}
+        </div>
+      ) : null}
+      {l.length
+        ? wide
+          ? <><Tabel list={hal} open={open} toggle={toggle} /><Pager total={l.length} page={page} size={size} setPage={setPage} setSize={setSize} /></>
+          : vis.map(g => <Kartu key={g.pra} g={g} buka={open.has(g.pra)} toggle={() => toggle(g.pra)} />)
+        : <Empty>{st.k == 'load' ? 'Memuat…' : groups.length ? <>Tidak ada Pra RO yang cocok. <button type="button" className="lnk" onClick={reset}>Reset filter</button></> : (canImportMonitor(me.role) ? 'Belum ada data. Impor laporan Pra RO dulu.' : 'Belum ada data. Admin Dept perlu mengimpor laporan Pra RO.')}</Empty>}
+      {wide ? null : more}
       {imp && <ImportSheet api={api} onClose={() => setImp(false)} onDone={() => { setImp(false); load() }} />}
     </>
   )

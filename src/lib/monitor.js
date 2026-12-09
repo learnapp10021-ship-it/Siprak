@@ -164,3 +164,65 @@ export const terakhir = ap => {
   const a = rantai(ap).filter(x => x[2])
   return a.length ? a[a.length - 1] : null
 }
+
+// ---------- Tampilan daftar untuk data ribuan baris: persiapan sekali, lalu saring/urut/halaman murah ----------
+const isSelesaiP = p => norm(p) == norm(SELESAI)
+
+// Tambahkan teks pencarian siap pakai (huruf kecil), persetujuan terakhir, dan penanda urgent ke tiap kelompok. Dipanggil SEKALI per data.
+export function siapkan(groups) {
+  return groups.map(g => {
+    let last = null
+    for (const x of g.items) {
+      const t = terakhir(x.ap)
+      if (t && (!last || t[2] > last[2])) last = t
+    }
+    const hay = [g.pra, g.src, g.dept, g.pemohon, g.req, ...g.items.map(x => [x.nama, x.kode, x.ket, x.spek, x.ro, x.eam_no].join(' '))].join(' ').toLowerCase()
+    return { ...g, hay, last, urgentAny: g.items.some(x => norm(x.urgent) == 'urgent') }
+  })
+}
+
+export const WAKTU = [['', 'Semua tanggal'], ['lewat', 'Sudah lewat'], ['7', '7 hari ke depan'], ['30', '30 hari ke depan'], ['kosong', 'Tanpa tanggal butuh']]
+export const SORTS = [['mendesak', 'Paling mendesak'], ['butuh', 'Tanggal butuh terdekat'], ['baru', 'No. Pra RO terbaru'], ['barang', 'Barang terbanyak']]
+
+// Pencarian: semua kata harus ada (urutan bebas), mis. "cat hitam" cocok dengan "CAT NIPPE 480 HITAM"
+export const katakunci = q => String(q || '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+
+// f = { q: [kata], pf: '' | 'late' | progress, df, sf, uf: '' | 'urgent' | 'non', wf, mine: bool, me: nama }; today/plus7/plus30 teks tanggal
+export function saring(groups, f, t) {
+  const need = f.q || []
+  return groups.filter(g => {
+    if (f.pf && (f.pf == 'late' ? !(g.butuh && g.butuh < t.today && !isSelesaiP(g.prog)) : g.prog != f.pf)) return false
+    if (f.df && g.dept != f.df) return false
+    if (f.sf && g.src != f.sf) return false
+    if (f.uf && (f.uf == 'urgent') != g.urgentAny) return false
+    if (f.wf) {
+      if (f.wf == 'kosong') { if (g.butuh) return false } else {
+        if (!g.butuh || isSelesaiP(g.prog)) return false
+        if (f.wf == 'lewat' ? g.butuh >= t.today : (g.butuh < t.today || g.butuh > (f.wf == '7' ? t.plus7 : t.plus30))) return false
+      }
+    }
+    if (f.mine && !(f.me && (String(g.pemohon) + ' ' + String(g.req)).toLowerCase().includes(String(f.me).toLowerCase()))) return false
+    return need.every(w => g.hay.includes(w))
+  })
+}
+
+export function pengurut(kode) {
+  if (kode == 'butuh') return (a, b) => (a.butuh || '9999').localeCompare(b.butuh || '9999') || String(b.pra).localeCompare(String(a.pra), undefined, { numeric: true })
+  if (kode == 'baru') return (a, b) => String(b.pra).localeCompare(String(a.pra), undefined, { numeric: true })
+  if (kode == 'barang') return (a, b) => b.items.length - a.items.length || urut(a, b)
+  return urut
+}
+
+// CSV (dibuka Excel): satu baris per barang dari kelompok yang sedang tampil. BOM supaya huruf Indonesia/simbol tidak rusak.
+export function keCsv(groups) {
+  const esc = v => { const s = String(v ?? ''); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
+  const head = ['No. Pra RO', 'Source', 'Departemen RO', 'Pemohon', 'Progress', 'Tgl. Butuh', 'Kode Item', 'Nama Item', 'Qty', 'UM', 'Urgent / Non', 'Persetujuan terakhir', 'Tgl. persetujuan', 'Keterangan']
+  const out = [head.map(esc).join(',')]
+  for (const g of groups) {
+    for (const x of g.items) {
+      const t = terakhir(x.ap)
+      out.push([g.pra, g.src, g.dept, x.pemohon || g.pemohon, x.prog || g.prog, x.butuh || g.butuh, x.kode, x.nama, x.qty, x.um, x.urgent, t ? t[0] : '', t ? t[2] : '', x.ket].map(esc).join(','))
+    }
+  }
+  return '\ufeff' + out.join('\r\n')
+}

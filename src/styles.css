@@ -1650,3 +1650,21 @@ b,strong{font-weight:500}
   .hd-out svg{flex:none}
 }
 @media (min-width:1024px) and (hover:hover){.hd-btn:hover{background:rgba(128,128,128,.18)}}
+
+/* Monitoring: bilah filter desktop, hasil, halaman */
+.mon-res{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0;color:var(--mut);font-size:14px;grid-column:1/-1}
+.mon-res .lnk{font-size:14px}
+@media (min-width:1024px){
+  .mon-bar{display:grid;grid-template-columns:minmax(260px,1.6fr) repeat(5,minmax(0,1fr));gap:12px;align-items:end;margin:8px 0 12px;grid-column:1/-1}
+  .mon-bar label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mut)}
+  .mon-bar input,.mon-bar select{width:100%;box-sizing:border-box;min-height:40px;padding:8px 12px;font-size:14px}
+  .mon-tbl .dtbl td{vertical-align:top}
+  .mon-tbl .mon-t{padding:0;font-size:15px}
+  .mon-tbl tr.mon-on td{background:var(--soft)}
+  .mon-tbl .sub td{padding:4px 20px 12px;background:var(--soft)}
+  .mon-pg{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:12px 0 24px;grid-column:1/-1;font-size:14px;color:var(--mut)}
+  .mon-pg-r{display:flex;align-items:center;gap:12px}
+  .mon-pg-r label{display:flex;align-items:center;gap:8px}
+  .mon-pg-r select{min-height:36px;padding:4px 8px}
+  .mon-pg .btn{min-height:36px;padding:0 14px}
+}
