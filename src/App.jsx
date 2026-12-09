@@ -8,7 +8,7 @@ import { VIEWS, preloadTabs } from './views/registry'
 
 // Menu bawah (HP/tablet): maksimal 4 tombol per peran. Menu yang tidak muat dikumpulkan di tombol "Lainnya" (membuka menu samping).
 // Desktop tetap menampilkan semua menu di sisi kiri.
-const BOTTOM = { 'Admin Warehouse': ['val', 'dtg', 'srh'], 'Admin Dept': ['pool', 'kon', 'allr', 'usr'], User: ['req', 'new', 'his'] }
+const BOTTOM = { 'Admin Warehouse': ['val', 'dtg', 'srh'], 'Admin Dept': ['pool', 'kon', 'allr', 'usr'], User: ['req', 'new', 'his', 'stok'] }
 
 const P = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
@@ -26,7 +26,7 @@ const P = {
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
 }
-const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', val: 'shield', dtg: 'truck', srh: 'swap', mst: 'tag', dash: 'grid' }
+const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', val: 'shield', dtg: 'truck', srh: 'swap', mst: 'tag', stok: 'box', dash: 'grid' }
 const Ico = ({ k }) => (
   <svg className="nv-i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={k === 'more' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={P[k] || P.list} /></svg>
 )

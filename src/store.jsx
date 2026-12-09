@@ -25,11 +25,11 @@ const emptyLine = () => ({ kode: '', qty: '', datang: '', pakai: '', tipe: 'Loca
 export const newLine = emptyLine
 
 export const TABS = {
-  User: [['req', 'Request saya'], ['new', 'Buat request'], ['his', 'Histori']],
-  Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya']],
-  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['usr', 'Pengguna']],
-  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['mst', 'Master item'], ['usr', 'Pengguna']],
-  'Spv Warehouse': [['dash', 'Dashboard']],
+  User: [['req', 'Request saya'], ['new', 'Buat request'], ['his', 'Histori'], ['stok', 'Stock']],
+  Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stok', 'Stock']],
+  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['stok', 'Stock'], ['usr', 'Pengguna']],
+  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['stok', 'Stock'], ['mst', 'Master item'], ['usr', 'Pengguna']],
+  'Spv Warehouse': [['dash', 'Dashboard'], ['stok', 'Stock']],
 }
 
 const initialUi = {

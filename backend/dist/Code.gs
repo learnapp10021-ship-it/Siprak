@@ -97,6 +97,9 @@ function cleanMaster(r) {
   const dr = cls ? bufDariClass(cls) : null
   const bufV = dr && String(r.buf ?? '').trim() === '' ? dr.buf : r.buf
   const konsV = dr && String(r.kons ?? '').trim() === '' ? dr.kons : r.kons
+  // Stok (opsional): kosong = tidak diubah. Angka Excel dibulatkan 4 desimal agar tidak muncul 0.30000000000000004.
+  const stokRaw = r.stok == null ? '' : String(r.stok).trim()
+  const stokN = Number(stokRaw.replace(',', '.'))
   let err = ''
   if (!k) err = 'Kode kosong'
   else if (!n) err = 'Nama kosong'
@@ -104,7 +107,27 @@ function cleanMaster(r) {
   else if (!/^\d+$/.test(lead)) err = 'Lead time harus angka hari'
   else if (!flagOk(bufV)) err = 'Buffer harus 1/0 atau Ya/Tidak (nilai "' + String(bufV).trim() + '" tidak dikenal)'
   else if (!flagOk(konsV)) err = 'Konsinyasi harus 1/0 atau Ya/Tidak (nilai "' + String(konsV).trim() + '" tidak dikenal)'
-  return { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, err }
+  else if (stokRaw !== '' && !/^-?\d+([.,]\d+)?$/.test(stokRaw)) err = 'Stok harus angka (nilai "' + stokRaw + '" tidak dikenal)'
+  // stok hanya ikut bila diisi, supaya mengubah item lewat form tidak menghapus stok hasil impor
+  return { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, ...(stokRaw !== '' && !err ? { stok: String(Math.round(stokN * 1e4) / 1e4) } : {}), err }
+}
+
+// Stok per item: master.stok (angka sebagai teks) dan master.stok_at (waktu impor stok yang mengisinya, YYYY-MM-DDTHH:mm).
+// Dalam rentang ini sejak impor stok terakhir, impor ulang biasanya tidak perlu dan dialog impor memberi peringatan.
+const STOK_BARU_MENIT = 60
+const stokTerbaru = M => (M || []).reduce((m, x) => (x.stok_at && x.stok_at > m ? x.stok_at : m), '')
+const adaStok = m => m && m.stok != null && String(m.stok).trim() !== ''
+const fmtQty = v => (v == null || v === '' ? '—' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 4 }))
+// "2026-12-09T12:40" -> "9 Des 2026, 12:40"
+const fmtWaktu = at => (at ? +at.slice(8, 10) + ' ' + BLN[+at.slice(5, 7) - 1] + ' ' + at.slice(0, 4) + ', ' + at.slice(11, 16) : '')
+// Selisih dari sekarang dalam kata: "baru saja", "12 menit lalu", "3 jam lalu", "2 hari lalu"
+const agoLabel = at => {
+  const m = minsAgo(at)
+  if (!isFinite(m)) return ''
+  if (m < 1) return 'baru saja'
+  if (m < 60) return Math.floor(m) + ' menit lalu'
+  if (m < 1440) return Math.floor(m / 60) + ' jam lalu'
+  return Math.floor(m / 1440) + ' hari lalu'
 }
 // Urutan kolom: Kode | Nama | Satuan | Buffer | Konsinyasi | Lead time (hari). Pemisah: tab, ; | atau koma.
 const HDR = {
@@ -115,6 +138,7 @@ const HDR = {
   kons: ['konsinyasi'],
   lead: ['lead', 'lead time', 'lead days', 'lead time (hari)'],
   cls: ['class', 'kelas', 'jenis'],
+  stok: ['stock', 'stok', 'qty', 'qty on hand', 'on hand', 'onhand', 'qoh', 'saldo', 'stock on hand', 'stok akhir'],
 }
 // Dari baris-baris sel (array of array; sel boleh angka dari Excel). Baris judul dicari di 10 baris pertama,
 // jadi file Excel yang diawali judul laporan/baris kosong tetap terbaca.
@@ -132,7 +156,7 @@ function parseMasterRows(input) {
     }
   }
   if (/^(kode|code|item)/i.test(rows[0][0]) && !/^[A-Z]{2,}-?\d/.test(rows[0][0])) rows.shift()
-  return rows.map(c => cleanMaster({ k: c[0], n: c[1], sat: c[2], buf: c[3], kons: c[4], lead: c[5], cls: c[6] }))
+  return rows.map(c => cleanMaster({ k: c[0], n: c[1], sat: c[2], buf: c[3], kons: c[4], lead: c[5], cls: c[6], stok: c[7] }))
 }
 function parseMaster(text) {
   const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
@@ -640,12 +664,15 @@ const actions = {
     if (!ok.length) return { err: 'Tidak ada baris yang valid.' }
     let baru = 0
     let ubah = 0
+    let stok = 0
+    const at = nowStr() // satu waktu untuk seluruh impor: itulah "stok diperbarui" yang tampil di menu Stok
     ok.forEach(r => {
       const { err, ...row } = r
+      if ('stok' in row) { row.stok_at = at; stok++ } // baris tanpa stok di file tidak mengubah stok lama
       const ex = d.M.find(m => m.k == row.k)
       if (ex) { Object.assign(ex, row); ubah++ } else { d.M.push(row); baru++ }
     })
-    return { ok: `${baru} item baru, ${ubah} item diperbarui.` + (skip ? ` ${skip} baris tidak valid dilewati.` : '') }
+    return { ok: `${baru} item baru, ${ubah} item diperbarui.` + (stok ? ` Stok ${stok} item diperbarui.` : '') + (skip ? ` ${skip} baris tidak valid dilewati.` : '') }
   },
 
   // Admin Warehouse mengisi article number untuk item baru (kode sementara NEW-xxxx). Semua request dan SRL yang memakai

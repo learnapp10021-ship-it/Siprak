@@ -322,12 +322,15 @@ export const actions = {
     if (!ok.length) return { err: 'Tidak ada baris yang valid.' }
     let baru = 0
     let ubah = 0
+    let stok = 0
+    const at = nowStr() // satu waktu untuk seluruh impor: itulah "stok diperbarui" yang tampil di menu Stok
     ok.forEach(r => {
       const { err, ...row } = r
+      if ('stok' in row) { row.stok_at = at; stok++ } // baris tanpa stok di file tidak mengubah stok lama
       const ex = d.M.find(m => m.k == row.k)
       if (ex) { Object.assign(ex, row); ubah++ } else { d.M.push(row); baru++ }
     })
-    return { ok: `${baru} item baru, ${ubah} item diperbarui.` + (skip ? ` ${skip} baris tidak valid dilewati.` : '') }
+    return { ok: `${baru} item baru, ${ubah} item diperbarui.` + (stok ? ` Stok ${stok} item diperbarui.` : '') + (skip ? ` ${skip} baris tidak valid dilewati.` : '') }
   },
 
   // Admin Warehouse mengisi article number untuk item baru (kode sementara NEW-xxxx). Semua request dan SRL yang memakai

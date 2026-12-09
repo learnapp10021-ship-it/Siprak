@@ -2,7 +2,7 @@ import { useDeferredValue, useRef, useState, useMemo } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters, AddBar } from '../components/ui'
 import { Dialog } from '../components/Dialog'
-import { cleanMaster, parseMaster, isBaru, bufDariClass } from '../lib/utils'
+import { cleanMaster, parseMaster, isBaru, bufDariClass, stokTerbaru, minsAgo, STOK_BARU_MENIT, fmtWaktu, agoLabel } from '../lib/utils'
 import { readMasterFile } from '../lib/masterFile'
 
 const NEW = { k: '', n: '', sat: '', buf: '0', kons: '0', lead: '3', cls: '' }
@@ -75,6 +75,9 @@ function ImportSheet({ onClose }) {
   const exist = new Set(db.M.map(m => m.k))
   const ubah = good.filter(r => exist.has(r.k)).length
   const kebanyakan = good.length > 3000
+  const adaStokDiFile = good.some(r => 'stok' in r)
+  const stokAt = stokTerbaru(db.M)
+  const barusan = adaStokDiFile && stokAt && minsAgo(stokAt) < STOK_BARU_MENIT // stok baru diimpor: kemungkinan impor ganda
   const go = async () => { if (await act('importMaster', good)) onClose() } // hanya baris valid yang dikirim
   const onFile = async e => {
     const f = e.target.files && e.target.files[0]
@@ -97,9 +100,15 @@ function ImportSheet({ onClose }) {
         <p className="mut" style={{ margin: '0 0 8px' }}>
           Pilih file Excel (.xlsx, .xls atau .csv), atau salin dari Excel lalu tempel di bawah. Baris judul dikenali otomatis, mis. <b>Part No, Description, UOM, Class, Lead Days</b> (format Stock_Sparepart):
           buffer dan konsinyasi diturunkan dari Class. Tanpa judul, urutan kolom: <b>Kode, Nama, Satuan, Buffer, Konsinyasi, Lead time (hari), Class</b>
-          (Buffer/Konsinyasi isi 1 atau 0, boleh Ya/Tidak). Kode yang sudah ada diperbarui. Maksimal 3000 baris sekali impor.
+          (Buffer/Konsinyasi isi 1 atau 0, boleh Ya/Tidak). Kolom <b>Stock</b> atau <b>Qty</b> (opsional) mengisi menu Stock beserta waktu pembaruannya. Kode yang sudah ada diperbarui. Maksimal 3000 baris sekali impor.
         </p>
         <div className="f">
+          {stokAt ? (
+            <div className={'qad-banner ' + (barusan ? 't-warn' : 't-info')} role={barusan ? 'alert' : 'note'}>
+              Stok terakhir diperbarui {fmtWaktu(stokAt)} ({agoLabel(stokAt)}).
+              {barusan ? ' File ini juga berisi stok, dan baru saja diimpor. Pastikan memang perlu mengimpor lagi.' : ''}
+            </div>
+          ) : null}
           <label className="btn alt qad-pick" aria-disabled={reading ? 'true' : undefined}>
             {file ? 'Pilih file lain' : 'Pilih file Excel'}
             <input className="qad-file" type="file" accept=".xlsx,.xls,.csv" onChange={onFile} disabled={reading} aria-label="File master item" />

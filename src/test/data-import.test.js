@@ -89,3 +89,33 @@ describe('impor master dari file Excel', () => {
     expect((await readMasterFile({ arrayBuffer: async () => { throw new Error('x') } })).err).toMatch(/tidak bisa dibaca/)
   })
 })
+
+describe('stok dari impor master', () => {
+  const run = (db, rows) => { let res; const next = produce(db, d => { res = actions.importMaster(makeSel(d), d, rows) }); return { res, next } }
+  it('kolom Stock/Qty dibaca, angka Excel dirapikan, nilai bukan angka ditolak', () => {
+    const r = parseMaster('Part No\tDescription\tUOM\tStock\nA-1\tBaut\tPcs\t125\nA-2\tOli\tLtr\t12,5\nA-3\tKabel\tM\t0.30000000000000004\nA-4\tX\tPcs\tbanyak\nA-5\tY\tPcs\t')
+    expect(r.map(x => x.stok)).toEqual(['125', '12.5', '0.3', undefined, undefined])
+    expect(r[3].err).toMatch(/Stok harus angka/)
+    expect('stok' in r[4]).toBe(false) // stok kosong = tidak mengubah stok lama
+  })
+  it('impor mengisi stok + stok_at (satu waktu untuk semua), baris tanpa stok tidak menyentuh stok lama', () => {
+    const db = buildSeed()
+    const a = run(db, parseMaster('Z-1\tA\tPcs\t1\t0\t3\t\t10')).next
+    const z1 = a.M.find(m => m.k == 'Z-1')
+    expect(z1.stok).toBe('10')
+    expect(z1.stok_at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/)
+    const b = run(a, parseMaster('Z-1\tA2\tPcs\t1\t0\t3')).next // tanpa kolom stok
+    expect(b.M.find(m => m.k == 'Z-1')).toMatchObject({ n: 'A2', stok: '10', stok_at: z1.stok_at })
+    const c = run(b, parseMaster('Z-1\tA2\tPcs\t1\t0\t3\t\t4')).next
+    expect(c.M.find(m => m.k == 'Z-1').stok).toBe('4')
+  })
+  it('helper tampilan', async () => {
+    const u = await import('../lib/utils')
+    expect(u.stokTerbaru([{ stok_at: '2026-01-01T10:00' }, { stok_at: '2026-01-02T09:00' }, {}])).toBe('2026-01-02T09:00')
+    expect(u.stokTerbaru([])).toBe('')
+    expect(u.fmtWaktu('2026-12-09T12:40')).toBe('9 Des 2026, 12:40')
+    expect(u.adaStok({ stok: '0' })).toBe(true)
+    expect(u.adaStok({ stok: '' })).toBe(false)
+    expect(u.agoLabel(u.nowStr())).toBe('baru saja')
+  })
+})
