@@ -35,7 +35,7 @@ const Ico = ({ k }) => (
 )
 
 export function Shell() {
-  const { db, sel, ui, setUi, me, remote } = useApp()
+  const { db, sel, ui, setUi, me, remote, logout } = useApp()
   const { toastS, sync, saving, dismissToast } = useStatus()
   const tabs = TABS[me.role]
   const tab = tabs.find(t => t[0] == ui.tab) ? ui.tab : BOTTOM[me.role]?.[0] || tabs[0][0]
@@ -73,12 +73,22 @@ export function Shell() {
       <SaveBar />
       <div id="app" className={saving ? 'saving' : undefined} aria-busy={saving ? 'true' : undefined}>
         <header>
-          <button className="ham" onClick={() => setUi({ menu: true })} aria-label={hamCnt ? 'Buka menu, ' + hamCnt + ' menunggu' : 'Buka menu'} style={{ position: 'relative' }}>
+          <button className="ham ham-m" onClick={() => setUi({ menu: true })} aria-label={hamCnt ? 'Buka menu, ' + hamCnt + ' menunggu' : 'Buka menu'} style={{ position: 'relative' }}>
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h16M3 11h16M3 16h16" /></svg>
             {hamCnt ? <span className="bdg ham-bdg">{hamCnt}</span> : null}
           </button>
           <div style={{ flex: 1 }}><h1>NRB{!remote && <span className="demo-tag" title="Mode demo: data contoh, tidak tersimpan">DEMO</span>}</h1><small>{me.n}, {me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}{sync.pending ? ' · menyimpan…' : sync.err ? ' · offline' : ''}</small></div>
           <div className="hd-tema"><ThemeSwitch /></div>
+          <div className="hd-dsk">
+            <button type="button" className="hd-btn" onClick={() => setUi({ eu: me.id, self: true, menu: false })}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
+              Profil
+            </button>
+            <button type="button" className="hd-btn hd-out" onClick={logout}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+              Keluar
+            </button>
+          </div>
           <button className="ham" onClick={() => setUi({ help: true, menu: false })} aria-label="Cara pakai" style={{ margin: '0 -8px 0 0', fontSize: 20, fontWeight: 700 }}>?</button>
         </header>
         {ui.menu && <Drawer cnt={cnt} />}

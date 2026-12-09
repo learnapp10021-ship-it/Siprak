@@ -1639,3 +1639,14 @@ b,strong{font-weight:500}
 .mon-items{border-top:1px solid var(--line);margin-top:4px}
 .mon-it{padding:10px 0;border-bottom:1px solid var(--line);line-height:1.45}
 .mon-it:last-child{border-bottom:0}
+
+/* Header desktop: tombol Profil dan Keluar yang rapi (di HP/tablet tetap lewat menu samping) */
+.hd-dsk{display:none}
+@media (min-width:1024px){
+  .ham-m{display:none}
+  .hd-dsk{display:flex;align-items:center;gap:8px;margin-left:4px;padding-left:16px;border-left:1px solid rgba(128,128,128,.4)}
+  .hd-btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:var(--r);border:1px solid rgba(128,128,128,.5);background:transparent;color:var(--sh);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+  .hd-btn:active{background:rgba(128,128,128,.28)}
+  .hd-out svg{flex:none}
+}
+@media (min-width:1024px) and (hover:hover){.hd-btn:hover{background:rgba(128,128,128,.18)}}

@@ -165,3 +165,20 @@ describe('QA: impor tidak menulis baris yang tidak berubah', () => {
     expect(f.tables.master.filter(m => m.at).length).toBe(1)
   })
 })
+
+describe('header desktop: Profil dan Keluar', () => {
+  it('tombol Keluar dan Profil ada di header dan berfungsi', async () => {
+    localStorage.setItem('siprak.me', 'andi.prod')
+    const { container } = render(<AppProvider><Shell /></AppProvider>)
+    await waitFor(() => expect(container.querySelector('header .hd-dsk')).toBeTruthy())
+    const out = container.querySelector('header .hd-out')
+    expect(out.textContent).toMatch(/Keluar/)
+    fireEvent.click([...container.querySelectorAll('header .hd-btn')].find(b => /Profil/.test(b.textContent)))
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
+    cleanup()
+    const r2 = render(<AppProvider><Shell /></AppProvider>)
+    await waitFor(() => expect(r2.container.querySelector('header .hd-out')).toBeTruthy())
+    fireEvent.click(r2.container.querySelector('header .hd-out'))
+    await waitFor(() => expect(localStorage.getItem('siprak.me')).toBeNull())
+  })
+})
