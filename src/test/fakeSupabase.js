@@ -16,7 +16,7 @@ export function fakeClient(seed, { user = 'andi.prod', migrated = true, withMeta
       if (['U', 'M', 'R', 'I', 'K'].includes(k)) o._v = '1'
       if (k === 'R' && o.at === undefined) o.at = '' // kolom at ada di database asli (setup.sql)
       if (migrated && k === 'I') Object.assign(o, { tipe: '', urgent: '', spek: '', mesin: '', ket: '' })
-      if (migrated && k === 'M') Object.assign(o, { cls: '', spek: '' })
+      if (migrated && k === 'M') Object.assign(o, { cls: '', spek: '', at: '' })
       o.tx = 'SEED'
       return o
     })

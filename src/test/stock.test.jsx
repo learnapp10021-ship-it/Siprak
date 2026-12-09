@@ -135,3 +135,33 @@ describe('impor master dari file Excel', () => {
     expect(screen.getByText(/Stock diperbarui:/)).toBeTruthy()
   })
 })
+
+describe('QA: impor tidak menulis baris yang tidak berubah', () => {
+  it('importMaster: baris sama tidak diberi stempel kecuali satu baris penanda; baru/berubah diberi stempel', () => {
+    const db = buildSeed()
+    const sama = db.M.slice(0, 4).map(m => ({ ...m }))
+    const rows = [...sama, { k: 'Q-1', n: 'Baru', sat: 'Pcs', buf: '0', kons: '0', lead: '3', cls: '' }, { ...db.M[5], n: 'Nama Berubah' }]
+    let res
+    const next = produce(db, d => { res = actions.importMaster(makeSel(d), d, rows) })
+    const stamped = next.M.filter(m => m.at).map(m => m.k).sort()
+    expect(stamped).toEqual([db.M[0].k, 'Q-1', db.M[5].k].sort()) // penanda (baris pertama) + baru + berubah
+    expect(res.ok).toMatch(/1 item baru, 1 item diperbarui\. 4 item tidak berubah\./)
+    expect(stokTerakhir(next.M)).not.toBe('')
+  })
+
+  it('ke Supabase: impor ulang 400 baris identik hanya menulis 1 baris master (bukan 400)', async () => {
+    const { createSupaApi } = await import('../lib/supa')
+    const { fakeClient } = await import('./fakeSupabase')
+    const seed = buildSeed()
+    const big = Array.from({ length: 400 }, (_, i) => ({ k: 'BULK-' + i, n: 'Item ' + i, sat: 'Pcs', buf: '0', kons: '0', lead: '3', cls: '' }))
+    seed.M.push(...big.map(b => ({ ...b })))
+    const f = fakeClient(seed, { user: 'dewi.admin' }) // Admin Dept
+    const api = createSupaApi(f.client, { masterCache: null })
+    let n = 0
+    f.hooks.beforeWrite = (t, op) => { if (t === 'master' && op === 'update') n++ }
+    const r = await api.write({ tx: api.newTx(), name: 'importMaster', args: [big] })
+    expect(r.ok, r.err).toBe(true)
+    expect(n).toBe(1)
+    expect(f.tables.master.filter(m => m.at).length).toBe(1)
+  })
+})

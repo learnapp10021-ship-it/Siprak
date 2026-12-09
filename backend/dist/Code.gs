@@ -652,14 +652,26 @@ const actions = {
     if (!ok.length) return { err: 'Tidak ada baris yang valid.' }
     let baru = 0
     let ubah = 0
-    const at = nowStr() // waktu stock diperbarui; ditampilkan di menu Stock agar user tidak impor ulang dalam waktu dekat
-    ok.forEach(r => {
+    let sama = 0
+    // Waktu stock diperbarui (ditampilkan di menu Stock). Hanya baris baru/berubah dan SATU baris penanda (baris pertama file)
+    // yang diberi stempel, supaya impor ulang berisi data sama tidak menulis ribuan baris ke database (satu UPDATE per baris).
+    const at = nowStr()
+    const BEDA = ['n', 'sat', 'buf', 'kons', 'lead', 'cls']
+    const str = v => String(v ?? '')
+    const idx = new Map(d.M.map(m => [String(m.k), m])) // pencarian O(1); d.M.find per baris lambat untuk master ribuan baris
+    ok.forEach((r, i) => {
       const { err, ...row } = r
-      row.at = at
-      const ex = d.M.find(m => m.k == row.k)
-      if (ex) { Object.assign(ex, row); ubah++ } else { d.M.push(row); baru++ }
+      const ex = idx.get(String(row.k))
+      if (ex) {
+        if (BEDA.some(c => str(ex[c]) !== str(row[c]))) { Object.assign(ex, row, { at }); ubah++ } else { sama++; if (i === 0) ex.at = at }
+      } else {
+        const n = { ...row, at }
+        d.M.push(n)
+        idx.set(String(row.k), d.M[d.M.length - 1])
+        baru++
+      }
     })
-    return { ok: `${baru} item baru, ${ubah} item diperbarui.` + (skip ? ` ${skip} baris tidak valid dilewati.` : '') }
+    return { ok: `${baru} item baru, ${ubah} item diperbarui.` + (sama ? ` ${sama} item tidak berubah.` : '') + (skip ? ` ${skip} baris tidak valid dilewati.` : '') }
   },
 
   // Admin Warehouse mengisi article number untuk item baru (kode sementara NEW-xxxx). Semua request dan SRL yang memakai

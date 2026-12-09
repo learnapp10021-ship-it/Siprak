@@ -3,7 +3,7 @@ import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters } from '../components/ui'
 import { StokWaktu } from '../components/StokWaktu'
 import { ImportSheet } from './MasterView'
-import { isBaru, tglJam } from '../lib/utils'
+import { isBaru } from '../lib/utils'
 
 // Menu Stock (hanya lihat) untuk semua peran: daftar item hasil impor master + waktu terakhir diperbarui.
 export function VStk() {
@@ -42,7 +42,6 @@ export function VStk() {
           <span><b>{m.n}</b><br /><small className="mut">{m.k}, {m.sat}, lead {m.lead} hari</small></span>
           <span>
             <Pill t="t-info">{m.cls || (m.buf == '1' ? 'Buffer' : 'Non buffer')}</Pill>
-            {m.at ? <><br /><small className="mut">Diperbarui {tglJam(m.at)}</small></> : null}
           </span>
         </div>
       )) : <Empty>{all.length ? 'Tidak ada item yang cocok.' : 'Stock belum ada. Admin Warehouse perlu mengimpor master item.'}</Empty>}
