@@ -3,6 +3,7 @@ import { useApp, newLine } from '../store'
 import { Hd, Empty, Pill, ReqCard, Confirm, useMore } from '../components/ui'
 import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { useOwnRequests } from '../lib/useOwnRequests'
+import { NewWide } from './NewRequestWide'
 import { useMedia } from '../lib/useMedia'
 import { CATS, CAT_ORDER, bySiapFirst, itemCat, reqSummary } from '../lib/reqStage'
 import { D, TODAY, addDays, days } from '../lib/utils'
@@ -153,89 +154,7 @@ export function VNew() {
   }
 
 
-  // ---------- Desktop: grid baris barang (satu baris = satu barang, isi langsung di tabel) ----------
-  if (wide) {
-    const boss = sel.user(me.boss)
-    const W = [40, 86, 120, 48, 240, 130, 64, 76, 136, 136, 124, 130, 170, 110]
-    const H = ['No', 'Type', 'Prioritas', 'Baru', 'Barang', 'Spek/Type', 'UM', 'Qty', 'Tgl butuh', 'Tgl pakai', 'Jenis', 'Pengguna / Mesin', 'Ket. detail', '']
-    const rows = f.map(x => ({ x, e: lineErrors(sel, x), m: !x.baru && x.kode ? sel.mi(x.kode) : null }))
-    const msgs = tried ? rows.flatMap((r, i) => FIELDS.concat(['tipe', 'urgent', 'spek', 'mesin', 'ket']).filter(k => r.e[k]).map(k => `Baris ${i + 1}: ${r.e[k]}`)) : []
-    const add = () => setUi(st => ({ draft: [...st.draft, newLine()] }))
-    return (
-      <>
-        <Hd t="Buat request" s="Isi baris barang di tabel, lalu simpan sebagai draft atau ajukan ke atasan" />
-        <div className="rg-info" role="group" aria-label="Informasi request">
-          <div><span>Pemohon</span><b>{me.n}</b></div>
-          <div><span>Departemen</span><b>{me.dept || '-'}</b></div>
-          <div><span>Atasan</span><b>{boss ? boss.n : 'Belum ada'}</b></div>
-          <div><span>Tanggal</span><b>{D(TODAY)}</b></div>
-        </div>
-        <div className="rg-bar">
-          <div className="rg-tools">
-            <button type="button" className="btn alt" disabled={f.length >= 50} onClick={add}>+ Tambah baris</button>
-            <span className="mut">{f.length} dari 50 baris</span>
-          </div>
-          <div className="rg-save" role="group" aria-label="Simpan request">
-            <button className="btn alt" onClick={() => save('Draft')}>Simpan draft</button>
-            <button className="btn" onClick={() => save('Menunggu Approval')}>Ajukan ke atasan</button>
-          </div>
-        </div>
-        <div className="rg-wrap">
-          <table className="rg">
-            <colgroup>{W.map((w, n) => <col key={n} style={{ width: w }} />)}</colgroup>
-            <thead>
-              <tr>{H.map((h, n) => <th key={n} className={n == 0 ? 'c-no' : n == 7 ? 'num' : ''} scope="col">{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {rows.map(({ x, e, m }, i) => {
-                const id = k => `nr-${i}-${k}`
-                const E = tried ? e : {}
-                const nonBuf = x.baru || (m && m.buf == '0')
-                const min = x.baru ? TODAY : m ? addDays(TODAY, +m.lead) : TODAY
-                const td = (k, children, cls = '') => <td className={(E[k] ? 'bad ' : '') + cls} title={E[k] || undefined}>{children}</td>
-                return (
-                  <tr key={i}>
-                    <td className="c-no"><span className={'rg-dot ' + (Object.keys(e).length ? (tried ? 'bad' : '') : 'ok')} aria-label={Object.keys(e).length ? 'Belum lengkap' : 'Lengkap'} role="img" />{i + 1}</td>
-                    {td('tipe', <select aria-label={`Type, baris ${i + 1}`} value={x.tipe || 'Local'} onChange={ev => set(i, 'tipe', ev.target.value)}>{TIPE.map(o => <option key={o}>{o}</option>)}</select>)}
-                    {td('urgent', <select aria-label={`Prioritas, baris ${i + 1}`} value={x.urgent || 'Non Urgent'} onChange={ev => set(i, 'urgent', ev.target.value)}>{URGENT.map(o => <option key={o}>{o}</option>)}</select>)}
-                    <td><input type="checkbox" aria-label={`Item baru, baris ${i + 1}`} checked={!!x.baru} onChange={ev => set(i, 'baru', ev.target.checked)} /></td>
-                    {x.baru
-                      ? td('nama', <input id={id('nama')} aria-label={`Nama barang baru, baris ${i + 1}`} value={x.nama || ''} onChange={ev => set(i, 'nama', ev.target.value)} placeholder="Nama barang baru" {...bad(E.nama, id('nama') + '-e')} />)
-                      : td('kode', <select id={id('kode')} aria-label={`Barang, baris ${i + 1}`} value={x.kode} onChange={ev => set(i, 'kode', ev.target.value)} {...bad(E.kode, id('kode') + '-e')}><option value="">Pilih barang</option>{db.M.map(o => <option key={o.k} value={o.k}>{o.n} ({o.k})</option>)}</select>)}
-                    {td('spek', <input id={id('spek')} aria-label={`Spek/Type, baris ${i + 1}`} value={x.spek || ''} onChange={ev => set(i, 'spek', ev.target.value)} />)}
-                    {x.baru
-                      ? td('um', <><input id={id('um')} list="rg-um" aria-label={`Satuan, baris ${i + 1}`} value={x.um || ''} onChange={ev => set(i, 'um', ev.target.value)} placeholder="PC" /></>)
-                      : <td className="rg-ro">{m ? m.sat : '-'}</td>}
-                    {td('qty', <input id={id('qty')} type="number" min="0" step="any" inputMode="decimal" aria-label={`Qty, baris ${i + 1}`} value={x.qty} onChange={ev => set(i, 'qty', ev.target.value)} />, 'num')}
-                    {td('datang', <input id={id('datang')} type="date" min={min} aria-label={`Tanggal butuh, baris ${i + 1}`} value={x.datang} onChange={ev => set(i, 'datang', ev.target.value)} />)}
-                    {td('pakai', <input id={id('pakai')} type="date" aria-label={`Tanggal pakai${nonBuf ? ' (wajib)' : ''}, baris ${i + 1}`} aria-required={nonBuf ? 'true' : undefined} value={x.pakai} onChange={ev => set(i, 'pakai', ev.target.value)} />)}
-                    <td className="rg-jenis">
-                      {x.baru ? <Pill t="t-warn">Item baru</Pill> : m ? <><Pill t="t-info">{m.buf == '1' ? 'Buffer' : 'Non buffer'}</Pill>{m.kons == '1' ? <Pill t="t-vio">Konsinyasi</Pill> : null}</> : <span className="mut">-</span>}
-                    </td>
-                    {td('mesin', <input id={id('mesin')} aria-label={`Pengguna / Mesin, baris ${i + 1}`} value={x.mesin || ''} onChange={ev => set(i, 'mesin', ev.target.value)} placeholder="Contoh: PM 1000" />)}
-                    {td('ket', <input id={id('ket')} aria-label={`Keterangan detail, baris ${i + 1}`} value={x.ket || ''} onChange={ev => set(i, 'ket', ev.target.value)} />)}
-                    <td className="rg-act">
-                      {f.length < 50 && <button type="button" className="lnk" onClick={() => setUi(st => ({ draft: [...st.draft.slice(0, i + 1), { ...st.draft[i] }, ...st.draft.slice(i + 1)] }))}>Salin</button>}
-                      {f.length > 1 && <Confirm className="lnk bad" onConfirm={() => setUi(st => ({ draft: st.draft.filter((_, n) => n != i) }))}>Hapus</Confirm>}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          <datalist id="rg-um">{sats.map(u => <option key={u} value={u} />)}</datalist>
-        </div>
-        {msgs.length ? (
-          <div className="rg-err" role="alert">
-            <b>{msgs.length} isian perlu diperbaiki</b>
-            <ul>{msgs.slice(0, 6).map((t, n) => <li key={n}>{t}</li>)}</ul>
-            {msgs.length > 6 ? <span className="mut">dan {msgs.length - 6} lainnya.</span> : null}
-          </div>
-        ) : null}
-        <p className="mut rg-note">Item baru (belum ada article number) mendapat kode sementara NEW-0001, dst; Admin Warehouse mengisi article number kemudian. Buffer atau non buffer diambil dari master.</p>
-      </>
-    )
-  }
+  if (wide) return <NewWide db={db} sel={sel} me={me} f={f} set={set} setUi={setUi} tried={tried} save={save} sats={sats} />
 
   return (
     <>

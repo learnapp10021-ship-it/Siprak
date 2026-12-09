@@ -26,39 +26,67 @@ const open = async wide => {
 }
 
 describe('Buat request di desktop', () => {
-  it('menampilkan grid dengan kolom ala ERP dan info pemohon', async () => {
+  it('menampilkan kartu per barang berlabel jelas dan panel informasi pemohon di kanan', async () => {
     const { container } = await open(true)
-    expect(container.querySelector('table.rg')).toBeTruthy()
-    const heads = [...container.querySelectorAll('.rg th')].map(h => h.textContent)
-    expect(heads).toEqual(expect.arrayContaining(['Type', 'Prioritas', 'Barang', 'Spek/Type', 'UM', 'Qty', 'Tgl butuh', 'Tgl pakai', 'Jenis', 'Pengguna / Mesin', 'Ket. detail']))
-    expect(container.querySelector('.rg-info').textContent).toMatch(/Pemohon.*Departemen.*Atasan.*Tanggal/)
+    expect(container.querySelector('table')).toBeNull()
+    expect(container.querySelectorAll('.nrc').length).toBe(1)
+    const card = container.querySelector('.nrc')
+    for (const t of ['Barang', 'Jumlah', 'Satuan (UM)', 'Tanggal butuh', 'Type', 'Prioritas', 'Pengguna / Mesin', 'Spek/Type', 'Keterangan detail']) expect(card.textContent, t).toContain(t)
+    expect(container.querySelector('.nrw-info').textContent).toMatch(/Pemohon.*Departemen.*Atasan.*Tanggal/)
+    expect(screen.getByRole('button', { name: 'Ajukan ke atasan' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Simpan draft' })).toBeTruthy()
   })
-  it('tambah baris, salin, dan hapus (dua ketukan); item baru mengganti pilihan barang jadi isian nama', async () => {
+  it('tambah barang, salin, dan hapus (dua ketukan); item baru mengganti pencarian barang jadi isian nama', async () => {
     const { container } = await open(true)
-    const rows = () => container.querySelectorAll('.rg tbody tr')
-    expect(rows().length).toBe(1)
-    fireEvent.click(screen.getByRole('button', { name: '+ Tambah baris' }))
-    expect(rows().length).toBe(2)
-    fireEvent.click(within(rows()[0]).getByRole('button', { name: 'Salin' }))
-    expect(rows().length).toBe(3)
-    fireEvent.click(within(rows()[2]).getByRole('button', { name: 'Hapus' }))
-    expect(rows().length).toBe(3) // belum terhapus, menunggu konfirmasi
-    fireEvent.click(within(rows()[2]).getByRole('button', { name: /Yakin/ }))
-    expect(rows().length).toBe(2)
-    fireEvent.click(within(rows()[0]).getByLabelText(/Item baru, baris 1/))
-    expect(within(rows()[0]).getByLabelText(/Nama barang baru, baris 1/)).toBeTruthy()
-    expect(within(rows()[0]).queryByLabelText(/^Barang, baris 1/)).toBeNull()
+    const cards = () => container.querySelectorAll('.nrc')
+    expect(cards().length).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: /\+ Tambah barang/ }))
+    expect(cards().length).toBe(2)
+    fireEvent.click(within(cards()[0]).getByRole('button', { name: 'Salin' }))
+    expect(cards().length).toBe(3)
+    fireEvent.click(within(cards()[2]).getByRole('button', { name: 'Hapus' }))
+    expect(cards().length).toBe(3) // belum terhapus, menunggu konfirmasi
+    fireEvent.click(within(cards()[2]).getByRole('button', { name: /Yakin/ }))
+    expect(cards().length).toBe(2)
+    fireEvent.click(within(cards()[0]).getByLabelText(/Item baru/))
+    expect(within(cards()[0]).getByLabelText('Nama barang')).toBeTruthy()
+    expect(within(cards()[0]).queryByLabelText('Barang, baris 1')).toBeNull()
   })
-  it('Ajukan dengan isian kosong menampilkan ringkasan galat per baris', async () => {
+  it('pemilih barang: ketik untuk mencari, pilih dengan klik atau Enter', async () => {
+    const { container } = await open(true)
+    const M = buildSeed().M
+    const target = M[0]
+    const box = within(container.querySelector('.nrc')).getByRole('combobox')
+    fireEvent.focus(box)
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    fireEvent.change(box, { target: { value: target.k } })
+    await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getAllByRole('option')[0])
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    expect(box.value).toContain(target.k)
+    expect(container.querySelector('.nrc-t b').textContent).toBe(target.n)
+    // pilihan lewat papan ketik
+    fireEvent.focus(box)
+    fireEvent.change(box, { target: { value: M[1].k } })
+    await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0))
+    fireEvent.keyDown(box, { key: 'Enter' })
+    await waitFor(() => expect(container.querySelector('.nrc-t b').textContent).toBe(M[1].n))
+    // hapus pilihan
+    fireEvent.blur(box)
+    fireEvent.click(screen.getByRole('button', { name: 'Hapus pilihan barang' }))
+    await waitFor(() => expect(container.querySelector('.nrc-t b').textContent).toBe('Barang belum dipilih'))
+  })
+  it('Ajukan dengan isian kosong menampilkan ringkasan galat per baris dan menandai kartu', async () => {
     const { container } = await open(true)
     fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
-    await waitFor(() => expect(container.querySelector('.rg-err')).toBeTruthy())
-    expect(container.querySelector('.rg-err').textContent).toMatch(/Baris 1: Pilih barang/)
-    expect(container.querySelector('.rg td.bad')).toBeTruthy()
+    await waitFor(() => expect(container.querySelector('.nrw-err')).toBeTruthy())
+    expect(container.querySelector('.nrw-err').textContent).toMatch(/Baris 1: Pilih barang/)
+    expect(container.querySelector('.nrc.bad')).toBeTruthy()
+    expect(container.querySelector('[aria-invalid="true"]')).toBeTruthy()
   })
-  it('di HP tetap kartu yang bisa dilipat (tanpa grid)', async () => {
+  it('di HP tetap kartu yang bisa dilipat (tanpa form desktop)', async () => {
     const { container } = await open(false)
-    expect(container.querySelector('table.rg')).toBeNull()
+    expect(container.querySelector('.nrw')).toBeNull()
     expect(container.querySelector('.ln-top')).toBeTruthy()
   })
 })
