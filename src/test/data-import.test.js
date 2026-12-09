@@ -50,3 +50,42 @@ describe('importMaster di server: baris bermasalah tidak pernah tersimpan', () =
     expect(run(parseMaster('Z-4\t\tPcs')).res.err).toMatch(/Tidak ada baris yang valid/)
   })
 })
+
+describe('impor master dari file Excel', () => {
+  const XLSXp = import('xlsx')
+  const bikin = async (sheets, bookType = 'xlsx') => {
+    const XLSX = await XLSXp
+    const wb = XLSX.utils.book_new()
+    sheets.forEach(([nama, aoa]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), nama))
+    const buf = XLSX.write(wb, { type: 'array', bookType })
+    return { name: 'master.' + bookType, arrayBuffer: async () => buf }
+  }
+  it('membaca format Stock_Sparepart dengan sel angka dan baris judul laporan di atasnya', async () => {
+    const { readMasterFile } = await import('../lib/masterFile')
+    const f = await bikin([['Data', [
+      ['Laporan Stock Sparepart'], [],
+      ['Part No', 'Description', 'UOM', 'Class', 'Lead Days'],
+      [83010010006, 'AMPLAS NO 0', 'LB', 'BUFFER STOCK', 35],
+      [83010010009, 'AMPLAS 1000', 'LB', 'KONSINYASI', 35],
+      [82070030030, 'SRL PERSONAL', 'PC', 'NO-BUFFER STOCK', 75],
+    ]]])
+    const r = await readMasterFile(f)
+    expect(r.err).toBeUndefined()
+    expect(r.rows.map(x => x.err)).toEqual(['', '', ''])
+    expect(r.rows.map(x => x.k)).toEqual(['83010010006', '83010010009', '82070030030'])
+    expect(r.rows.map(x => [x.buf, x.kons])).toEqual([['1', '0'], ['1', '1'], ['0', '0']])
+    expect(r.rows[0].lead).toBe('35')
+  })
+  it('memilih sheet yang berisi data master dan juga bisa .xls', async () => {
+    const { readMasterFile } = await import('../lib/masterFile')
+    const f = await bikin([['Catatan', [['abaikan']]], ['Master', [['Kode', 'Nama', 'Satuan'], ['A-1', 'Baut', 'Pcs']]]], 'xls')
+    const r = await readMasterFile(f)
+    expect(r.sheet).toBe('Master')
+    expect(r.rows.map(x => x.k)).toEqual(['A-1'])
+  })
+  it('file kosong atau rusak memberi pesan, bukan error', async () => {
+    const { readMasterFile } = await import('../lib/masterFile')
+    expect((await readMasterFile(await bikin([['Data', [[]]]]))).err).toMatch(/Tidak ada data/)
+    expect((await readMasterFile({ arrayBuffer: async () => { throw new Error('x') } })).err).toMatch(/tidak bisa dibaca/)
+  })
+})

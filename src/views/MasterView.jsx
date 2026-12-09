@@ -1,8 +1,9 @@
-import { useDeferredValue, useState, useMemo } from 'react'
+import { useDeferredValue, useRef, useState, useMemo } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters, AddBar } from '../components/ui'
 import { Dialog } from '../components/Dialog'
 import { cleanMaster, parseMaster, isBaru, bufDariClass } from '../lib/utils'
+import { readMasterFile } from '../lib/masterFile'
 
 const NEW = { k: '', n: '', sat: '', buf: '0', kons: '0', lead: '3', cls: '' }
 const CLASSES = ['BUFFER STOCK', 'NO-BUFFER STOCK', 'KONSINYASI', 'JASA']
@@ -64,24 +65,49 @@ function ItemSheet({ item, sats, onClose }) {
 function ImportSheet({ onClose }) {
   const { db, act } = useApp()
   const [t, setT] = useState('')
-  const rows = parseMaster(t)
+  const [file, setFile] = useState(null) // { name, rows } dari file Excel/CSV; null = pakai teks tempel
+  const [reading, setReading] = useState(false)
+  const [ferr, setFerr] = useState('')
+  const run = useRef(0)
+  const rows = file ? file.rows : parseMaster(t)
   const bad = rows.filter(r => r.err)
   const good = rows.filter(r => !r.err)
   const exist = new Set(db.M.map(m => m.k))
   const ubah = good.filter(r => exist.has(r.k)).length
+  const kebanyakan = good.length > 3000
   const go = async () => { if (await act('importMaster', good)) onClose() } // hanya baris valid yang dikirim
+  const onFile = async e => {
+    const f = e.target.files && e.target.files[0]
+    e.target.value = '' // file yang sama boleh dipilih lagi
+    if (!f) return
+    const my = ++run.current
+    setFerr(''); setFile(null); setReading(true)
+    const p = await readMasterFile(f)
+    if (my !== run.current) return
+    setReading(false)
+    if (p.err) { setFerr(p.err); return }
+    setFile({ name: f.name, rows: p.rows })
+  }
+  const ketik = v => { run.current++; setReading(false); setFile(null); setFerr(''); setT(v) }
   return (
     <>
       <div className="scrim" onClick={onClose} />
       <Dialog label="Impor master item">
         <h2>Impor master item</h2>
         <p className="mut" style={{ margin: '0 0 8px' }}>
-          Salin dari Excel lalu tempel di bawah. Baris judul dikenali otomatis, mis. <b>Part No, Description, UOM, Class, Lead Days</b> (format Stock_Sparepart):
+          Pilih file Excel (.xlsx, .xls atau .csv), atau salin dari Excel lalu tempel di bawah. Baris judul dikenali otomatis, mis. <b>Part No, Description, UOM, Class, Lead Days</b> (format Stock_Sparepart):
           buffer dan konsinyasi diturunkan dari Class. Tanpa judul, urutan kolom: <b>Kode, Nama, Satuan, Buffer, Konsinyasi, Lead time (hari), Class</b>
           (Buffer/Konsinyasi isi 1 atau 0, boleh Ya/Tidak). Kode yang sudah ada diperbarui. Maksimal 3000 baris sekali impor.
         </p>
         <div className="f">
-          <textarea rows="8" value={t} onChange={e => setT(e.target.value)} placeholder={'BRG-204\tBearing 6204\tPcs\t1\t0\t7'} aria-label="Data master item" />
+          <label className="btn alt qad-pick" aria-disabled={reading ? 'true' : undefined}>
+            {file ? 'Pilih file lain' : 'Pilih file Excel'}
+            <input className="qad-file" type="file" accept=".xlsx,.xls,.csv" onChange={onFile} disabled={reading} aria-label="File master item" />
+          </label>
+          {reading ? <p role="status" className="mut">Membaca file…</p> : null}
+          {file ? <p className="qad-name">{file.name}</p> : null}
+          {ferr ? <div className="login-err" role="alert">{ferr}</div> : null}
+          <textarea rows={file ? 2 : 8} value={file ? '' : t} onChange={e => ketik(e.target.value)} disabled={!!file} placeholder={file ? 'Data dibaca dari file. Pilih file lain untuk mengganti.' : 'BRG-204\tBearing 6204\tPcs\t1\t0\t7'} aria-label="Data master item" />
           {rows.length ? (
             <div role="status">
               <Pill t="t-ok">{good.length - ubah} baru</Pill>{' '}
@@ -91,9 +117,10 @@ function ImportSheet({ onClose }) {
           ) : null}
           {bad.slice(0, 5).map((r, n) => <div key={n} className="hint">{r.k || '(tanpa kode)'}: {r.err}</div>)}
           {bad.length > 5 ? <div className="hint">dan {bad.length - 5} baris lain bermasalah.</div> : null}
+          {kebanyakan ? <div className="hint">Terlalu banyak: {good.length} baris valid, maksimal 3000 sekali impor. Bagi file menjadi beberapa bagian.</div> : null}
         </div>
         <div className="acts">
-          <button className="btn grow" disabled={!good.length} onClick={go}>
+          <button className="btn grow" disabled={!good.length || kebanyakan || reading} onClick={go}>
             {good.length ? `Impor ${good.length} item` : 'Impor'}
           </button>
           <button className="btn alt" onClick={onClose}>Batal</button>

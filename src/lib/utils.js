@@ -109,18 +109,27 @@ const HDR = {
   lead: ['lead', 'lead time', 'lead days', 'lead time (hari)'],
   cls: ['class', 'kelas', 'jenis'],
 }
+// Dari baris-baris sel (array of array; sel boleh angka dari Excel). Baris judul dicari di 10 baris pertama,
+// jadi file Excel yang diawali judul laporan/baris kosong tetap terbaca.
+export function parseMasterRows(input) {
+  const cell = v => String(v == null ? '' : v).trim()
+  const rows = (input || []).map(r => (Array.isArray(r) ? r : []).map(cell)).filter(r => r.some(Boolean))
+  if (!rows.length) return []
+  // Baris judul dengan nama kolom dikenali (mis. Part No, Description, UOM, Class, Lead Days): petakan per nama kolom
+  for (let i = 0; i < Math.min(rows.length, 10); i++) {
+    const h = rows[i].map(c => c.toLowerCase().replace(/\s+/g, ' '))
+    const col = {}
+    Object.entries(HDR).forEach(([f, names]) => { const j = h.findIndex(c => names.includes(c)); if (j >= 0) col[f] = j })
+    if ('k' in col && 'n' in col && 'sat' in col) {
+      return rows.slice(i + 1).map(c => cleanMaster(Object.fromEntries(Object.keys(HDR).map(f => [f, f in col ? c[col[f]] : '']))))
+    }
+  }
+  if (/^(kode|code|item)/i.test(rows[0][0]) && !/^[A-Z]{2,}-?\d/.test(rows[0][0])) rows.shift()
+  return rows.map(c => cleanMaster({ k: c[0], n: c[1], sat: c[2], buf: c[3], kons: c[4], lead: c[5], cls: c[6] }))
+}
 export function parseMaster(text) {
   const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
   if (!lines.length) return []
   const sep = [/\t/, /;/, /\|/, /,/].find(re => re.test(lines[0])) || /\t/
-  const rows = lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, '')))
-  // Baris judul dengan nama kolom dikenali (mis. Part No, Description, UOM, Class, Lead Days): petakan per nama kolom
-  const h = rows[0].map(c => c.toLowerCase().replace(/\s+/g, ' '))
-  const col = {}
-  Object.entries(HDR).forEach(([f, names]) => { const i = h.findIndex(c => names.includes(c)); if (i >= 0) col[f] = i })
-  if ('k' in col && 'n' in col && 'sat' in col) {
-    return rows.slice(1).map(c => cleanMaster(Object.fromEntries(Object.keys(HDR).map(f => [f, f in col ? c[col[f]] : '']))))
-  }
-  if (/^(kode|code|item)/i.test(rows[0][0]) && !/^[A-Z]{2,}-?\d/.test(rows[0][0])) rows.shift()
-  return rows.map(c => cleanMaster({ k: c[0], n: c[1], sat: c[2], buf: c[3], kons: c[4], lead: c[5], cls: c[6] }))
+  return parseMasterRows(lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, ''))))
 }
