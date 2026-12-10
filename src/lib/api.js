@@ -100,3 +100,6 @@ export const monitor = supa ? { import: supa.monitorImport, list: supa.monitorLi
 
 // Notifikasi WhatsApp (Fonnte) saat kedatangan diimpor; pengaturannya di menu Pengguna (Admin Warehouse). Hanya jalur Supabase.
 export const wa = supa ? { get: supa.waGet, set: supa.waSet, test: supa.waTest, hasil: supa.waHasil, log: supa.waLog, kedatangan: supa.waKedatangan } : null
+
+// Penyimpanan database dan backup (hanya jalur Supabase): ukuran database, snapshot manual, ekspor semua tabel.
+export const sys = supa ? { usage: supa.dbUsage, backupNow: supa.backupNow, exportAll: supa.exportTables } : null
