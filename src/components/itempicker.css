@@ -1,0 +1,17 @@
+/* Pemilih barang: tombol + lembar layar penuh (HP), sorotan kata, dan label kelompok */
+.ipk-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--bd,#B5B5B5);border-radius:var(--r2,6px);padding:6px 12px;cursor:pointer}
+.ipk-btn[aria-invalid=true]{border-color:var(--bad)}
+.ipk-v{display:grid;min-width:0;line-height:1.3}.ipk-v b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ipk-ph{color:var(--mut)}.ipk-chev{flex:none;color:var(--mut);font-size:16px}
+.ipk-sheet{position:fixed;inset:0;z-index:200;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.ipk-sh{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ipk-sh input{flex:1;min-width:0;font-size:16px;min-height:46px}
+.ipk-meta{margin:0;padding:8px 14px;color:var(--mut);font-size:13px}
+.ipk-sl{list-style:none;margin:0;padding:0;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.ipk-so{display:grid;gap:2px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px;min-height:56px;cursor:pointer}
+.ipk-so b{font-weight:500}.ipk-so.on{background:var(--soft)}
+.ipk-sf{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.ipk-sf .btn{width:100%}
+.ipk-e{padding:16px 14px;color:var(--mut);font-size:14px}
+.ipk-g{padding:8px 14px 4px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.ipk mark,.ipk-sheet mark{background:var(--warnbg);color:inherit;border-radius:2px;padding:0 1px}

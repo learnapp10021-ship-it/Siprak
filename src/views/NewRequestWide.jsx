@@ -3,6 +3,8 @@ import { Hd, Pill, Confirm } from '../components/ui'
 import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { newLine } from '../store'
 import { D, TODAY, addDays } from '../lib/utils'
+import { seringDiminta } from '../lib/itemSearch'
+import { useMemo } from 'react'
 import './newreq.css'
 
 const FIELDS = ['kode', 'nama', 'um', 'qty', 'datang', 'pakai']
@@ -20,6 +22,7 @@ const Seg = ({ label, value, opts, onChange }) => (
 // Buat request di desktop (>=1024px): kartu per barang berlabel jelas + ringkasan dan tombol ajukan yang selalu terlihat di kanan.
 export function NewWide({ db, sel, me, f, set, setUi, tried, save, sats }) {
   const boss = sel.user(me.boss)
+  const sering = useMemo(() => seringDiminta(db, me.id), [db, me.id])
   const rows = f.map(x => ({ x, e: lineErrors(sel, x), m: !x.baru && x.kode ? sel.mi(x.kode) : null }))
   const lengkap = rows.filter(r => !Object.keys(r.e).length).length
   const msgs = tried ? rows.flatMap((r, i) => FIELDS.concat(['tipe', 'urgent', 'spek', 'mesin', 'ket']).filter(k => r.e[k]).map(k => `Baris ${i + 1}: ${r.e[k]}`)) : []
@@ -59,7 +62,7 @@ export function NewWide({ db, sel, me, f, set, setUi, tried, save, sats }) {
                   ) : (
                     <div className="fld c8">
                       <label htmlFor={id('kode')}>Barang</label>
-                      <ItemPicker id={id('kode')} label={`Barang, baris ${i + 1}`} items={db.M} value={x.kode} onChange={v => set(i, 'kode', v)} invalid={!!E.kode} describedBy={E.kode ? id('kode') + '-e' : undefined} />
+                      <ItemPicker id={id('kode')} label={`Barang, baris ${i + 1}`} items={db.M} suggest={sering} value={x.kode} onChange={v => set(i, 'kode', v)} invalid={!!E.kode} describedBy={E.kode ? id('kode') + '-e' : undefined} />
                       <Err id={id('kode') + '-e'} m={E.kode} />
                     </div>
                   )}

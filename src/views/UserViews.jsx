@@ -5,6 +5,8 @@ import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { useOwnRequests } from '../lib/useOwnRequests'
 import { NewWide } from './NewRequestWide'
 import { useMedia } from '../lib/useMedia'
+import { ItemPicker } from '../components/ItemPicker'
+import { seringDiminta } from '../lib/itemSearch'
 import { CATS, CAT_ORDER, bySiapFirst, itemCat, reqSummary } from '../lib/reqStage'
 import { D, TODAY, addDays, days } from '../lib/utils'
 import './reqsaya.css'
@@ -119,6 +121,7 @@ export function VNew() {
   const [tried, setTried] = useState(false)
   const [open, setOpen] = useState(0) // hanya satu barang yang terbuka; lainnya jadi baris ringkas
   const wide = useMedia('(min-width:1024px)') // desktop: grid baris barang ala ERP; HP: kartu yang bisa dilipat
+  const sering = useMemo(() => seringDiminta(db, me.id), [db, me.id])
   const f = ui.draft
   if (me.off) return <Empty>Akun Anda nonaktif. Hubungi admin departemen untuk mengaktifkan kembali.</Empty>
 
@@ -212,10 +215,7 @@ export function VNew() {
               ) : (
                 <>
                   <label>Barang
-                    <select id={id('kode')} value={x.kode} onChange={e => set(i, 'kode', e.target.value)} {...bad(E.kode, id('kode') + '-e')}>
-                      <option value="">Pilih barang</option>
-                      {db.M.map(o => <option key={o.k} value={o.k}>{o.n} ({o.k})</option>)}
-                    </select>
+                    <ItemPicker sheet id={id('kode')} label={`Barang, baris ${i + 1}`} items={db.M} suggest={sering} value={x.kode} onChange={v => set(i, 'kode', v)} invalid={!!E.kode} describedBy={E.kode ? id('kode') + '-e' : undefined} />
                     <Err id={id('kode') + '-e'} m={E.kode} />
                   </label>
                   {m && (
