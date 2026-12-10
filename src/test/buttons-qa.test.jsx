@@ -100,16 +100,18 @@ describe('hapus barang di draft butuh konfirmasi dua ketukan', () => {
     await openApp(userOf('User').id)
     fireEvent.click(screen.getByRole('button', { name: 'Buat request' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Tambah barang' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tutup' })) // sheet pencarian terbuka otomatis untuk barang baru
     // Barang baru terbuka, barang pertama jadi baris ringkas: hanya satu tombol Hapus yang aktif
-    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'Hapus barang ini' })).toHaveLength(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'Hapus barang ini' }))
     expect(screen.getByRole('button', { name: /Yakin/ })).toBeTruthy() // belum terhapus: menunggu ketukan kedua
-    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(1)
 
     fireEvent.click(screen.getByRole('button', { name: /Yakin/ }))
-    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(1) // tinggal 1 barang
+    expect(screen.queryAllByRole('button', { name: 'Hapus barang ini' })).toHaveLength(0) // tinggal 1 barang: tidak ada tombol hapus
+    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(1)
   })
 })
 

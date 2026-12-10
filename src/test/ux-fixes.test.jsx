@@ -63,7 +63,7 @@ describe('Buat request: galat tampil di kolomnya', () => {
   it('Ajukan dengan form kosong menandai kolom, menautkan pesan, dan memindahkan fokus', async () => {
     const { container } = await openApp(userOf('User').id)
     fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Buat request/.test(b.textContent)))
-    const select = container.querySelector('#nr-0-kode')
+    const select = container.querySelector('#nr-0-kode') // tombol cari barang
     expect(select.getAttribute('aria-invalid')).toBeNull() // belum mencoba: tidak menandai
     fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
     await waitFor(() => expect(select.getAttribute('aria-invalid')).toBe('true'))
@@ -75,7 +75,11 @@ describe('Buat request: galat tampil di kolomnya', () => {
   it('galat jumlah muncul di kolom jumlah setelah barang dipilih, dan hilang saat diperbaiki', async () => {
     const { container } = await openApp(userOf('User').id)
     fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Buat request/.test(b.textContent)))
-    fireEvent.change(container.querySelector('#nr-0-kode'), { target: { value: seed.M.find(m => m.buf == '1').k } })
+    const mb = seed.M.find(m => m.buf == '1')
+    fireEvent.click(container.querySelector('#nr-0-kode'))
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Cari barang' }), { target: { value: mb.k } })
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(mb.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
     const qty = container.querySelector('#nr-0-qty')
     await waitFor(() => expect(qty.getAttribute('aria-invalid')).toBe('true'))
