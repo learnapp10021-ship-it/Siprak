@@ -84,9 +84,11 @@ describe('Buat request di desktop', () => {
     expect(container.querySelector('.nrc.bad')).toBeTruthy()
     expect(container.querySelector('[aria-invalid="true"]')).toBeTruthy()
   })
-  it('di HP tetap kartu yang bisa dilipat (tanpa form desktop)', async () => {
+  it('di HP memakai form kartu dengan pencarian barang (tanpa form desktop, tanpa daftar pilihan ribuan opsi)', async () => {
     const { container } = await open(false)
     expect(container.querySelector('.nrw')).toBeNull()
-    expect(container.querySelector('.ln-top')).toBeTruthy()
+    expect(container.querySelector('.nm')).toBeTruthy()
+    expect([...container.querySelectorAll('button')].some(b => b.textContent == 'Cari barang')).toBe(true)
+    expect([...container.querySelectorAll('select')].every(s => s.options.length < 20)).toBe(true)
   })
 })

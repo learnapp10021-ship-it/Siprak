@@ -1,6 +1,6 @@
 // QA tombol: nama aksesibel, perilaku dialog (fokus), konfirmasi hapus, dan pagar CSS (hover/area sentuh).
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 import fs from 'node:fs'
 import path from 'node:path'
 import postcss from 'postcss'
@@ -99,17 +99,22 @@ describe('hapus barang di draft butuh konfirmasi dua ketukan', () => {
   it('ketukan pertama hanya meminta konfirmasi, kedua menghapus', async () => {
     await openApp(userOf('User').id)
     fireEvent.click(screen.getByRole('button', { name: 'Buat request' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Tambah barang' }))
-    // Barang baru terbuka, barang pertama jadi baris ringkas: hanya satu tombol Hapus yang aktif
-    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
-    expect(screen.getAllByRole('button', { name: 'Hapus barang ini' })).toHaveLength(1)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cari barang' }))
+    const dlg = await screen.findByRole('dialog', { name: 'Tambah barang' })
+    const rows = () => dlg.querySelectorAll('.pk-l .pk-r')
+    await waitFor(() => expect(rows().length).toBeGreaterThan(1))
+    fireEvent.click(rows()[0])
+    fireEvent.click(rows()[1])
+    fireEvent.click(within(dlg).getByRole('button', { name: /^Tambahkan 2 barang/ }))
+    await waitFor(() => expect(document.querySelectorAll('.nm-c')).toHaveLength(2))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hapus barang ini' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Ubah detail barang 1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Hapus barang ini' }))
     expect(screen.getByRole('button', { name: /Yakin/ })).toBeTruthy() // belum terhapus: menunggu ketukan kedua
-    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
+    expect(document.querySelectorAll('.nm-c')).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: /Yakin/ }))
-    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(1) // tinggal 1 barang
+    await waitFor(() => expect(document.querySelectorAll('.nm-c')).toHaveLength(1)) // tinggal 1 barang
   })
 })
 
