@@ -7,7 +7,7 @@ vi.mock('../store', () => ({
   useApp: () => ({ db: { K: [], I: [], KD: [], SR: [], U: [], M: [], RM: [], L: [], R: [] }, sel: { sisa: () => 0, siap: () => 0, ord: () => 0, KN: () => null, user: () => null, mi: () => ({}), total: () => 0, datang: () => 0 }, me: { id: 'wati.wh', role: role.v }, act: async () => true, ui: {}, setUi: () => {} }),
   useStatus: () => ({ refresh: () => {} }),
 }))
-vi.mock('../lib/api', () => ({ qad: { kedatangan: async () => ({}), serah: async () => ({}) }, REMOTE: true }))
+vi.mock('../lib/api', () => ({ qad: { kedatangan: async () => ({}), serah: async () => ({}) }, wa: null, REMOTE: true }))
 vi.mock('../views/SerahView', () => ({ SerahPenerima: () => null, usePenerima: () => ({}), grupSrl: () => ({}) }))
 afterEach(cleanup)
 

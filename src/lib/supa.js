@@ -116,6 +116,20 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
   const uploadKedatangan = (rows, dry) => rpcUpload('nrb_upload_kedatangan', rows, dry)
   const uploadSerah = (rows, dry) => rpcUpload('nrb_upload_serah', rows, dry)
 
+  // Notifikasi WhatsApp (Fonnte). Token HANYA di server; fungsi-fungsi ini hanya diterima dari Admin Warehouse (dicek di database).
+  const rpcWa = async (fn, args) => {
+    const { data, error } = await client.rpc(fn, args || {})
+    if (error) throw new Error(error.message || String(error))
+    return data
+  }
+  const waGet = () => rpcWa('nrb_wa_get')
+  const waSet = ({ token, aktif, templ, hapusToken } = {}) =>
+    rpcWa('nrb_wa_set', { p_token: token ?? null, p_aktif: aktif ?? null, p_templ: templ ?? null, p_hapus_token: !!hapusToken })
+  const waTest = target => rpcWa('nrb_wa_test', { p_target: target })
+  const waHasil = id => rpcWa('nrb_wa_hasil', { p_req_id: id })
+  const waLog = (limit = 20) => rpcWa('nrb_wa_log', { p_limit: limit })
+  const waKedatangan = () => rpcWa('nrb_wa_kedatangan')
+
   // Menu Monitoring (impor laporan Pra RO). Tulis HANYA lewat rpc (server menolak selain Admin Dept); baca dibatasi RLS.
   // batch = penanda satu kali impor; last = bagian terakhir (di sini baris lama milik dept pengimpor dihapus bila replace).
   async function monitorImport(rows, { batch, last = true, replace = true } = {}) {
@@ -470,5 +484,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     }
   }
 
-  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
 }

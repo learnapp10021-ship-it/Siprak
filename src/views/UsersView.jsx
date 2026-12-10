@@ -2,6 +2,7 @@ import { useDeferredValue } from 'react'
 import { useApp } from '../store'
 import { Hd, Pill, Filters, AddBar, Empty } from '../components/ui'
 import { disp } from '../lib/utils'
+import { WaFonnte } from '../components/WaFonnte'
 
 export function VUsr() {
   const { db, me, ui, setUi } = useApp()
@@ -13,6 +14,7 @@ export function VUsr() {
   return (
     <>
       <Hd t={wh ? 'Pengguna' : 'Pengguna ' + d} s={l.length + ' pengguna. Ketuk untuk mengubah.'} />
+      {wh ? <WaFonnte /> : null}
       <AddBar onClick={() => setUi({ eu: 'new', self: false })}>+ Tambah pengguna</AddBar>
       <Filters q={ui.uq} setQ={v => setUi({ uq: v })} placeholder="Cari nama atau email" active={wh && d ? 1 : 0}>
         {wh && (
