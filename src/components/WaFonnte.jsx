@@ -21,7 +21,7 @@ export function WaFonnte({ api = waApi, jeda = 1500 }) {
   const [uji, setUji] = useState(null) // { s, t }
   const [log, setLog] = useState([])
   const alive = useRef(true)
-  useEffect(() => () => { alive.current = false }, [])
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, []) // true lagi saat dipasang ulang
 
   const muat = useCallback(async () => {
     if (!api) return

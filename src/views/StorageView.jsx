@@ -19,7 +19,7 @@ export function VSys({ api = sys }) {
   const [st, setSt] = useState({ k: api ? 'load' : 'off', u: null, err: '' })
   const [busy, setBusy] = useState('')
   const alive = useRef(true)
-  useEffect(() => () => { alive.current = false }, [])
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
   const load = useCallback(async () => {
     if (!api) return
