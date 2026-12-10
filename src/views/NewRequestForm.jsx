@@ -1,21 +1,28 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Hd, Pill, Confirm } from '../components/ui'
-import { Dialog } from '../components/Dialog'
 import { ItemSearchSheet } from '../components/ItemSearchSheet'
+import { ReviewSheet } from './ReviewSheet'
 import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { newLine } from '../store'
 import { D, TODAY, addDays, isBaru } from '../lib/utils'
 import './newreq.css'
 
-const Err = ({ id, m }) => (m ? <span className="nf-err" id={id} aria-hidden="true">{m}</span> : null)
-const bad = (m, id) => (m ? { 'aria-invalid': 'true', 'aria-describedby': id } : {})
-const MORE = ['tipe', 'urgent', 'spek', 'mesin', 'ket']
-const dateOpts = min => {
+export const Err = ({ id, m }) => (m ? <span className="nf-err" id={id} aria-hidden="true">{m}</span> : null)
+export const bad = (m, id) => (m ? { 'aria-invalid': 'true', 'aria-describedby': id } : {})
+export const MORE = ['tipe', 'urgent', 'spek', 'mesin', 'ket']
+export const dateOpts = min => {
   const o = [[min, 'Paling cepat']]
   for (const n of [7, 14, 30]) { const d = addDays(TODAY, n); if (d > min && !o.some(x => x[0] == d)) o.push([d, n + ' hari lagi']) }
   return o.slice(0, 4)
 }
-const fokus = (id, pilih) => setTimeout(() => { const el = document.getElementById(id); el?.focus?.(); if (pilih) el?.select?.() }, 80)
+export const fokus = (id, pilih) => setTimeout(() => { const el = document.getElementById(id); el?.focus?.(); if (pilih) el?.select?.() }, 80)
+
+// Turunan tiap baris barang (master, galat, lengkap, satuan, nama tampil): dipakai form HP dan form desktop
+export const hitung = (f, sel) => f.map(x => {
+  const m = !x.baru && x.kode ? sel.mi(x.kode) : null
+  const e = lineErrors(sel, x)
+  return { x, m, e, full: !Object.keys(e).length, um: m ? m.sat : x.um || '', nm: m ? m.n : x.baru ? (x.nama || 'Item baru') : 'Barang belum dipilih' }
+})
 
 // Form Buat request: mobile-first, satu barang dibuka sekali, cari barang lewat sheet pencarian, jumlah dengan tombol +/-,
 // tanggal dengan pilihan cepat, isian opsional disembunyikan di "Detail tambahan", ringkasan sebelum diajukan.
@@ -41,11 +48,7 @@ export function NewForm({ db, sel, me, f, set, setUi, tried, check, save, sats, 
     return out
   }, [db.R, db.I, me.id, sel])
 
-  const rows = f.map(x => {
-    const m = !x.baru && x.kode ? sel.mi(x.kode) : null
-    const e = lineErrors(sel, x)
-    return { x, m, e, full: !Object.keys(e).length, um: m ? m.sat : x.um || '', nm: m ? m.n : x.baru ? (x.nama || 'Item baru') : 'Barang belum dipilih' }
-  })
+  const rows = hitung(f, sel)
   const lengkap = rows.filter(r => r.full).length
 
   useEffect(() => { if (open >= 0) document.getElementById(`nfc-${open}`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }, [open])
@@ -228,32 +231,7 @@ export function NewForm({ db, sel, me, f, set, setUi, tried, check, save, sats, 
 
       {pick != null ? <ItemSearchSheet items={db.M} recent={recent} onPick={pilih} onNew={baruSaja} onClose={() => setPick(null)} /> : null}
 
-      {rev ? (
-        <>
-          <div className="scrim" onClick={() => !busy && setRev(false)} />
-          <Dialog label="Ringkasan request" className="sheet nf-sheet">
-            <h2>Periksa sebelum diajukan</h2>
-            <p className="nf-note">{boss ? <>Request dikirim ke atasan: <b>{boss.n}</b></> : 'Akun Anda belum punya atasan, request tidak bisa diajukan. Simpan sebagai draft.'}</p>
-            <ol className="nf-sum">
-              {rows.map(({ x, m, um, nm }, i) => (
-                <li key={i}>
-                  <span className="nf-no" aria-hidden="true">{i + 1}</span>
-                  <span className="nf-sm">
-                    <b>{nm}</b>
-                    <small>{x.qty} {um} · butuh {D(x.datang)}{x.urgent == 'Urgent' ? ' · Urgent' : ''}{x.tipe == 'Import' ? ' · Import' : ''}{x.baru ? ' · Item baru' : ''}</small>
-                  </span>
-                  <button type="button" className="nf-link" onClick={() => { setRev(false); setOpen(i) }}>Ubah</button>
-                </li>
-              ))}
-            </ol>
-            <div className="nf-sumt"><b>{f.length}</b> barang</div>
-            <div className="acts">
-              <button type="button" className="btn alt" disabled={busy} onClick={() => setRev(false)}>Kembali</button>
-              <button type="button" className="btn grow" disabled={busy} onClick={kirim}>{busy ? 'Mengirim…' : 'Kirim ke atasan'}</button>
-            </div>
-          </Dialog>
-        </>
-      ) : null}
+      {rev ? <ReviewSheet rows={rows} count={f.length} boss={boss} busy={busy} onBack={() => setRev(false)} onSend={kirim} onEdit={i => { setRev(false); setOpen(i) }} /> : null}
     </div>
   )
 }

@@ -4,6 +4,8 @@ import { Hd, Empty, ReqCard, useMore } from '../components/ui'
 import { lineErrors } from '../lib/actions'
 import { useOwnRequests } from '../lib/useOwnRequests'
 import { NewForm } from './NewRequestForm'
+import { NewDesktop } from './NewRequestDesktop'
+import { useMedia } from '../lib/useMedia'
 import { CATS, CAT_ORDER, bySiapFirst, itemCat, reqSummary } from '../lib/reqStage'
 import { D, TODAY, addDays, days } from '../lib/utils'
 import './reqsaya.css'
@@ -103,6 +105,7 @@ export function VNew() {
   const { db, sel, ui, setUi, me, act, toast } = useApp()
   const [tried, setTried] = useState(false)
   const [open, setOpen] = useState(0) // hanya satu barang yang terbuka; lainnya jadi baris ringkas
+  const wide = useMedia('(min-width:1024px)') // desktop: daftar kiri + panel isian; HP: kartu satu per satu
   const f = ui.draft
   if (me.off) return <Empty>Akun Anda nonaktif. Hubungi admin departemen untuk mengaktifkan kembali.</Empty>
 
@@ -139,5 +142,6 @@ export function VNew() {
     }
   }
 
-  return <NewForm db={db} sel={sel} me={me} f={f} set={set} setUi={setUi} tried={tried} check={check} save={save} sats={sats} open={open} setOpen={setOpen} />
+  const Form = wide ? NewDesktop : NewForm
+  return <Form db={db} sel={sel} me={me} f={f} set={set} setUi={setUi} tried={tried} check={check} save={save} sats={sats} open={open} setOpen={setOpen} />
 }
