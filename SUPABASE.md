@@ -147,3 +147,25 @@ Perilaku impor:
 - Pembaca file ada di `src/lib/monitor.js` (judul dua baris bergrup dikenali; "Tgl. Approve SH" yang muncul di dua grup dibedakan lewat grupnya). Tes: `src/test/monitor.test.jsx` (termasuk kecocokan kolom dengan migrasi SQL).
 
 Belum diuji ke database Supabase asli (server pengembang tidak menjangkaunya): setelah menjalankan migrasi, uji impor dengan satu akun Admin Dept dan satu akun peran lain (harus ditolak).
+
+## Notifikasi WhatsApp (Fonnte) saat kedatangan diimpor
+
+Saat Admin Warehouse menekan **Simpan** pada unggahan kedatangan QAD, aplikasi meminta server mengirim WhatsApp ke **Admin Dept** di tiap departemen: satu pesan per departemen berisi barang yang baru datang (maks. 15 baris, sisanya "dan N item lainnya"). Departemen ditentukan dari konsolidasi barang itu (`konsolidasi.dept`); penerima adalah semua Admin Dept **aktif** di departemen itu yang nomor WA-nya terisi (`users.hp`, diisi lewat menu Pengguna).
+
+**Jalankan `supabase/migrasi-wa-fonnte.sql`** di SQL Editor (sekali; aman diulang). Ia membuat tabel `wa_cfg` (token + pengaturan) dan `wa_log`, serta fungsi `nrb_wa_*`. Perlu ekstensi **pg_net** (Database > Extensions; biasanya sudah aktif). Sebelum migrasi dijalankan, unggahan kedatangan tetap normal tanpa notifikasi.
+
+**Cara mengatur (Admin Warehouse):** menu **Pengguna** > kartu **Notifikasi WhatsApp (Fonnte)**:
+1. Di akun Fonnte, hubungkan nomor pengirim (Device, status Connected) dan salin **Token** device itu.
+2. Tempel token, centang **Kirim notifikasi saat kedatangan diimpor**, tekan **Simpan**.
+3. Isi nomor, tekan **Kirim pesan uji**. Hasil balasan Fonnte tampil di kartu (berhasil atau alasan penolakan).
+Kartu itu juga menampilkan daftar Admin Dept dan siapa yang belum punya nomor WA (tombol **Isi nomor WA** langsung membuka form pengguna), riwayat pengiriman, dan isi pesan yang bisa diubah (`{dept}`, `{tanggal}`, `{daftar}`, `{jumlah}`).
+
+Keamanan dan perilaku:
+- Token disimpan di tabel `wa_cfg` yang **tidak bisa diakses klien** (RLS aktif tanpa kebijakan, izin dicabut). Pengiriman dilakukan dari database lewat `pg_net`, jadi token tidak pernah sampai ke browser. Token tidak dikembalikan ke klien; hanya 4 karakter terakhir ditampilkan.
+- Semua fungsi pengaturan (`nrb_wa_get/set/test/hasil/log/kedatangan`) menolak selain peran `Admin Warehouse` (dicek di database).
+- Penanda `wa_cfg.last_seq` mencatat baris kedatangan terakhir yang sudah diproses: memanggil ulang tidak mengirim dobel. Saat notifikasi **baru diaktifkan**, kedatangan yang sudah ada tidak dikirim ulang; kedatangan yang masuk saat notifikasi nonaktif juga tidak dikirim belakangan.
+- Bila semua pengiriman gagal (mis. pg_net mati), penanda tidak maju dan akan dicoba lagi pada unggahan berikutnya. Departemen tanpa Admin Dept ber-nomor dicatat di riwayat dan diberitahukan lewat toast.
+- Kegagalan notifikasi tidak membatalkan unggahan kedatangan (data sudah tersimpan lebih dulu).
+- Pengiriman bersifat asinkron: "terkirim" berarti **Fonnte menerima pesan**; pengiriman akhir ke WhatsApp tergantung status device Fonnte.
+- Pesan dikirim hanya bila unggahan kedatangan lewat tombol Simpan di aplikasi. Pencatatan kedatangan manual satu per satu tidak memicu WhatsApp.
+- Fungsi SQL diuji pada PostgreSQL 16 lokal (tiruan `auth.jwt()` dan `pg_net`); pengiriman ke Fonnte sungguhan belum diuji. Gunakan **Kirim pesan uji** setelah mengisi token.
