@@ -85,8 +85,10 @@
 .nf-bar{position:sticky;gap:8px;margin:4px 0 0;padding:12px;border:1px solid var(--nf-line);border-radius:12px;background:var(--paper);box-shadow:0 -4px 16px color-mix(in srgb,var(--ink) 10%,transparent)}
 .nf-bar .fbar-n{color:var(--nf-mut)}
 #app .nf-bar .btn,#app .nf-sheet .btn{min-height:52px;font-size:16px;border-radius:4px}
-#app .nf-bar .btn{white-space:nowrap;padding:0 8px;min-width:0}
-@media (max-width:374px){#app .nf-bar .btn{font-size:15px;padding:0 4px}}
+/* teks tombol boleh turun ke dua baris (layar sempit, huruf sistem dibesarkan) dan tidak pernah terpotong; tombol utama lebih lebar */
+#app .nf-bar .btn{flex:1 1 0;min-width:0;padding:8px;line-height:1.2;white-space:normal;text-wrap:balance}
+#app .nf-bar .btn:not(.alt){flex-grow:1.5}
+@media (max-width:374px){#app .nf-bar .btn{font-size:15px;padding:8px 4px}}
 @media (max-width:340px){#app .nf-bar .btn{font-size:14px}.nf-bar{padding:8px;gap:4px}}
 #app .nf-bar .btn:not(.alt),#app .nf-sheet .btn:not(.alt){background:var(--nf);border-color:var(--nf);color:var(--nf-on)}
 #app .nf-bar .btn.alt,#app .nf-sheet .btn.alt{background:var(--paper);color:var(--nf);border:1px solid var(--nf)}
