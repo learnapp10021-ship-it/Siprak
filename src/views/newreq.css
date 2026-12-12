@@ -206,3 +206,22 @@
   .ipk-x:hover{background:var(--raised)}
 }
 .nd-pm{margin-bottom:12px}
+
+/* Pemilih pemohon: daftar langsung terlihat */
+.pml{display:grid;gap:8px}
+.pml.bad .pml-l{border-color:var(--bad)}
+.pml-l{max-height:232px;overflow:auto;background:var(--paper);border:1px solid var(--nf-line);border-radius:8px}
+.pml-o{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 16px;border:0;border-bottom:1px solid var(--nf-hair);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pml-o:last-child{border-bottom:0}
+.pml-o:hover{background:var(--nf-soft)}
+.pml-o:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.pml-o.on{background:var(--nf-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.pml-t{display:grid;gap:2px;min-width:0}
+.pml-t b{font-weight:500;overflow-wrap:anywhere}
+.pml-t small{color:var(--nf-mut);font-size:12px}
+.pml-c{flex:none;width:20px;height:20px;border:2px solid var(--nf-line);border-radius:50%}
+.pml-o.on .pml-c{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 5px,transparent 6px)}
+.pml-e,.pml-m{padding:12px 16px;color:var(--nf-mut);font-size:13px}
+.pml-m{padding:0}
+.pml-s{font-size:13px;color:var(--nf-mut)}
+.pml-s b{color:inherit;font-weight:600}

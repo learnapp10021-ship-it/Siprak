@@ -27,20 +27,19 @@ const seed = buildSeed()
 const barang = seed.M.find(m => m.buf == '1' && !String(m.k).startsWith('NEW'))
 
 describe('Form request: pilihan Pemohon', () => {
-  it('kolom wajib Pemohon tampil untuk departemen Maintenance; hanya pemohon aktif yang bisa dicari', async () => {
+  it('daftar nama pemohon langsung terlihat tanpa mengetik; yang nonaktif tidak ada; bisa dicari dan dipilih', async () => {
     const { container } = await masuk('maya.mt', false, 'Buat request')
     await waitFor(() => expect(container.querySelector('#nr-pemohon')).toBeTruthy())
     expect(screen.getByText('wajib')).toBeTruthy()
-    const box = container.querySelector('#nr-pemohon')
-    fireEvent.focus(box)
-    const list = await screen.findByRole('listbox', { name: 'Hasil pencarian pemohon' })
+    const list = screen.getByRole('listbox', { name: 'Daftar pemohon' }) // terlihat tanpa fokus atau ketikan
     const nama = within(list).getAllByRole('option').map(o => o.querySelector('b').textContent)
-    expect(nama).toContain('Agus Salim')
-    expect(nama).not.toContain('Fajar Ramadhan') // nonaktif
-    fireEvent.change(box, { target: { value: 'bambang' } })
-    await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Hasil pencarian pemohon' })).getAllByRole('option').length).toBe(1))
-    fireEvent.click(within(screen.getByRole('listbox', { name: 'Hasil pencarian pemohon' })).getByRole('option'))
-    await waitFor(() => expect(container.querySelector('#nr-pemohon').value).toBe('Bambang Irawan (MT-002)'))
+    expect(nama).toEqual(['Agus Salim', 'Bambang Irawan', 'Cahyo Nugroho', 'Dedi Kurniawan', 'Eka Putra'])
+    expect(screen.getByText('Belum dipilih')).toBeTruthy()
+    fireEvent.change(container.querySelector('#nr-pemohon'), { target: { value: 'bambang' } })
+    await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Daftar pemohon' })).getAllByRole('option').length).toBe(1))
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Daftar pemohon' })).getByRole('option'))
+    await waitFor(() => expect(screen.getByRole('option', { name: /Bambang Irawan/ }).getAttribute('aria-selected')).toBe('true'))
+    expect(screen.getByText(/Dipilih:/).textContent).toMatch(/Bambang Irawan \(MT-002\)/)
   })
 
   it('mengajukan tanpa memilih pemohon ditolak dengan pesan; setelah dipilih, ringkasan memuat nama pemohon', async () => {
@@ -54,11 +53,8 @@ describe('Form request: pilihan Pemohon', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
     expect(await screen.findByText('Pilih pemohon.')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
-    // pilih pemohon
-    const box = container.querySelector('#nr-pemohon')
-    fireEvent.focus(box)
-    fireEvent.change(box, { target: { value: 'cahyo' } })
-    fireEvent.click(within(await screen.findByRole('listbox', { name: 'Hasil pencarian pemohon' })).getByRole('option'))
+    // pilih pemohon dari daftar yang terlihat
+    fireEvent.click(screen.getByRole('option', { name: /Cahyo Nugroho/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
     const dlg = await screen.findByRole('dialog')
     expect(within(dlg).getByText('Cahyo Nugroho')).toBeTruthy()

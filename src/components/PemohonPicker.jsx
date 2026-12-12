@@ -1,15 +1,12 @@
-import { useDeferredValue, useEffect, useId, useMemo, useState } from 'react'
+import { useDeferredValue, useId, useMemo, useState } from 'react'
 
-const MAX = 40
+const MAX = 60
 
-// Pemilih pemohon dengan pencarian (nama atau ID). Memakai gaya yang sama dengan ItemPicker.
-// `items`: pemohon aktif. `value`: id terpilih. `cur`: pemohon terpilih (boleh nonaktif) supaya namanya tetap tampil.
-export function PemohonPicker({ id, items, value, cur: curProp, onChange, invalid, describedBy, label = 'Pemohon' }) {
+// Pemilih pemohon: daftar nama langsung terlihat (tanpa harus mengetik dulu), dengan kolom cari di atasnya.
+// `items`: pemohon aktif. `value`: id terpilih. Yang terpilih ditandai dan tetap terlihat di daftar.
+export function PemohonPicker({ id, items, value, onChange, invalid, describedBy, label = 'Pemohon' }) {
   const [q, setQ] = useState('')
-  const [open, setOpen] = useState(false)
-  const [hi, setHi] = useState(0)
   const lid = useId()
-  const cur = value ? (items.find(p => p.id == value) || curProp || null) : null
   const dq = useDeferredValue(q)
   const { out, total } = useMemo(() => {
     const t = dq.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -21,43 +18,36 @@ export function PemohonPicker({ id, items, value, cur: curProp, onChange, invali
     }
     return { out: o, total: n }
   }, [items, dq])
-  useEffect(() => {
-    if (open) document.getElementById(`${lid}-${hi}`)?.scrollIntoView?.({ block: 'nearest' })
-  }, [hi, open, lid])
-
-  const close = () => { setOpen(false); setQ('') }
-  const pick = p => { onChange(p.id); close() }
-  const onKey = e => {
-    if (e.key == 'ArrowDown') { e.preventDefault(); setOpen(true); setHi(h => Math.min(h + 1, out.length - 1)) }
-    else if (e.key == 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(h - 1, 0)) }
-    else if (e.key == 'Enter') { if (open && out[hi]) { e.preventDefault(); pick(out[hi]) } }
-    else if (e.key == 'Escape') { if (open) { e.preventDefault(); close() } }
-    else if (e.key == 'Tab') close()
+  const cur = value ? items.find(p => p.id == value) : null
+  const onKey = (e, i) => {
+    if (e.key == 'ArrowDown' || e.key == 'ArrowUp') {
+      e.preventDefault()
+      const next = document.getElementById(`${lid}-${i + (e.key == 'ArrowDown' ? 1 : -1)}`)
+      if (next) next.focus()
+      else if (i == 0 && e.key == 'ArrowUp') document.getElementById(id)?.focus()
+    }
   }
-  const lbl = cur ? `${cur.n} (${cur.id})` : ''
   return (
-    <div className="ipk">
+    <div className={'pml' + (invalid ? ' bad' : '')}>
       <input
-        id={id} type="text" role="combobox" autoComplete="off" aria-label={label} aria-autocomplete="list"
-        aria-expanded={open} aria-controls={`${lid}-l`} aria-activedescendant={open && out[hi] ? `${lid}-${hi}` : undefined}
+        id={id} type="search" autoComplete="off" aria-label={`Cari ${label.toLowerCase()}`}
         aria-invalid={invalid ? 'true' : undefined} aria-describedby={describedBy}
-        value={open ? q : lbl} placeholder={open && cur ? lbl : 'Ketik nama atau ID pemohon'}
-        onFocus={e => { setOpen(true); setQ(''); setHi(0); e.target.select?.() }}
-        onChange={e => { setQ(e.target.value); setOpen(true); setHi(0) }}
-        onBlur={close} onKeyDown={onKey}
+        value={q} placeholder="Cari nama atau ID pemohon" onChange={e => setQ(e.target.value)}
+        onKeyDown={e => { if (e.key == 'ArrowDown') { e.preventDefault(); document.getElementById(`${lid}-0`)?.focus() } else if (e.key == 'Enter' && out.length == 1) { e.preventDefault(); onChange(out[0].id) } }}
       />
-      {cur && !open ? <button type="button" className="ipk-x" tabIndex={-1} aria-label="Hapus pilihan pemohon" onClick={() => onChange('')}>×</button> : null}
-      {open ? (
-        <div className="ipk-l" id={`${lid}-l`} role="listbox" aria-label="Hasil pencarian pemohon" onMouseDown={e => e.preventDefault()}>
-          {out.length ? out.map((p, n) => (
-            <div key={p.id} id={`${lid}-${n}`} role="option" aria-selected={n == hi} className={'ipk-o' + (n == hi ? ' on' : '')} onMouseEnter={() => setHi(n)} onClick={() => pick(p)}>
-              <b>{p.n}</b>
-              <small className="mut">{p.id}</small>
-            </div>
-          )) : <div className="ipk-e">{items.length ? 'Tidak ada pemohon yang cocok.' : 'Belum ada pemohon aktif. Minta Admin Dept menambahkan di menu Pemohon.'}</div>}
-          {total > out.length ? <div className="ipk-m">{total - out.length} hasil lain tidak ditampilkan. Ketik lebih spesifik.</div> : null}
-        </div>
-      ) : null}
+      <div className="pml-l" role="listbox" aria-label="Daftar pemohon">
+        {out.length ? out.map((p, n) => (
+          <button
+            key={p.id} id={`${lid}-${n}`} type="button" role="option" aria-selected={p.id == value}
+            className={'pml-o' + (p.id == value ? ' on' : '')} onClick={() => onChange(p.id)} onKeyDown={e => onKey(e, n)}
+          >
+            <span className="pml-t"><b>{p.n}</b><small>{p.id}</small></span>
+            <i className="pml-c" aria-hidden="true" />
+          </button>
+        )) : <div className="pml-e">{items.length ? 'Tidak ada pemohon yang cocok.' : 'Belum ada pemohon aktif. Minta Admin Dept menambahkan di menu Pemohon.'}</div>}
+      </div>
+      {total > out.length ? <div className="pml-m">{total - out.length} nama lain tidak ditampilkan. Ketik untuk mencari.</div> : null}
+      <div className="pml-s" role="status">{cur ? <>Dipilih: <b>{cur.n}</b> ({cur.id})</> : 'Belum dipilih'}</div>
     </div>
   )
 }
