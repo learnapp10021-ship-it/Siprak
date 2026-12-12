@@ -39,3 +39,16 @@
 .nm-quick{display:flex;flex-wrap:wrap;gap:8px}
 .nm-sheet .acts{margin-top:16px}
 @media (min-width:480px){.nm-pair{flex-direction:row;gap:24px}}
+
+/* Popup detail yang stabil: tinggi tetap, judul dan tombol Selesai selalu terlihat, hanya isi yang bergulir. */
+.sheet.nm-sheet{display:flex;flex-direction:column;height:92vh;height:92dvh;max-height:92dvh;padding:0;overflow:hidden}
+.sheet.nm-sheet::before{margin:8px auto 0;flex:none}
+.nm-sheet .nm-dh{flex:none;padding:12px 16px;border-bottom:1px solid var(--line)}
+.nm-sheet .nm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 16px 24px}
+.nm-sheet .nm-body .f{margin-top:12px}
+.nm-sheet .nm-more{margin-top:16px}
+.nm-ft{flex:none;display:flex;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--paper)}
+.nm-ft .btn{width:100%;min-height:48px}
+/* ruang pesan galat dicadangkan agar tata letak tidak melompat */
+.nm-sheet .f label,.nm-sheet .nm-seg{min-height:0}
+@media (min-width:480px){.sheet.nm-sheet{height:auto;max-height:90dvh;min-height:60dvh}}

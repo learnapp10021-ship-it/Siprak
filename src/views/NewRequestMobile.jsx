@@ -33,6 +33,7 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
   const [tried, setTried] = useState(false)
   const [pick, setPick] = useState('') // '' | 'tambah' | 'ganti'
   const [detail, setDetail] = useState(-1)
+  const [queue, setQueue] = useState([]) // barang yang baru dipilih dan menunggu diisi lewat popup
   const boss = sel.user(me.boss)
   const sering = useMemo(() => seringDipesan(db, me.id), [db, me.id])
   const mesinOpts = useMemo(() => mesinSering(db, me.id), [db, me.id])
@@ -43,27 +44,29 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
   const taken = useMemo(() => f.filter(x => !x.baru && x.kode).map(x => x.kode), [f])
   const penuh = lines.length >= MAX
 
-  const focusEmpty = () => setTimeout(() => {
-    const el = document.querySelector('.nm-c input[data-empty="1"]')
-    if (el) { el.scrollIntoView?.({ block: 'center' }); el.focus() }
-  }, 80)
-
-  const addCodes = codes => {
+    const addCodes = codes => {
     const room = MAX - lines.length
     if (codes.length > room) toast(`Maksimal ${MAX} barang per request. ${codes.length - room} barang tidak ditambahkan.`, true)
+    const idx = []
     setUi(st => {
       const draft = [...st.draft]
+      idx.length = 0
       codes.slice(0, Math.max(0, room)).forEach(k => {
         const m = sel.mi(k)
         const line = { ...newLine(), kode: k, datang: m ? addDays(TODAY, +m.lead) : '' }
         const b = draft.findIndex(blank)
-        if (b >= 0) draft[b] = line
-        else draft.push(line)
+        if (b >= 0) { draft[b] = line; idx.push(b) }
+        else { draft.push(line); idx.push(draft.length - 1) }
       })
       return { draft }
     })
     setPick('')
-    focusEmpty()
+    // Barang yang baru dipilih diisi lewat form popup satu per satu (jumlah, tanggal, dst.), bukan form panjang di halaman.
+    const q = idx.slice()
+    if (q.length) { setQueue(q.slice(1)); setDetail(q[0]) }
+  }
+  const tutupDetail = () => {
+    if (queue.length) { setDetail(queue[0]); setQueue(queue.slice(1)) } else setDetail(-1)
   }
   const addBaru = nama => {
     const i = f.findIndex(blank) >= 0 ? f.findIndex(blank) : f.length
@@ -83,9 +86,10 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
     const n = Math.max(0, round((parseFloat(x.qty) || 0) + d))
     set(i, 'qty', n ? String(n) : '')
   }
-  const salin = i => { setUi(st => ({ draft: [...st.draft.slice(0, i + 1), { ...st.draft[i] }, ...st.draft.slice(i + 1)] })); setDetail(-1) }
+  const salin = i => { setQueue([]); setUi(st => ({ draft: [...st.draft.slice(0, i + 1), { ...st.draft[i] }, ...st.draft.slice(i + 1)] })); setDetail(-1) }
   const hapus = i => {
     setUi(st => { const d = st.draft.filter((_, n) => n != i); return { draft: d.length ? d : [newLine()] } })
+    setQueue(q => q.filter(n => n != i))
     setDetail(-1)
   }
 
@@ -181,7 +185,7 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
       {d && pick != 'ganti' ? (
         <LineDetail
           key={d.i} i={d.i} x={d.x} m={d.m} E={tried ? d.E : {}} sats={sats} mesinOpts={mesinOpts} set={set}
-          canCopy={!penuh} canDelete onGanti={() => setPick('ganti')} onCopy={() => salin(d.i)} onDelete={() => hapus(d.i)} onClose={() => setDetail(-1)}
+          canCopy={!penuh} canDelete onGanti={() => setPick('ganti')} onCopy={() => salin(d.i)} onDelete={() => hapus(d.i)} onClose={tutupDetail} bump={bump} unit={d.m ? d.m.sat : d.x.um || ''} sisa={queue.length}
         />
       ) : null}
     </div>
@@ -189,7 +193,7 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
 }
 
 // Sheet detail satu barang: tipe, prioritas, tanggal (dengan pilihan cepat), spek, mesin, keterangan.
-function LineDetail({ i, x, m, E, sats, mesinOpts, set, canCopy, canDelete, onGanti, onCopy, onDelete, onClose }) {
+function LineDetail({ i, x, m, E, sats, mesinOpts, set, canCopy, canDelete, onGanti, onCopy, onDelete, onClose, bump, unit, sisa }) {
   const id = k => `nr-${i}-${k}`
   const min = x.baru ? TODAY : m ? addDays(TODAY, +m.lead) : TODAY
   const nonBuf = x.baru || (m && m.buf == '0')
@@ -206,6 +210,7 @@ function LineDetail({ i, x, m, E, sats, mesinOpts, set, canCopy, canDelete, onGa
           </div>
           <button type="button" className="pk-x" aria-label="Tutup" onClick={onClose}>×</button>
         </div>
+        <div className="nm-body" onFocus={e => { const el = e.target; setTimeout(() => el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 250) }}>
         {m ? (
           <div className="chips">
             <Pill t="t-info">{m.buf == '1' ? 'Buffer' : 'Non buffer'}</Pill>
@@ -215,6 +220,17 @@ function LineDetail({ i, x, m, E, sats, mesinOpts, set, canCopy, canDelete, onGa
           </div>
         ) : null}
         <div className="f">
+          <div className="nm-seg">
+            <span className="nm-lb" id={id('dqty-l')}>Jumlah{unit ? ' (' + unit + ')' : ''}</span>
+            <div className="nm-qty" role="group" aria-labelledby={id('dqty-l')}>
+              <button type="button" aria-label="Kurangi jumlah" disabled={!(parseFloat(x.qty) > 0)} onClick={() => bump(i, x, -1)}>−</button>
+              <input id={id('dqty')} type="number" min="0" step="any" inputMode="decimal" placeholder="0" aria-label="Jumlah diminta" value={x.qty}
+                onChange={e => set(i, 'qty', e.target.value)} onFocus={e => e.target.select?.()}
+                aria-invalid={E.qty ? 'true' : undefined} aria-describedby={E.qty ? id('dqty') + '-e' : undefined} />
+              <button type="button" aria-label="Tambah jumlah" onClick={() => bump(i, x, 1)}>+</button>
+            </div>
+            <Err id={id('dqty') + '-e'} m={E.qty} />
+          </div>
           {x.baru ? (
             <>
               <label>Nama barang
@@ -265,10 +281,13 @@ function LineDetail({ i, x, m, E, sats, mesinOpts, set, canCopy, canDelete, onGa
             <Err id={id('ket') + '-e'} m={E.ket} />
           </label>
         </div>
-        <div className="acts">
+        <div className="acts nm-more">
           {canCopy ? <button type="button" className="btn alt" onClick={onCopy}>Salin barang ini</button> : null}
           {canDelete ? <Confirm className="btn bad" onConfirm={onDelete}>Hapus barang ini</Confirm> : null}
-          <button type="button" className="btn grow" onClick={onClose}>Selesai</button>
+        </div>
+        </div>
+        <div className="nm-ft">
+          <button type="button" className="btn grow" onClick={onClose}>{sisa ? `Simpan, lanjut (${sisa} lagi)` : 'Selesai'}</button>
         </div>
       </Dialog>
     </>
