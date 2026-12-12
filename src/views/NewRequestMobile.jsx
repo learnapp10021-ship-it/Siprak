@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useApp, newLine } from '../store'
 import { Hd, Pill, Confirm } from '../components/ui'
 import { Dialog } from '../components/Dialog'
 import { ItemSheet } from '../components/ItemSheet'
 import { lineErrors, TIPE, URGENT } from '../lib/actions'
-import { seringDipesan, mesinSering } from '../lib/itemSearch'
+import { seringDipesan, mesinSering, indexFor, searchItems, segments } from '../lib/itemSearch'
 import { D, TODAY, addDays } from '../lib/utils'
 import './newm.css'
 
@@ -15,6 +15,7 @@ const LABEL = { kode: 'barang', nama: 'nama barang', um: 'satuan', qty: 'jumlah'
 const blank = x => !x.kode && !x.nama && !x.qty && !x.baru
 const Err = ({ id, m }) => (m ? <span className="hint" id={id} aria-hidden="true">{m}</span> : null)
 const bad = (m, id) => (m ? { 'aria-invalid': 'true', 'aria-describedby': id } : {})
+const Hl = ({ text, q }) => segments(text, q).map((x, i) => (x.hit ? <mark key={i}>{x.t}</mark> : x.t))
 const round = n => Math.round(n * 1e4) / 1e4
 
 const Seg = ({ label, value, opts, onChange }) => (
@@ -26,47 +27,46 @@ const Seg = ({ label, value, opts, onChange }) => (
   </div>
 )
 
-// Buat request di HP: cari barang dari master (ribuan item), pilih beberapa sekaligus, atur jumlah langsung di kartu,
-// dan pindahkan isian lain (tanggal, mesin, keterangan) ke sheet detail supaya halaman tetap ringkas.
+// Buat request di HP, satu layar: cari barang di kolom atas (hasil muncul langsung di bawahnya), ketuk untuk menambah,
+// lalu ketik jumlah di barisnya. Tanggal terisi otomatis; tipe, prioritas, mesin, spek, dan keterangan ada di sheet "detail" yang hanya dibuka bila perlu.
 export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
   const { act, toast } = useApp()
   const [tried, setTried] = useState(false)
-  const [pick, setPick] = useState('') // '' | 'tambah' | 'ganti'
+  const [q, setQ] = useState('')
+  const [cari, setCari] = useState(false) // kolom cari sedang dipakai
+  const [pick, setPick] = useState('') // '' | 'ganti'
   const [detail, setDetail] = useState(-1)
-  const [queue, setQueue] = useState([]) // barang yang baru dipilih dan menunggu diisi lewat popup
+  const [arm, setArm] = useState(-1) // baris yang menunggu ketukan kedua untuk dihapus
   const boss = sel.user(me.boss)
   const sering = useMemo(() => seringDipesan(db, me.id), [db, me.id])
   const mesinOpts = useMemo(() => mesinSering(db, me.id), [db, me.id])
+  const index = useMemo(() => indexFor(db.M), [db.M])
+  const dq = useDeferredValue(q)
+  const boost = useMemo(() => new Map(sering.map((k, i) => [k, (5 * (sering.length - i)) / sering.length])), [sering])
 
   const lines = f.map((x, i) => ({ x, i })).filter(({ x }) => !blank(x))
   const info = lines.map(l => ({ ...l, E: lineErrors(sel, l.x), m: !l.x.baru && l.x.kode ? sel.mi(l.x.kode) : null }))
   const lengkap = info.filter(l => !Object.keys(l.E).length).length
-  const taken = useMemo(() => f.filter(x => !x.baru && x.kode).map(x => x.kode), [f])
+  const taken = useMemo(() => new Set(f.filter(x => !x.baru && x.kode).map(x => x.kode)), [f])
   const penuh = lines.length >= MAX
+  const hasil = useMemo(() => (dq.trim() ? searchItems(index, dq, { limit: 8, boost }) : { out: [], total: 0 }), [index, dq, boost])
+  const cepat = useMemo(() => sering.map(k => sel.mi(k)).filter(m => m && !taken.has(m.k)).slice(0, 6), [sering, taken, sel])
 
-    const addCodes = codes => {
-    const room = MAX - lines.length
-    if (codes.length > room) toast(`Maksimal ${MAX} barang per request. ${codes.length - room} barang tidak ditambahkan.`, true)
-    const idx = []
+  const tambah = k => {
+    if (penuh) { toast(`Maksimal ${MAX} barang per request.`, true); return }
+    if (taken.has(k)) { toast('Barang itu sudah ada di request ini.', true); return }
+    const m = sel.mi(k)
+    let at = -1
     setUi(st => {
       const draft = [...st.draft]
-      idx.length = 0
-      codes.slice(0, Math.max(0, room)).forEach(k => {
-        const m = sel.mi(k)
-        const line = { ...newLine(), kode: k, datang: m ? addDays(TODAY, +m.lead) : '' }
-        const b = draft.findIndex(blank)
-        if (b >= 0) { draft[b] = line; idx.push(b) }
-        else { draft.push(line); idx.push(draft.length - 1) }
-      })
+      const line = { ...newLine(), kode: k, datang: m ? addDays(TODAY, +m.lead) : '' }
+      const b = draft.findIndex(blank)
+      if (b >= 0) { draft[b] = line; at = b } else { draft.push(line); at = draft.length - 1 }
       return { draft }
     })
-    setPick('')
-    // Barang yang baru dipilih diisi lewat form popup satu per satu (jumlah, tanggal, dst.), bukan form panjang di halaman.
-    const q = idx.slice()
-    if (q.length) { setQueue(q.slice(1)); setDetail(q[0]) }
-  }
-  const tutupDetail = () => {
-    if (queue.length) { setDetail(queue[0]); setQueue(queue.slice(1)) } else setDetail(-1)
+    setQ('')
+    // Kursor langsung ke jumlah barang yang baru ditambahkan, supaya cukup mengetik angka.
+    setTimeout(() => { const el = document.getElementById(`nr-${at}-qty`); el?.scrollIntoView?.({ block: 'center' }); el?.focus() }, 60)
   }
   const addBaru = nama => {
     const i = f.findIndex(blank) >= 0 ? f.findIndex(blank) : f.length
@@ -78,7 +78,7 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
       else draft.push(line)
       return { draft }
     })
-    setPick('')
+    setQ('')
     setDetail(i)
   }
   const ganti = k => { set(detail, 'kode', k); setPick('') }
@@ -86,15 +86,19 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
     const n = Math.max(0, round((parseFloat(x.qty) || 0) + d))
     set(i, 'qty', n ? String(n) : '')
   }
-  const salin = i => { setQueue([]); setUi(st => ({ draft: [...st.draft.slice(0, i + 1), { ...st.draft[i] }, ...st.draft.slice(i + 1)] })); setDetail(-1) }
+  const salin = i => { setUi(st => ({ draft: [...st.draft.slice(0, i + 1), { ...st.draft[i] }, ...st.draft.slice(i + 1)] })); setDetail(-1) }
   const hapus = i => {
     setUi(st => { const d = st.draft.filter((_, n) => n != i); return { draft: d.length ? d : [newLine()] } })
-    setQueue(q => q.filter(n => n != i))
     setDetail(-1)
+    setArm(-1)
+  }
+  const hapusCepat = i => {
+    if (arm == i) hapus(i)
+    else { setArm(i); setTimeout(() => setArm(a => (a == i ? -1 : a)), 3000) }
   }
 
   const submit = async status => {
-    if (!lines.length) { toast('Tambahkan minimal satu barang dulu.', true); setPick('tambah'); return }
+    if (!lines.length) { toast('Tambahkan minimal satu barang dulu.', true); document.getElementById('nm-cari')?.focus(); return }
     const first = info.findIndex(l => Object.keys(l.E).length)
     if (first >= 0) {
       setTried(true)
@@ -112,84 +116,101 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
   }
 
   const d = detail >= 0 ? info.find(l => l.i == detail) : null
+  const ketik = dq.trim()
   return (
     <div className="nm">
-      <Hd t="Buat request" s={boss ? 'Diajukan ke ' + boss.n + ' untuk disetujui' : 'Belum ada atasan. Hubungi admin departemen.'} />
-      {lines.length ? (
-        <>
-          <ul className="nm-l">
-            {info.map(({ x, i, E, m }, n) => {
-              const unit = m ? m.sat : x.um || ''
-              const miss = Object.keys(E)
-              const full = !miss.length
-              const fk = FIELDS.find(k => E[k]) // galat pertama yang ditampilkan di kartu
-              const qtyBad = tried && !!E.qty
+      <Hd t="Buat request" s={boss ? 'Diajukan ke ' + boss.n : 'Belum ada atasan. Hubungi admin departemen.'} />
+
+      <div className="nm-q">
+        <input
+          id="nm-cari" type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
+          aria-label="Cari barang" placeholder="Cari barang: kode atau nama" value={q} disabled={penuh}
+          onChange={e => setQ(e.target.value)} onFocus={() => setCari(true)} onBlur={() => setTimeout(() => setCari(false), 150)}
+        />
+        {ketik ? (
+          <ul className="nm-hits" aria-label="Hasil pencarian">
+            {hasil.out.map(m => {
+              const sudah = taken.has(m.k)
               return (
-                <li key={i} className={'nm-c' + (tried && !full ? ' bad' : '')}>
-                  <button type="button" className="nm-name" onClick={() => setDetail(i)} aria-label={`Ubah detail barang ${n + 1}: ${m ? m.n : x.nama || 'item baru'}`}>
-                    <span className="nm-no" aria-hidden="true">{n + 1}</span>
-                    <span className="nm-tx">
-                      <b>{m ? m.n : x.nama || 'Item baru'}</b>
-                      <small className="mut">
-                        {x.baru ? 'Item baru, kode sementara dibuat otomatis' : x.kode}
-                        {x.urgent == 'Urgent' ? ' · Urgent' : ''}{x.tipe == 'Import' ? ' · Import' : ''}
-                      </small>
-                    </span>
-                    <i className="itm-ch" aria-hidden="true" />
+                <li key={m.k}>
+                  <button type="button" className="nm-hit" disabled={sudah} onClick={() => tambah(m.k)}>
+                    <b><Hl text={m.n} q={dq} /></b>
+                    <small className="mut"><Hl text={m.k} q={dq} />, {m.sat}{m.buf == '1' ? ', Buffer' : ''}{sudah ? ' · sudah ada' : ''}</small>
                   </button>
-                  <div className="nm-row">
-                    <div className="nm-qty" role="group" aria-label={`Jumlah barang ${n + 1}`}>
-                      <button type="button" aria-label="Kurangi jumlah" disabled={!(parseFloat(x.qty) > 0)} onClick={() => bump(i, x, -1)}>−</button>
-                      <input
-                        id={`nr-${i}-qty`} type="number" min="0" step="any" inputMode="decimal" placeholder="0" aria-label={`Jumlah${unit ? ' (' + unit + ')' : ''}, barang ${n + 1}`}
-                        value={x.qty} data-empty={x.qty === '' || x.qty == null ? '1' : undefined} onChange={e => set(i, 'qty', e.target.value)}
-                        onFocus={e => e.target.select?.()}
-                        aria-invalid={qtyBad ? 'true' : undefined} aria-describedby={qtyBad && fk == 'qty' ? `nr-${i}-qty-e` : undefined}
-                      />
-                      <button type="button" aria-label="Tambah jumlah" onClick={() => bump(i, x, 1)}>+</button>
-                      <span className="nm-u">{unit}</span>
-                    </div>
-                    <button type="button" className={'nm-dt' + (tried && (E.datang || E.pakai) ? ' need' : '')} onClick={() => setDetail(i)}>
-                      {x.datang ? 'Butuh ' + D(x.datang) : 'Isi tanggal butuh'}
-                    </button>
-                  </div>
-                  {tried && !full
-                    ? <p className="nm-s bad" id={`nr-${i}-qty-e`} role="alert">{E[fk] || 'Lengkapi isian yang belum benar.'}</p>
-                    : full
-                      ? <p className="nm-s ok">Lengkap</p>
-                      : <button type="button" className="nm-s nm-todo" onClick={() => setDetail(i)}>Lengkapi: {miss.map(k => LABEL[k] || k).join(', ')} ›</button>}
                 </li>
               )
             })}
+            {hasil.total > hasil.out.length ? <li className="nm-more mut">{hasil.total - hasil.out.length} hasil lain. Ketik lebih spesifik.</li> : null}
+            {!hasil.out.length ? <li className="nm-none mut">Tidak ada barang yang cocok.</li> : null}
+            <li><button type="button" className="nm-new" onClick={() => addBaru(ketik)}>Tidak ketemu? Ajukan “{ketik}” sebagai item baru</button></li>
           </ul>
-          <button type="button" className="btn alt nm-add" disabled={penuh} onClick={() => setPick('tambah')}>+ Tambah barang</button>
-          {penuh ? <p className="mut">Maksimal {MAX} barang per request.</p> : null}
-        </>
+        ) : cari || !lines.length ? (
+          cepat.length ? (
+            <div className="nm-fast" role="group" aria-label="Sering Anda pesan">
+              <span className="mut">Sering Anda pesan</span>
+              <div>{cepat.map(m => <button type="button" key={m.k} className="chip" onClick={() => tambah(m.k)}>{m.n}</button>)}</div>
+            </div>
+          ) : null
+        ) : null}
+      </div>
+
+      {lines.length ? (
+        <ul className="nm-l">
+          {info.map(({ x, i, E, m }, n) => {
+            const unit = m ? m.sat : x.um || ''
+            const full = !Object.keys(E).length
+            const fk = FIELDS.find(k => E[k])
+            const galat = tried && !full
+            const qtyBad = tried && !!E.qty
+            return (
+              <li key={i} className={'nm-r' + (galat ? ' bad' : '')}>
+                <div className="nm-r1">
+                  <button type="button" className="nm-name" onClick={() => setDetail(i)} aria-label={`Ubah detail barang ${n + 1}: ${m ? m.n : x.nama || 'item baru'}`}>
+                    <b>{m ? m.n : x.nama || 'Item baru'}</b>
+                    <small className="mut">
+                      {x.baru ? 'Item baru' : x.kode}{unit ? ' · ' + unit : ''}
+                      {x.urgent == 'Urgent' ? ' · Urgent' : ''}{x.tipe == 'Import' ? ' · Import' : ''}
+                    </small>
+                  </button>
+                  <div className="nm-qty" role="group" aria-label={`Jumlah barang ${n + 1}`}>
+                    <button type="button" aria-label="Kurangi jumlah" disabled={!(parseFloat(x.qty) > 0)} onClick={() => bump(i, x, -1)}>−</button>
+                    <input
+                      id={`nr-${i}-qty`} type="number" min="0" step="any" inputMode="decimal" placeholder="0" aria-label={`Jumlah${unit ? ' (' + unit + ')' : ''}, barang ${n + 1}`}
+                      value={x.qty} onChange={e => set(i, 'qty', e.target.value)} onFocus={e => e.target.select?.()}
+                      aria-invalid={qtyBad ? 'true' : undefined} aria-describedby={galat ? `nr-${i}-qty-e` : undefined}
+                    />
+                    <button type="button" aria-label="Tambah jumlah" onClick={() => bump(i, x, 1)}>+</button>
+                  </div>
+                  <button type="button" className={'nm-x' + (arm == i ? ' on' : '')} aria-label={arm == i ? `Ketuk lagi untuk menghapus barang ${n + 1}` : `Hapus barang ${n + 1}`} onClick={() => hapusCepat(i)}>{arm == i ? 'Hapus?' : '×'}</button>
+                </div>
+                {galat ? (
+                  <button type="button" className="nm-s bad" id={`nr-${i}-qty-e`} role="alert" onClick={() => (fk == 'qty' ? document.getElementById(`nr-${i}-qty`)?.focus() : setDetail(i))}>{E[fk] || 'Lengkapi isian yang belum benar.'}</button>
+                ) : E.pakai || E.um || E.nama ? (
+                  <button type="button" className="nm-todo" onClick={() => setDetail(i)}>{E.nama ? 'Isi nama barang' : E.um ? 'Isi satuan' : 'Isi tanggal pakai'} ›</button>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
       ) : (
-        <div className="nm-empty">
-          <b>Belum ada barang</b>
-          <p className="mut">Cari barang dari master lalu pilih beberapa sekaligus. Jumlah diatur setelahnya.</p>
-          <button type="button" className="btn" onClick={() => setPick('tambah')}>Cari barang</button>
-        </div>
+        <p className="nm-hint mut">Ketik nama atau kode barang di atas, ketuk hasilnya, lalu isi jumlah.</p>
       )}
+      {penuh ? <p className="mut">Maksimal {MAX} barang per request.</p> : null}
+
       {lines.length ? (
         <div className="fbar" role="group" aria-label="Simpan request">
-          <span className="fbar-n"><b>{lines.length}</b> barang <small className="mut">· {lengkap} lengkap</small></span>
           <button className="btn alt" onClick={() => submit('Draft')}>Simpan draft</button>
-          <button className="btn" onClick={() => submit('Menunggu Approval')}>Ajukan ke atasan</button>
+          <button className="btn" onClick={() => submit('Menunggu Approval')}>Ajukan ke atasan ({lines.length})</button>
         </div>
       ) : null}
 
-      {pick == 'tambah' ? (
-        <ItemSheet items={db.M} sering={sering} taken={taken} title="Tambah barang" onDone={addCodes} onBaru={addBaru} onClose={() => setPick('')} />
-      ) : null}
       {pick == 'ganti' && d ? (
-        <ItemSheet items={db.M} sering={sering} taken={taken} single title="Ganti barang" onDone={([k]) => ganti(k)} onClose={() => setPick('')} />
+        <ItemSheet items={db.M} sering={sering} taken={[...taken]} single title="Ganti barang" onDone={([k]) => ganti(k)} onClose={() => setPick('')} />
       ) : null}
       {d && pick != 'ganti' ? (
         <LineDetail
           key={d.i} i={d.i} x={d.x} m={d.m} E={tried ? d.E : {}} sats={sats} mesinOpts={mesinOpts} set={set}
-          canCopy={!penuh} canDelete onGanti={() => setPick('ganti')} onCopy={() => salin(d.i)} onDelete={() => hapus(d.i)} onClose={tutupDetail} bump={bump} unit={d.m ? d.m.sat : d.x.um || ''} sisa={queue.length}
+          canCopy={!penuh} canDelete onGanti={() => setPick('ganti')} onCopy={() => salin(d.i)} onDelete={() => hapus(d.i)} onClose={() => setDetail(-1)} bump={bump} unit={d.m ? d.m.sat : d.x.um || ''} sisa={0}
         />
       ) : null}
     </div>

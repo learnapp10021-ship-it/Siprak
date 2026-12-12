@@ -99,22 +99,20 @@ describe('hapus barang di draft butuh konfirmasi dua ketukan', () => {
   it('ketukan pertama hanya meminta konfirmasi, kedua menghapus', async () => {
     await openApp(userOf('User').id)
     fireEvent.click(screen.getByRole('button', { name: 'Buat request' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Cari barang' }))
-    const dlg = await screen.findByRole('dialog', { name: 'Tambah barang' })
-    const rows = () => dlg.querySelectorAll('.pk-l .pk-r')
-    await waitFor(() => expect(rows().length).toBeGreaterThan(1))
-    fireEvent.click(rows()[0])
-    fireEvent.click(rows()[1])
-    fireEvent.click(within(dlg).getByRole('button', { name: /^Tambahkan 2 barang/ }))
-    await waitFor(() => expect(document.querySelectorAll('.nm-c')).toHaveLength(2))
+    const box = await screen.findByRole('searchbox', { name: 'Cari barang' })
+    for (const m of buildSeed().M.slice(0, 2)) {
+      fireEvent.change(box, { target: { value: m.n } })
+      await waitFor(() => expect(document.querySelector('.nm-hit')).toBeTruthy())
+      fireEvent.click([...document.querySelectorAll('.nm-hit')].find(b => b.textContent.includes(m.k)))
+    }
+    await waitFor(() => expect(document.querySelectorAll('.nm-r')).toHaveLength(2))
 
-    fireEvent.click(screen.getByRole('button', { name: /^Ubah detail barang 1/ }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Hapus barang ini' }))
-    expect(screen.getByRole('button', { name: /Yakin/ })).toBeTruthy() // belum terhapus: menunggu ketukan kedua
-    expect(document.querySelectorAll('.nm-c')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Hapus barang 1' }))
+    expect(screen.getByRole('button', { name: /Ketuk lagi untuk menghapus barang 1/ })).toBeTruthy() // belum terhapus
+    expect(document.querySelectorAll('.nm-r')).toHaveLength(2)
 
-    fireEvent.click(screen.getByRole('button', { name: /Yakin/ }))
-    await waitFor(() => expect(document.querySelectorAll('.nm-c')).toHaveLength(1)) // tinggal 1 barang
+    fireEvent.click(screen.getByRole('button', { name: /Ketuk lagi untuk menghapus barang 1/ }))
+    await waitFor(() => expect(document.querySelectorAll('.nm-r')).toHaveLength(1))
   })
 })
 

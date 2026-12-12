@@ -88,7 +88,7 @@ describe('Buat request di desktop', () => {
     const { container } = await open(false)
     expect(container.querySelector('.nrw')).toBeNull()
     expect(container.querySelector('.nm')).toBeTruthy()
-    expect([...container.querySelectorAll('button')].some(b => b.textContent == 'Cari barang')).toBe(true)
+    expect(container.querySelector('input[type=search][aria-label="Cari barang"]')).toBeTruthy()
     expect([...container.querySelectorAll('select')].every(s => s.options.length < 20)).toBe(true)
   })
 

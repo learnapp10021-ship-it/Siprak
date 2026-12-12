@@ -59,64 +59,55 @@ describe('lineErrors: aturan baris per kolom (sumber tunggal dengan server)', ()
   })
 })
 
-describe('Buat request (HP): galat tampil di kolomnya', () => {
+describe('Buat request (HP): satu layar, cari lalu ketik jumlah', () => {
   const bukaForm = async () => {
     const r = await openApp(userOf('User').id)
     fireEvent.click([...r.container.querySelectorAll('nav button')].find(b => /Buat request/.test(b.textContent)))
     await waitFor(() => expect(r.container.querySelector('.nm')).toBeTruthy())
     return r
   }
-  const tambahSatu = async (nama = seed.M.find(m => m.buf == '1').n) => {
-    fireEvent.click(screen.getByRole('button', { name: 'Cari barang' }))
-    const dlg = await screen.findByRole('dialog', { name: 'Tambah barang' })
-    fireEvent.change(within(dlg).getByRole('searchbox', { name: 'Cari barang' }), { target: { value: nama } })
-    await waitFor(() => expect(dlg.querySelector('.pk-l .pk-r')).toBeTruthy())
-    fireEvent.click(dlg.querySelector('.pk-l .pk-r'))
-    fireEvent.click(within(dlg).getByRole('button', { name: /^Tambahkan 1 barang/ }))
-    await waitFor(() => expect(document.querySelector('.nm-c')).toBeTruthy())
+  const cari = async teks => {
+    const box = screen.getByRole('searchbox', { name: 'Cari barang' })
+    fireEvent.change(box, { target: { value: teks } })
+    await waitFor(() => expect(document.querySelector('.nm-hit')).toBeTruthy())
+    return box
+  }
+  const tambahSatu = async (m = seed.M.find(x => x.buf == '1')) => {
+    await cari(m.n)
+    fireEvent.click([...document.querySelectorAll('.nm-hit')].find(b => b.textContent.includes(m.k)))
+    await waitFor(() => expect(document.querySelector('.nm-r')).toBeTruthy())
   }
 
-  it('memilih beberapa barang membuka form popup satu per satu, dengan jumlah di dalamnya', async () => {
+  it('sebelum ada barang tidak ada tombol Simpan/Ajukan; hanya kolom cari', async () => {
     await bukaForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Cari barang' }))
-    const dlg = await screen.findByRole('dialog', { name: 'Tambah barang' })
-    await waitFor(() => expect(dlg.querySelectorAll('.pk-l .pk-r').length).toBeGreaterThan(1))
-    const rows = dlg.querySelectorAll('.pk-l .pk-r')
-    fireEvent.click(rows[0]); fireEvent.click(rows[1])
-    fireEvent.click(within(dlg).getByRole('button', { name: /^Tambahkan 2 barang/ }))
-    const pop = await screen.findByRole('dialog', { name: 'Detail barang' })
-    fireEvent.change(within(pop).getByLabelText('Jumlah diminta'), { target: { value: '4' } })
-    fireEvent.click(within(pop).getByRole('button', { name: 'Simpan, lanjut (1 lagi)' }))
-    await waitFor(() => expect(document.querySelector('#nr-1-dqty')).toBeTruthy()) // popup barang kedua
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Detail barang' })).getByRole('button', { name: 'Selesai' }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Detail barang' })).toBeNull())
-    expect(document.querySelector('#nr-0-qty').value).toBe('4')
-  })
-
-  it('sebelum ada barang tidak ada tombol Simpan/Ajukan yang bisa ditekan; hanya ajakan mencari barang', async () => {
-    await bukaForm()
-    expect(screen.queryByRole('button', { name: 'Ajukan ke atasan' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Ajukan ke atasan/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Simpan draft' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Cari barang' })).toBeTruthy()
+    expect(screen.getByRole('searchbox', { name: 'Cari barang' })).toBeTruthy()
   })
 
-  it('kolom jumlah di popup langsung terfokus; kartu yang belum lengkap punya tombol "Lengkapi" menuju popup', async () => {
+  it('mengetuk hasil menambah satu baris, mengosongkan pencarian, dan memindahkan kursor ke jumlah', async () => {
+    const { container } = await bukaForm()
+    const box = await cari(seed.M[0].n)
+    fireEvent.click(document.querySelector('.nm-hit'))
+    await waitFor(() => expect(container.querySelectorAll('.nm-r')).toHaveLength(1))
+    expect(box.value).toBe('')
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('#nr-0-qty')))
+    expect(screen.queryByRole('dialog')).toBeNull() // tidak ada popup yang memaksa diisi
+  })
+
+  it('barang yang sudah ada tidak bisa ditambah dua kali', async () => {
     await bukaForm()
-    await tambahSatu()
-    const qty = document.querySelector('#nr-0-dqty')
-    await waitFor(() => expect(document.activeElement).toBe(qty))
-    fireEvent.click(screen.getByRole('button', { name: 'Selesai' }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Detail barang' })).toBeNull())
-    fireEvent.click(document.querySelector('.nm-todo'))
-    expect(await screen.findByRole('dialog', { name: 'Detail barang' })).toBeTruthy()
+    await tambahSatu(seed.M[0])
+    await cari(seed.M[0].n)
+    expect(document.querySelector('.nm-hit').disabled).toBe(true)
   })
 
-  it('galat jumlah muncul di kolom jumlah setelah barang dipilih, fokus pindah ke sana, dan hilang saat diperbaiki', async () => {
+  it('galat jumlah muncul di kolom jumlah setelah Ajukan, fokus pindah ke sana, dan hilang saat diperbaiki', async () => {
     const { container } = await bukaForm()
     await tambahSatu()
     const qty = container.querySelector('#nr-0-qty')
     expect(qty.getAttribute('aria-invalid')).toBeNull() // belum mencoba: tidak menandai
-    fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
+    fireEvent.click(screen.getByRole('button', { name: /Ajukan ke atasan/ }))
     await waitFor(() => expect(qty.getAttribute('aria-invalid')).toBe('true'))
     expect(document.activeElement).toBe(qty)
     fireEvent.change(qty, { target: { value: '3' } })
@@ -128,12 +119,27 @@ describe('Buat request (HP): galat tampil di kolomnya', () => {
     await tambahSatu()
     const qty = container.querySelector('#nr-0-qty')
     const nama = qty.getAttribute('aria-label')
-    fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
+    fireEvent.click(screen.getByRole('button', { name: /Ajukan ke atasan/ }))
     await waitFor(() => expect(qty.getAttribute('aria-invalid')).toBe('true'))
     const desc = document.getElementById(qty.getAttribute('aria-describedby'))
     expect(desc.textContent).toMatch(/Jumlah/i)
     expect(qty.getAttribute('aria-label')).toBe(nama)
     expect(nama).not.toContain(desc.textContent)
+  })
+
+  it('barang non buffer menampilkan ajakan "Isi tanggal pakai" yang membuka detail', async () => {
+    await bukaForm()
+    await tambahSatu(seed.M.find(x => x.buf == '0'))
+    fireEvent.click(document.querySelector('.nm-todo'))
+    expect(await screen.findByRole('dialog', { name: 'Detail barang' })).toBeTruthy()
+  })
+
+  it('tidak ketemu -> "ajukan sebagai item baru" membuka detail dengan nama terisi', async () => {
+    await bukaForm()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Cari barang' }), { target: { value: 'zzzqqq' } })
+    fireEvent.click(await screen.findByRole('button', { name: /sebagai item baru/ }))
+    const dlg = await screen.findByRole('dialog', { name: 'Detail barang' })
+    expect(within(dlg).getByDisplayValue('zzzqqq')).toBeTruthy()
   })
 })
 
