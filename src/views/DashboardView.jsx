@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, Srl, useMore } from '../components/ui'
 import { D, TODAY, addDays, avg, days, dayDiff, f1, sum } from '../lib/utils'
+import { deptChoices } from '../config'
 
 const Kpi = ({ l, v, s }) => (
   <div className="kpi"><small className="mut">{l}</small><b>{v}</b>{s ? <small className="mut">{s}</small> : null}</div>
@@ -80,7 +81,7 @@ export function VDash() {
       .map(i => {
         const r = sel.RQ(i.req)
         const a = sel.lastArrival(i.kon)
-        return { i, m: sel.mi(i.kode), b: sel.siap(i), u: r.by, by: sel.nm(r.by), d: sel.deptOf(i), a, w: days(a || TODAY), rm: sel.reminders(i.id) }
+        return { i, m: sel.mi(i.kode), b: sel.siap(i), u: sel.pemohonId(r), by: sel.pemohonName(r), d: sel.deptOf(i), a, w: days(a || TODAY), rm: sel.reminders(i.id) }
       })
       .sort((x, y) => y.w - x.w)
 
@@ -116,7 +117,7 @@ export function VDash() {
       ps, pe, inP, w, kd, sr, rmP, pkP, slP,
       slT: sl.filter(x => inP(x.first) || x.open),
       ot: slP.filter(x => x.est),
-      deps: [...new Set(db.U.filter(u => u.dept != 'Warehouse').map(u => u.dept))],
+      deps: deptChoices(db.U.map(u => u.dept)),
       adm: db.U.filter(u => u.role == 'Admin Warehouse' && !u.off),
     }
   }, [db, sel, pr])

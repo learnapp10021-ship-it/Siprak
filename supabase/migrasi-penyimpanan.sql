@@ -44,7 +44,7 @@ revoke all on backup.snap from public, anon, authenticated;
 create or replace function backup.run(p_force boolean default false) returns jsonb
 language plpgsql security definer set search_path = public, backup as $$
 declare
-  v_tbls text[] := array['users','request','item','konsolidasi','srl','kedatangan','serahterima','pengingat'];
+  v_tbls text[] := array['users','request','item','konsolidasi','srl','kedatangan','serahterima','pengingat','pemohon'];
   t      text;
   v_data jsonb;
   v_at   timestamptz := now();

@@ -31,7 +31,7 @@ const P = {
   pulse: 'M3 12h4l3-8 4 16 3-8h4',
   db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
 }
-const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', val: 'shield', dtg: 'truck', srh: 'swap', mst: 'tag', dash: 'grid', stk: 'layers', mon: 'pulse', sys: 'db' }
+const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', pmh: 'users', val: 'shield', dtg: 'truck', srh: 'swap', mst: 'tag', dash: 'grid', stk: 'layers', mon: 'pulse', sys: 'db' }
 const Ico = ({ k }) => (
   <svg className="nv-i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={k === 'more' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={P[k] || P.list} /></svg>
 )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Hd, Pill, Confirm } from '../components/ui'
 import { ItemPicker } from '../components/ItemPicker'
+import { PemohonPicker } from '../components/PemohonPicker'
 import { ReviewSheet } from './ReviewSheet'
 import { TIPE, URGENT } from '../lib/actions'
 import { newLine } from '../store'
@@ -10,7 +11,7 @@ import './newreq.css'
 
 // Buat request di desktop (>=1024px): daftar barang di kiri, satu panel isian yang rapi di kanan, ringkasan + tombol aksi tetap di sisi.
 // Semua isian terlihat (tanpa menu lipat) karena ruangnya cukup; keyboard: Tab mengikuti urutan, pencarian barang langsung di kolomnya.
-export function NewDesktop({ db, sel, me, f, set, setUi, tried, check, save, sats, open, setOpen }) {
+export function NewDesktop({ db, sel, me, pm, f, set, setUi, tried, check, save, sats, open, setOpen }) {
   const [rev, setRev] = useState(false)
   const [busy, setBusy] = useState(false)
   const boss = sel.user(me.boss)
@@ -65,8 +66,16 @@ export function NewDesktop({ db, sel, me, f, set, setUi, tried, check, save, sat
           </div>
           <div className="nd-box nd-info" role="group" aria-label="Informasi request">
             <h3>Informasi request</h3>
+            {pm && pm.need ? (
+              <div className="nf-f nd-pm">
+                <label className="nf-l" htmlFor="nr-pemohon">Pemohon <span className="nf-req">wajib</span></label>
+                <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={pm.set} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
+                <Err id="nr-pemohon-e" m={pm.err} />
+              </div>
+            ) : null}
             <dl>
-              <div><dt>Pemohon</dt><dd>{me.n}</dd></div>
+              {pm && pm.need ? null : <div><dt>Pemohon</dt><dd>{me.n}</dd></div>}
+              <div><dt>Akun</dt><dd>{me.n}</dd></div>
               <div><dt>Departemen</dt><dd>{me.dept || '-'}</dd></div>
               <div><dt>Atasan</dt><dd>{boss ? boss.n : 'Belum ada'}</dd></div>
               <div><dt>Tanggal</dt><dd>{D(TODAY)}</dd></div>
@@ -209,7 +218,7 @@ export function NewDesktop({ db, sel, me, f, set, setUi, tried, check, save, sat
           </div>
         </section>
       </div>
-      {rev ? <ReviewSheet rows={rows} count={f.length} boss={boss} busy={busy} onBack={() => setRev(false)} onSend={kirim} onEdit={n => { setRev(false); setOpen(n) }} /> : null}
+      {rev ? <ReviewSheet rows={rows} count={f.length} boss={boss} pemohon={pm && pm.need ? (pm.list.find(p => p.id == pm.value) || {}).n : ''} busy={busy} onBack={() => setRev(false)} onSend={kirim} onEdit={n => { setRev(false); setOpen(n) }} /> : null}
     </div>
   )
 }

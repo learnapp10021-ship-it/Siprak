@@ -26,19 +26,21 @@ export const TABLES = {
   KD: { t: 'kedatangan', key: 'id' },
   SR: { t: 'serahterima', key: 'id' },
   RM: { t: 'pengingat', key: 'id' },
+  PM: { t: 'pemohon', key: 'id' },
 }
 const KEYS = Object.keys(TABLES)
 // Kolom yang diasumsikan ada bila tabel masih kosong (sama dengan sheet lama).
 export const DEFAULT_COLS = {
   U: ['id', 'n', 'dept', 'role', 'boss', 'hp', 'off', '_v', 'tx'],
   M: ['k', 'n', 'sat', 'buf', 'kons', 'lead', 'cls', 'spek', 'at', '_v', 'tx'],
-  R: ['id', 'by', 'tgl', 'st', 'cat', 'at', '_v', 'tx'],
+  R: ['id', 'by', 'pemohon', 'tgl', 'st', 'cat', 'at', '_v', 'tx'],
   I: ['id', 'req', 'kode', 'qty', 'datang', 'pakai', 'status', 'appr', 'kon', 'tahan', 'alasan', 'tipe', 'urgent', 'spek', 'mesin', 'ket', '_v', 'tx'],
   K: ['id', 'dept', 'by', 'kode', 'tahap', 'srl', 'ero', 'tutup', 'alasan', '_v', 'tx'],
   L: ['no', 'dept', 'est', 'tx'],
   KD: ['kon', 'qty', 'lebih', 'by', 'cat', 'tgl', 'id', 'at', 'tx'],
   SR: ['item', 'qty', 'to', 'tgl', 'id', 'at', 'tx'],
   RM: ['item', 'by', 'at', 'id', 'tx'],
+  PM: ['id', 'n', 'dept', 'aktif', '_v', 'tx'],
 }
 const TX_TABLE = 'tx'
 const PAGE = 1000
@@ -176,7 +178,11 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     const rows = []
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await client.from(t).select('*').order('seq', { ascending: true }).range(from, from + PAGE - 1)
-      if (error) throw errOf(error, t)
+      if (error) {
+        // tabel pemohon belum dibuat di database ini: aplikasi tetap terbuka, daftar pemohon kosong
+        if (k === 'PM' && ['42P01', 'PGRST205'].includes(error.code)) return []
+        throw errOf(error, t)
+      }
       rows.push(...(data || []))
       if (!data || data.length < PAGE) break
     }
@@ -478,7 +484,7 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
         }
         const ops = plan(snap, next, raw, cols, tx, hpBefore, next.HP || {})
         if (ops.miss.length) {
-          return { ok: false, rejected: true, err: `Database belum diperbarui: kolom ${ops.miss.join(', ')} belum ada. Minta admin menjalankan berkas SQL di folder supabase/ (migrasi-form-order.sql untuk kolom form request, migrasi-stock-waktu.sql untuk kolom master.at) di SQL Editor, lalu coba lagi.`, snap: { ver: ver ?? Date.now(), ...snap } }
+          return { ok: false, rejected: true, err: `Database belum diperbarui: kolom ${ops.miss.join(', ')} belum ada. Minta admin menjalankan berkas SQL di folder supabase/ (migrasi-form-order.sql untuk kolom form request, migrasi-stock-waktu.sql untuk kolom master.at; tabel pemohon dan kolom request.pemohon untuk fitur pemohon) di SQL Editor, lalu coba lagi.`, snap: { ver: ver ?? Date.now(), ...snap } }
         }
         const msg = res?.ok || ''
         const total = ops.ins.length + ops.upd.length + ops.del.length

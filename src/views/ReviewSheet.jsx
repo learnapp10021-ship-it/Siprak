@@ -2,13 +2,14 @@ import { Dialog } from '../components/Dialog'
 import { D } from '../lib/utils'
 
 // Ringkasan barang sebelum request dikirim ke atasan (dipakai form HP dan desktop).
-export function ReviewSheet({ rows, count, boss, busy, onBack, onSend, onEdit }) {
+export function ReviewSheet({ rows, count, boss, pemohon, busy, onBack, onSend, onEdit }) {
   return (
     <>
       <div className="scrim" onClick={() => !busy && onBack()} />
       <Dialog label="Ringkasan request" className="sheet nf-sheet">
         <h2>Periksa sebelum diajukan</h2>
         <p className="nf-note">{boss ? <>Request dikirim ke atasan: <b>{boss.n}</b></> : 'Akun Anda belum punya atasan, request tidak bisa diajukan. Simpan sebagai draft.'}</p>
+        {pemohon ? <p className="nf-note">Pemohon: <b>{pemohon}</b></p> : null}
         <ol className="nf-sum">
           {rows.map(({ x, um, nm }, i) => (
             <li key={i}>

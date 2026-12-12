@@ -7,7 +7,7 @@ import { NewForm } from './NewRequestForm'
 import { NewDesktop } from './NewRequestDesktop'
 import { useMedia } from '../lib/useMedia'
 import { CATS, CAT_ORDER, bySiapFirst, itemCat, reqSummary } from '../lib/reqStage'
-import { D, TODAY, addDays, days } from '../lib/utils'
+import { D, TODAY, addDays, days, samaDept, pmAktif } from '../lib/utils'
 import './reqsaya.css'
 
 // Hanya request yang belum 100%. Yang sudah selesai, ditolak, atau dibatalkan pindah ke tab Histori.
@@ -110,6 +110,15 @@ export function VNew() {
   if (me.off) return <Empty>Akun Anda nonaktif. Hubungi admin departemen untuk mengaktifkan kembali.</Empty>
 
   const sats = [...new Set(db.M.map(m => m.sat).filter(Boolean))].sort()
+  // Pemohon: wajib bila departemen sudah punya daftar pemohon. Hanya yang aktif yang bisa dipilih.
+  const semua = (db.PM || []).filter(p => samaDept(p.dept, me.dept))
+  const pm = {
+    list: semua.filter(pmAktif).sort((a, b) => a.n.localeCompare(b.n, 'id')),
+    need: semua.length > 0,
+    value: ui.pemohon || '',
+    set: v => setUi({ pemohon: v }),
+    err: tried && semua.length > 0 && !(ui.pemohon && semua.some(p => p.id == ui.pemohon && pmAktif(p))) ? 'Pilih pemohon.' : '',
+  }
   const set = (i, k, v) =>
     setUi(s => {
       const draft = s.draft.map((x, n) => (n == i ? { ...x, [k]: v } : x))
@@ -125,8 +134,14 @@ export function VNew() {
   const check = () => {
     const errs = f.map(x => lineErrors(sel, x))
     const i = errs.findIndex(e => Object.keys(e).length)
-    if (i < 0) return true
+    const pmBad = pm.need && !(ui.pemohon && pm.list.some(p => p.id == ui.pemohon))
+    if (i < 0 && !pmBad) return true
     setTried(true)
+    if (pmBad) {
+      setTimeout(() => document.getElementById('nr-pemohon')?.focus(), 0)
+      toast('Pilih pemohon terlebih dahulu.', true)
+      return false
+    }
     setOpen(i)
     const fld = FIELDS.find(k => errs[i][k])
     setTimeout(() => document.getElementById(`nr-${i}-${fld}`)?.focus(), 0)
@@ -136,12 +151,12 @@ export function VNew() {
   // Form baru dikosongkan HANYA setelah server memverifikasi data tersimpan
   const save = async status => {
     if (!check()) return
-    if (await act('saveRequest', { status, lines: f, me })) {
+    if (await act('saveRequest', { status, lines: f, me, pemohon: ui.pemohon || '' })) {
       setTried(false)
-      setUi({ draft: [newLine()], tab: 'req' })
+      setUi({ draft: [newLine()], tab: 'req', pemohon: '' })
     }
   }
 
   const Form = wide ? NewDesktop : NewForm
-  return <Form db={db} sel={sel} me={me} f={f} set={set} setUi={setUi} tried={tried} check={check} save={save} sats={sats} open={open} setOpen={setOpen} />
+  return <Form db={db} sel={sel} me={me} pm={pm} f={f} set={set} setUi={setUi} tried={tried} check={check} save={save} sats={sats} open={open} setOpen={setOpen} />
 }

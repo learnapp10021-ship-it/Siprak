@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
 import { Empty, Pill, Confirm } from '../components/ui'
 import { D, TODAY, days } from '../lib/utils'
+import { deptChoices } from '../config'
 import './serah.css'
 
 // Serah terima per PENERIMA. Di gudang, yang datang ke loket adalah orang, dan barangnya bisa tersebar di
@@ -25,10 +26,11 @@ export function usePenerima() {
       if (i.status != 'Sudah di ERO') return
       const b = sel.siap(i)
       if (!(b > 0)) return
-      const by = sel.RQ(i.req).by
+      const rq = sel.RQ(i.req)
+      const by = sel.pemohonId(rq) // kelompok per PEMOHON, bukan per akun bersama
       const k = sel.KN(i.kon)
       const it = { i, b, m: sel.mi(i.kode), srl: k?.srl || '-', est: sel.SRLof(k?.srl)?.est || '', wait: days(sel.lastArrival(i.kon) || TODAY) }
-      if (!g.has(by)) g.set(by, { by, name: sel.nm(by), dept: sel.user(by)?.dept || '', items: [] })
+      if (!g.has(by)) g.set(by, { by, name: sel.toName(by), dept: sel.pmOf(by)?.dept || sel.user(rq.by)?.dept || '', items: [] })
       g.get(by).items.push(it)
     })
     return [...g.values()].map(p => {
@@ -71,7 +73,7 @@ function Detail({ p, onBack }) {
   const [buka, setBuka] = useState(() => new Set(allGrups.slice(0, allGrups.length > BUKA ? 1 : allGrups.length).map(g => g.no)))
   const key = useDeferredValue(q).trim().toLowerCase()
   const first = p.name.split(' ')[0]
-  const hp = db.HP[p.by]
+  const hp = sel.waPemohon(p.by)
 
   const val = x => (qty[x.i.id] != null ? qty[x.i.id] : String(x.b))
   const okq = x => val(x) !== '' && +val(x) > 0 && +val(x) <= x.b
@@ -207,7 +209,7 @@ export function SerahPenerima() {
   const set = p => setF(x => ({ ...x, ...('lim' in p ? {} : { lim: PAGE }), ...p }))
   const q = useDeferredValue(f.q).trim().toLowerCase()
 
-  const depts = useMemo(() => [...new Set(all.map(p => p.dept).filter(Boolean))].sort(), [all])
+  const depts = useMemo(() => deptChoices(all.map(p => p.dept).filter(Boolean)), [all])
   const lamaN = useMemo(() => all.filter(p => p.wait >= LAMA).length, [all])
   const list = useMemo(() => {
     const cmp = {

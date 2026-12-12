@@ -33,7 +33,7 @@ function ApprGrid({ l }) {
   // buang pilihan yang requestnya sudah diputuskan
   useEffect(() => { setPick(p => (p.every(id => l.some(r => r.id == id)) ? p : p.filter(id => l.some(r => r.id == id)))) }, [l])
   const rows = useMemo(
-    () => l.filter(r => !qq || sel.nm(r.by).toLowerCase().includes(qq) || r.id.toLowerCase().includes(qq) || db.I.some(i => i.req == r.id && sel.mi(i.kode).n.toLowerCase().includes(qq))),
+    () => l.filter(r => !qq || (sel.pemohonName(r) + ' ' + sel.nm(r.by)).toLowerCase().includes(qq) || r.id.toLowerCase().includes(qq) || db.I.some(i => i.req == r.id && sel.mi(i.kode).n.toLowerCase().includes(qq))),
     [l, qq, db, sel]
   )
   const [vis, more] = useMore(rows, 30)
@@ -82,7 +82,7 @@ function ApprGrid({ l }) {
                 <tr key={r.id} className={pick.includes(r.id) ? 'on' : ''}>
                   <td className="c"><input type="checkbox" checked={pick.includes(r.id)} onChange={() => toggle(r.id)} aria-label={'Pilih ' + r.id} /></td>
                   <td><b>{r.id}</b><br /><small className="mut">{D(r.tgl)}</small></td>
-                  <td>{sel.nm(r.by)}</td>
+                  <td>{sel.pemohonName(r)}{r.pemohon ? <><br /><small className="mut">akun {sel.nm(r.by)}</small></> : null}</td>
                   <td><Lines r={r} /></td>
                   <td className={'n' + (w >= 3 ? ' bad' : '')}>{w} hr</td>
                   <td style={{ whiteSpace: 'nowrap', textAlign: 'right', width: 150 }}>
@@ -140,7 +140,7 @@ export function VTim() {
   const cnt = {}
   all.forEach(r => (cnt[r.st] = (cnt[r.st] || 0) + 1))
   const l = all.filter(
-    r => (!st || r.st == st) && (!qq || sel.nm(r.by).toLowerCase().includes(qq) || r.id.toLowerCase().includes(qq) || db.I.some(i => i.req == r.id && sel.mi(i.kode).n.toLowerCase().includes(qq)))
+    r => (!st || r.st == st) && (!qq || (sel.pemohonName(r) + ' ' + sel.nm(r.by)).toLowerCase().includes(qq) || r.id.toLowerCase().includes(qq) || db.I.some(i => i.req == r.id && sel.mi(i.kode).n.toLowerCase().includes(qq)))
   )
   const [vis, more] = useMore(l, wide ? 30 : 12)
   return (
@@ -169,7 +169,7 @@ export function VTim() {
                   <tr key={r.id}>
                     <td><b>{r.id}</b></td>
                     <td>{D(r.tgl)}</td>
-                    <td>{sel.nm(r.by)}</td>
+                    <td>{sel.pemohonName(r)}{r.pemohon ? <><br /><small className="mut">akun {sel.nm(r.by)}</small></> : null}</td>
                     <td>
                       {db.I.filter(i => i.req == r.id).map(i => {
                         const [, tone, lbl] = sel.st(i)

@@ -9,7 +9,7 @@ function HoldRow({ i, m }) {
   const [a, setA] = useState('')
   return (
     <div className="item">
-      <div className="between"><span>{sel.nm(sel.RQ(i.req).by)}, {i.qty} {m.sat}</span><small>{i.req}</small></div>
+      <div className="between"><span>{sel.pemohonName(sel.RQ(i.req))}, {i.qty} {m.sat}</span><small>{i.req}</small></div>
       {i.tahan ? (
         <>
           <div className="lbl t-warn">Ditahan: {i.alasan}</div>
@@ -36,7 +36,7 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, est, setEst, simpan })
   const dfq = useDeferredValue(fq)
   const ready = all.filter(i => !off.includes(i.id))
   const rows = p
-    .map(i => ({ i, m: sel.mi(i.kode), who: sel.nm(sel.RQ(i.req).by), w: days(i.appr) }))
+    .map(i => ({ i, m: sel.mi(i.kode), who: sel.pemohonName(sel.RQ(i.req)), w: days(i.appr) }))
     .sort((a, b) => ((a.i.datang || '9') < (b.i.datang || '9') ? -1 : (a.i.datang || '9') > (b.i.datang || '9') ? 1 : a.m.n.localeCompare(b.m.n)))
     .filter(({ i, m, who }) => {
       const st = i.tahan ? 'hold' : i.datang < TODAY ? 'late' : 'ok'
@@ -228,7 +228,7 @@ function KonCard({ k }) {
         <Pill t={tone}>{tl}</Pill>
       </div>
       <small className="mut">{peminta.length} request, total {t} {m.sat}{k.srl ? ', ' + k.srl : ''}{k.by ? ', dibuat ' + sel.nm(k.by) : ''}</small><br />
-      <small className="mut">Peminta: {peminta.map(i => sel.nm(sel.RQ(i.req).by).split(' ')[0] + ' ' + i.qty).join(', ')}</small>
+      <small className="mut">Peminta: {peminta.map(i => sel.pemohonName(sel.RQ(i.req)).split(' ')[0] + ' ' + i.qty).join(', ')}</small>
       {jalan ? (
         <>
           <div className="bar"><b style={{ width: (t ? Math.min(100, (dt / t) * 100) : 0) + '%' }} /></div>
@@ -261,7 +261,7 @@ function KonRow({ k }) {
       <tr>
         <td><b>{m.n}</b><small className="mut">{k.id}</small></td>
         <td>{k.srl || '-'}</td>
-        <td>{peminta.map(i => sel.nm(sel.RQ(i.req).by).split(' ')[0] + ' ' + i.qty).join(', ')}<small className="mut">{peminta.length} request</small></td>
+        <td>{peminta.map(i => sel.pemohonName(sel.RQ(i.req)).split(' ')[0] + ' ' + i.qty).join(', ')}<small className="mut">{peminta.length} request</small></td>
         <td className="n">{t} {m.sat}</td>
         <td>
           {jalan ? (
@@ -303,7 +303,7 @@ export function VKon() {
   const l = all.filter(({ k, s }) => {
     if (st && s != st) return false
     if (!qq) return true
-    const names = db.I.filter(i => i.kon == k.id).map(i => sel.nm(sel.RQ(i.req).by)).join(' ')
+    const names = db.I.filter(i => i.kon == k.id).map(i => sel.pemohonName(sel.RQ(i.req))).join(' ')
     return (sel.mi(k.kode).n + ' ' + k.id + ' ' + (k.srl || '') + ' ' + names).toLowerCase().includes(qq)
   })
   const [vis, more] = useMore(l, 12)
@@ -358,7 +358,7 @@ export function VAll() {
   const l = db.R.filter(
     r =>
       sel.user(r.by)?.dept == d && r.st != 'Draft' &&
-      (!q || sel.nm(r.by).toLowerCase().includes(q) || db.I.some(i => i.req == r.id && sel.mi(i.kode).n.toLowerCase().includes(q))) &&
+      (!q || (sel.pemohonName(r) + ' ' + sel.nm(r.by)).toLowerCase().includes(q) || db.I.some(i => i.req == r.id && sel.mi(i.kode).n.toLowerCase().includes(q))) &&
       (!f || db.I.some(i => i.req == r.id && sel.live(i) && sel.st(i)[0] == f))
   ).sort((a, b) => (b.tgl < a.tgl ? -1 : 1))
   const [vis, more] = useMore(l, 12)
@@ -396,7 +396,7 @@ export function VAll() {
                   <tr key={r.id}>
                     <td><b>{r.id}</b></td>
                     <td>{D(r.tgl)}</td>
-                    <td>{sel.nm(r.by)}</td>
+                    <td>{sel.pemohonName(r)}{r.pemohon ? <><br /><small className="mut">akun {sel.nm(r.by)}</small></> : null}</td>
                     <td>
                       {db.I.filter(i => i.req == r.id).map(i => {
                         const [, tone, lbl] = sel.st(i)

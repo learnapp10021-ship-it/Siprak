@@ -19,7 +19,7 @@ export const useStatus = () => useContext(StatusCtx)
 const REMOTE = api.REMOTE
 const AUTH = api.AUTH // Supabase: login nyata (Supabase Auth); null untuk Apps Script/demo
 const STORE_NAME = AUTH ? 'database' : 'spreadsheet'
-const emptyDb = () => ({ U: [], HP: {}, M: [], R: [], I: [], K: [], L: [], KD: [], SR: [], RM: [] })
+const emptyDb = () => ({ U: [], HP: {}, M: [], R: [], I: [], K: [], L: [], KD: [], SR: [], RM: [], PM: [] })
 
 const emptyLine = () => ({ kode: '', qty: '', datang: '', pakai: '', tipe: 'Local', urgent: 'Non Urgent', baru: false, nama: '', um: '', spek: '', mesin: '', ket: '' })
 export const newLine = emptyLine
@@ -27,13 +27,13 @@ export const newLine = emptyLine
 export const TABS = {
   User: [['req', 'Request saya'], ['new', 'Buat request'], ['stk', 'Stock'], ['mon', 'Monitoring'], ['his', 'Histori']],
   Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stk', 'Stock'], ['mon', 'Monitoring']],
-  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['mon', 'Monitoring'], ['stk', 'Stock'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna']],
+  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['mon', 'Monitoring'], ['stk', 'Stock'], ['sys', 'Penyimpanan'], ['pmh', 'Pemohon'], ['usr', 'Pengguna']],
   'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['mst', 'Master item'], ['mon', 'Monitoring'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna']],
   'Spv Warehouse': [['dash', 'Dashboard'], ['stk', 'Stock'], ['mon', 'Monitoring']],
 }
 
 const initialUi = {
-  me: '', tab: 'req', draft: [emptyLine()],
+  me: '', tab: 'req', draft: [emptyLine()], pemohon: '',
   menu: false, eu: null, self: false, help: false, dpic: null, di: null,
   uq: '', ud: '', q: '', sf: '', df: '', dp: 'w0',
 }

@@ -1,4 +1,4 @@
-import { D, TODAY, addDays, nowStr, sum, wa, nextId, minsAgo, cleanMaster, isBaru } from './utils'
+import { D, TODAY, addDays, nowStr, sum, wa, nextId, minsAgo, cleanMaster, isBaru, cleanPemohon, pmAktif, pmKey, samaDept } from './utils'
 
 // Setiap aksi: (sel, d, ...args) => { err } | { ok } | undefined
 // `d` adalah draft immer / salinan data (boleh dimutasi), `sel` selector atas data yang sama.
@@ -110,13 +110,22 @@ export const actions = {
     return { ok: 'Perubahan disimpan.' }
   },
 
-  saveRequest(sel, d, { status, lines, me }) {
+  saveRequest(sel, d, { status, lines, me, pemohon }) {
     if (!['Draft', 'Menunggu Approval'].includes(status)) return { err: 'Status request tidak valid.' }
     if (!Array.isArray(lines) || !lines.length) return { err: 'Tambahkan minimal satu barang.' }
     if (lines.length > 50) return { err: 'Maksimal 50 barang per request.' }
     if (me.off) return { err: 'Akun nonaktif tidak bisa membuat request.' }
     if (status == 'Menunggu Approval' && !me.boss)
       return { err: 'Akun Anda belum punya atasan. Simpan sebagai draft dan hubungi admin departemen.' }
+    // Pemohon: wajib bila departemen sudah punya data pemohon. Dept tanpa satu pun pemohon (belum disiapkan) tetap bisa
+    // membuat request atas nama akunnya, supaya rilis tidak macet sebelum nama diimpor. Kosong = pemilik akun.
+    const pid = String(pemohon == null ? '' : pemohon).trim()
+    const pmDept = (d.PM || []).filter(p => samaDept(p.dept, me.dept))
+    if (pid) {
+      const p = pmDept.find(x => x.id == pid)
+      if (!p) return { err: 'Pemohon yang dipilih tidak ditemukan. Pilih lagi dari daftar.' }
+      if (!pmAktif(p)) return { err: `Pemohon ${p.n} sudah nonaktif. Pilih pemohon lain.` }
+    } else if (pmDept.length) return { err: 'Pilih pemohon.' }
     const bad = checkLines(sel, lines)
     if (bad) return { err: bad }
     // Penjaga duplikat: request identik dari orang yang sama dalam beberapa menit terakhir
@@ -124,12 +133,12 @@ export const actions = {
     const ls = lines.map(x => (x.baru ? { ...x, kode: kodeBaru(d, x) } : x))
     const fp = sidik(ls)
     const kembar = d.R.find(
-      r => r.by == me.id && r.st == status && minsAgo(r.at) <= DUP_MENIT && sidik(d.I.filter(i => i.req == r.id)) == fp
+      r => r.by == me.id && (r.pemohon || '') == pid && r.st == status && minsAgo(r.at) <= DUP_MENIT && sidik(d.I.filter(i => i.req == r.id)) == fp
     )
-    if (kembar) return { err: `Request yang sama sudah tersimpan sebagai ${kembar.id} beberapa saat lalu. Tidak dibuat ganda.` }
+    if (kembar) return { err: `Request yang sama${pid ? ' untuk pemohon yang sama' : ''} sudah tersimpan sebagai ${kembar.id} beberapa saat lalu. Tidak dibuat ganda.` }
 
     const id = nextId(d.R, 'RQ-')
-    d.R.push({ id, by: me.id, tgl: TODAY, st: status, cat: '', at: nowStr() })
+    d.R.push({ id, by: me.id, pemohon: pid, tgl: TODAY, st: status, cat: '', at: nowStr() })
     ls.forEach(x =>
       d.I.push({
         id: nextId(d.I, 'ITM-'), req: id, kode: x.kode, qty: String(+x.qty), datang: x.datang,
@@ -296,7 +305,7 @@ export const actions = {
     if (!(q > 0) || q > mx) return { err: 'Qty harus antara 1 dan ' + mx + '. (Mungkin sudah diserahkan oleh admin lain.)' }
     const kembar = d.SR.find(x => x.item == id && +x.qty == +q && minsAgo(x.at) <= DUP_MENIT)
     if (kembar) return { err: 'Serah terima yang sama baru saja dicatat. Tidak dicatat ganda.' }
-    d.SR.push({ id: nextId(d.SR, 'SR-'), item: id, qty: String(q), to: sel.RQ(i.req).by, tgl: TODAY, at: nowStr() })
+    d.SR.push({ id: nextId(d.SR, 'SR-'), item: id, qty: String(q), to: sel.pemohonId(sel.RQ(i.req)), tgl: TODAY, at: nowStr() })
     return { ok: 'Diserahkan.' }
   },
 
@@ -420,20 +429,90 @@ export const actions = {
   // Jumlah tidak pernah melebihi yang siap; baris yang tidak valid dilewati, sisanya tetap diproses.
   serahAll(sel, d, ids, qtys) {
     let n = 0
-    const to = new Set()
+    const to = new Set() // nama penerima (pemohon), bukan akun
     ;(ids || []).forEach(id => {
       const i = d.I.find(x => x.id == id)
       const mx = i && i.status == 'Sudah di ERO' ? sel.siap(i) : 0
       const want = qtys && qtys[id] != null ? +qtys[id] : mx
       const q = Math.min(mx, want)
       if (!(q > 0)) return
-      const by = sel.RQ(i.req).by
-      to.add(by)
-      d.SR.push({ id: nextId(d.SR, 'SR-'), item: id, qty: String(q), to: by, tgl: TODAY, at: nowStr() })
+      const r = sel.RQ(i.req)
+      to.add(sel.pemohonName(r))
+      d.SR.push({ id: nextId(d.SR, 'SR-'), item: id, qty: String(q), to: sel.pemohonId(r), tgl: TODAY, at: nowStr() })
       n++
     })
     if (!n) return { err: 'Tidak ada barang yang siap diserahkan (mungkin sudah diserahkan admin lain).' }
-    return { ok: n + ' barang diserahkan ke ' + [...to].map(u => sel.nm(u)).join(', ') + '.' }
+    return { ok: n + ' barang diserahkan ke ' + [...to].join(', ') + '.' }
+  },
+  // ---- Pemohon: daftar orang yang butuh barang, dikelola Admin Dept untuk departemennya ----
+  // mode 'new': { id, n }. mode 'edit': { id, n? (ganti nama), aktif? (true/false) }. ID tidak bisa diubah.
+  savePemohon(sel, d, { mode, id, n, aktif, me }) {
+    if (!me || !me.dept) return { err: 'Akun Anda belum punya departemen.' }
+    if (!d.PM) d.PM = []
+    if (mode == 'new') {
+      const c = cleanPemohon({ id, n })
+      if (c.err) return { err: c.err + '.' }
+      if (d.PM.find(p => pmKey(p.id) == pmKey(c.id))) return { err: `ID ${c.id} sudah dipakai pemohon lain.` }
+      if (d.U.find(u => pmKey(u.id) == pmKey(c.id))) return { err: `ID ${c.id} sudah dipakai akun pengguna. Pakai ID lain.` }
+      d.PM.push({ id: c.id, n: c.n, dept: me.dept, aktif: '1' })
+      return { ok: 'Pemohon ditambahkan.' }
+    }
+    const p = d.PM.find(x => x.id == id)
+    if (!p || !samaDept(p.dept, me.dept)) return { err: 'Pemohon tidak ditemukan.' }
+    if (n !== undefined) {
+      const c = cleanPemohon({ id: p.id, n })
+      if (c.err) return { err: c.err + '.' }
+      p.n = c.n
+    }
+    if (aktif !== undefined) p.aktif = aktif ? '1' : '0'
+    return { ok: aktif === undefined ? 'Perubahan disimpan.' : aktif ? `${p.n} diaktifkan.` : `${p.n} dinonaktifkan. Request lama tetap menampilkan namanya.` }
+  },
+  // rows: [{ id, n }]. ID baru ditambahkan; ID yang sudah ada diperbarui namanya dan diaktifkan kembali bila nonaktif.
+  importPemohon(sel, d, rows, me) {
+    if (!me || !me.dept) return { err: 'Akun Anda belum punya departemen.' }
+    if (!Array.isArray(rows) || rows.length > 3000) return { err: 'Impor maksimal 3000 baris sekali jalan.' }
+    if (!d.PM) d.PM = []
+    const idx = new Map(d.PM.map(p => [pmKey(p.id), p]))
+    const users = new Set(d.U.map(u => pmKey(u.id)))
+    const seen = new Set()
+    let baru = 0
+    let ubah = 0
+    let aktif = 0
+    let sama = 0
+    let skip = 0
+    rows.forEach(r0 => {
+      const c = cleanPemohon(r0 || {})
+      const k = pmKey(c.id)
+      if (c.err || seen.has(k)) { skip++; return } // baris bermasalah atau ID ganda di berkas: yang pertama dipakai
+      seen.add(k)
+      const ex = idx.get(k)
+      if (ex) {
+        if (!samaDept(ex.dept, me.dept)) { skip++; return } // milik departemen lain
+        let beda = false
+        if (ex.n !== c.n) { ex.n = c.n; ubah++; beda = true }
+        if (!pmAktif(ex)) { ex.aktif = '1'; aktif++; beda = true }
+        if (!beda) sama++
+        return
+      }
+      if (users.has(k)) { skip++; return } // sama dengan ID akun pengguna
+      d.PM.push({ id: c.id, n: c.n, dept: me.dept, aktif: '1' })
+      idx.set(k, d.PM[d.PM.length - 1])
+      baru++
+    })
+    if (!baru && !ubah && !aktif && !sama) return { err: 'Tidak ada baris yang valid.' }
+    return {
+      ok: `${baru} pemohon baru, ${ubah} nama diperbarui.` + (aktif ? ` ${aktif} diaktifkan kembali.` : '') + (sama ? ` ${sama} tidak berubah.` : '') + (skip ? ` ${skip} baris dilewati (bermasalah, ganda, atau ID sudah dipakai).` : ''),
+    }
+  },
+  // Hanya pemohon yang belum pernah dipakai. Yang sudah dipakai request atau serah terima hanya boleh dinonaktifkan.
+  hapusPemohon(sel, d, { id, me }) {
+    if (!me || !me.dept) return { err: 'Akun Anda belum punya departemen.' }
+    const p = (d.PM || []).find(x => x.id == id)
+    if (!p || !samaDept(p.dept, me.dept)) return { err: 'Pemohon tidak ditemukan.' }
+    if (d.R.some(r => r.pemohon == id) || d.SR.some(s => s.to == id))
+      return { err: `${p.n} sudah dipakai request atau serah terima, jadi tidak bisa dihapus. Nonaktifkan saja.` }
+    d.PM.splice(d.PM.indexOf(p), 1)
+    return { ok: `${p.n} dihapus.` }
   },
   // Pengingat untuk banyak barang sekaligus (satu pesan WA ke satu penerima): satu panggilan, bukan satu per barang.
   ingatAll(sel, d, ids, by) {

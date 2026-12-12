@@ -122,6 +122,45 @@ function cleanMaster(r) {
   else if (!flagOk(konsV)) err = 'Konsinyasi harus 1/0 atau Ya/Tidak (nilai "' + String(konsV).trim() + '" tidak dikenal)'
   return { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, err }
 }
+// Pemohon (orang yang butuh barang) dalam satu akun User bersama. Tabel pemohon: id, n, dept, aktif ('1'/'0').
+// aktif kosong dianggap aktif; hanya '0' yang menonaktifkan.
+const pmAktif = p => !!p && String(p.aktif == null ? '1' : p.aktif).trim() !== '0'
+// Kunci pembanding ID pemohon: tanpa beda huruf besar/kecil dan spasi ganda
+const pmKey = id => String(id == null ? '' : id).trim().replace(/\s+/g, ' ').toLowerCase()
+const samaDept = (a, b) => pmKey(a) === pmKey(b)
+function cleanPemohon(r) {
+  const id = String(r.id == null ? '' : r.id).trim().replace(/\s+/g, ' ')
+  const n = String(r.n == null ? '' : r.n).trim().replace(/\s+/g, ' ')
+  let err = ''
+  if (!id) err = 'ID kosong'
+  else if (id.length > 30) err = 'ID maksimal 30 karakter'
+  else if (!n) err = 'Nama kosong'
+  else if (n.length > 80) err = 'Nama maksimal 80 huruf'
+  return { id, n, err }
+}
+// Judul kolom yang dikenali; tanpa judul, urutan kolom: ID | Nama
+const HDR_PM = {
+  id: ['id', 'nik', 'no', 'no.', 'no id', 'id pemohon', 'nomor', 'kode', 'nomor induk', 'no induk'],
+  n: ['nama', 'name', 'nama pemohon', 'nama lengkap', 'nama karyawan'],
+}
+// Tempel dari Excel (kolom: ID, Nama). Pemisah: tab, ; | atau koma. Baris judul dikenali otomatis.
+function parsePemohon(text) {
+  // Awal baris tidak dipangkas: sel ID yang kosong (baris diawali tab) harus tetap terbaca sebagai ID kosong
+  const lines = String(text || '').split(/\r?\n/).filter(l => l.trim())
+  if (!lines.length) return []
+  const sep = [/\t/, /;/, /\|/, /,/].find(re => re.test(lines[0])) || /\t/
+  return parsePemohonRows(lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, ''))))
+}
+function parsePemohonRows(rows0) {
+  const rows = rows0.filter(r => r.some(c => String(c ?? '').trim() !== '')).map(r => r.map(c => String(c ?? '').trim()))
+  if (!rows.length) return []
+  const h = rows[0].map(c => c.toLowerCase().replace(/\s+/g, ' '))
+  const ci = h.findIndex(c => HDR_PM.id.includes(c))
+  const cn = h.findIndex(c => HDR_PM.n.includes(c))
+  if (ci >= 0 && cn >= 0 && ci !== cn) return rows.slice(1).map(c => cleanPemohon({ id: c[ci], n: c[cn] }))
+  return rows.map(c => cleanPemohon({ id: c[0], n: c[1] }))
+}
+
 // Urutan kolom: Kode | Nama | Satuan | Buffer | Konsinyasi | Lead time (hari). Pemisah: tab, ; | atau koma.
 const HDR = {
   k: ['kode', 'code', 'item', 'part no', 'part number', 'article', 'article number', 'item number'],
@@ -163,6 +202,7 @@ function parseMasterRows(rows0) {
 // Aksi dan server memakai makeSel(db) biasa karena db berubah di tengah aksi (cache akan basi).
 function makeSel(db, { cache = false } = {}) {
   const { U, M, R, I, K, L, KD, SR, RM } = db
+  const PM = db.PM || [] // data lama / Apps Script belum punya tabel pemohon
 
   const live = i => !['Ditolak', 'Dibatalkan'].includes(i.status)
 
@@ -191,6 +231,15 @@ function makeSel(db, { cache = false } = {}) {
 
   const user = cache ? firstBy(U, 'id') : id => U.find(u => u.id == id)
   const nm = id => user(id)?.n || id
+  const pmOf = cache ? firstBy(PM, 'id') : id => PM.find(p => p.id == id)
+  // Pemohon sebuah request: pemohon pilihan (id di tabel pemohon); kosong = pemilik akun (request lama).
+  // Nama pemohon nonaktif atau terhapus tetap dibaca dari tabelnya, jadi request lama selalu menampilkan namanya.
+  const pemohonId = r => (r && (r.pemohon || r.by)) || ''
+  const pemohonName = r => (!r ? '' : r.pemohon ? pmOf(r.pemohon)?.n || r.pemohon : nm(r.by))
+  // Penerima di serahterima.to: id pemohon, atau id akun (serah terima lama)
+  // Nomor WA untuk pemohon: nomor akun yang mengajukan request atas namanya (akun bersama); id akun biasa dipakai langsung
+  const waPemohon = id => { const r = (db.R || []).find(x => x.pemohon == id); return (db.HP || {})[r ? r.by : id] || '' }
+  const toName = id => pmOf(id)?.n || nm(id)
   const mi = cache ? firstBy(M, 'k') : k => M.find(m => m.k == k)
   const KN = cache ? firstBy(K, 'id') : id => K.find(k => k.id == id)
   const RQ = cache ? firstBy(R, 'id') : id => R.find(r => r.id == id)
@@ -319,7 +368,7 @@ function makeSel(db, { cache = false } = {}) {
   const poolOf = d => poolAll(d).filter(i => !i.tahan)
 
   return {
-    user, nm, mi, KN, RQ, SRLof, live, total, datang, sisa, ord, berhak, diambil, siap,
+    user, nm, pmOf, pemohonId, pemohonName, toName, waPemohon, mi, KN, RQ, SRLof, live, total, datang, sisa, ord, berhak, diambil, siap,
     itemsOf, takenOf, itemDone, reqEnd,
     deptOf, lastArrival, firstArrival, st, progress, antrian, poolAll, poolOf,
     reminders: itemId => RM.filter(x => x.item == itemId),
@@ -440,13 +489,22 @@ const actions = {
     return { ok: 'Perubahan disimpan.' }
   },
 
-  saveRequest(sel, d, { status, lines, me }) {
+  saveRequest(sel, d, { status, lines, me, pemohon }) {
     if (!['Draft', 'Menunggu Approval'].includes(status)) return { err: 'Status request tidak valid.' }
     if (!Array.isArray(lines) || !lines.length) return { err: 'Tambahkan minimal satu barang.' }
     if (lines.length > 50) return { err: 'Maksimal 50 barang per request.' }
     if (me.off) return { err: 'Akun nonaktif tidak bisa membuat request.' }
     if (status == 'Menunggu Approval' && !me.boss)
       return { err: 'Akun Anda belum punya atasan. Simpan sebagai draft dan hubungi admin departemen.' }
+    // Pemohon: wajib bila departemen sudah punya data pemohon. Dept tanpa satu pun pemohon (belum disiapkan) tetap bisa
+    // membuat request atas nama akunnya, supaya rilis tidak macet sebelum nama diimpor. Kosong = pemilik akun.
+    const pid = String(pemohon == null ? '' : pemohon).trim()
+    const pmDept = (d.PM || []).filter(p => samaDept(p.dept, me.dept))
+    if (pid) {
+      const p = pmDept.find(x => x.id == pid)
+      if (!p) return { err: 'Pemohon yang dipilih tidak ditemukan. Pilih lagi dari daftar.' }
+      if (!pmAktif(p)) return { err: `Pemohon ${p.n} sudah nonaktif. Pilih pemohon lain.` }
+    } else if (pmDept.length) return { err: 'Pilih pemohon.' }
     const bad = checkLines(sel, lines)
     if (bad) return { err: bad }
     // Penjaga duplikat: request identik dari orang yang sama dalam beberapa menit terakhir
@@ -454,12 +512,12 @@ const actions = {
     const ls = lines.map(x => (x.baru ? { ...x, kode: kodeBaru(d, x) } : x))
     const fp = sidik(ls)
     const kembar = d.R.find(
-      r => r.by == me.id && r.st == status && minsAgo(r.at) <= DUP_MENIT && sidik(d.I.filter(i => i.req == r.id)) == fp
+      r => r.by == me.id && (r.pemohon || '') == pid && r.st == status && minsAgo(r.at) <= DUP_MENIT && sidik(d.I.filter(i => i.req == r.id)) == fp
     )
-    if (kembar) return { err: `Request yang sama sudah tersimpan sebagai ${kembar.id} beberapa saat lalu. Tidak dibuat ganda.` }
+    if (kembar) return { err: `Request yang sama${pid ? ' untuk pemohon yang sama' : ''} sudah tersimpan sebagai ${kembar.id} beberapa saat lalu. Tidak dibuat ganda.` }
 
     const id = nextId(d.R, 'RQ-')
-    d.R.push({ id, by: me.id, tgl: TODAY, st: status, cat: '', at: nowStr() })
+    d.R.push({ id, by: me.id, pemohon: pid, tgl: TODAY, st: status, cat: '', at: nowStr() })
     ls.forEach(x =>
       d.I.push({
         id: nextId(d.I, 'ITM-'), req: id, kode: x.kode, qty: String(+x.qty), datang: x.datang,
@@ -626,7 +684,7 @@ const actions = {
     if (!(q > 0) || q > mx) return { err: 'Qty harus antara 1 dan ' + mx + '. (Mungkin sudah diserahkan oleh admin lain.)' }
     const kembar = d.SR.find(x => x.item == id && +x.qty == +q && minsAgo(x.at) <= DUP_MENIT)
     if (kembar) return { err: 'Serah terima yang sama baru saja dicatat. Tidak dicatat ganda.' }
-    d.SR.push({ id: nextId(d.SR, 'SR-'), item: id, qty: String(q), to: sel.RQ(i.req).by, tgl: TODAY, at: nowStr() })
+    d.SR.push({ id: nextId(d.SR, 'SR-'), item: id, qty: String(q), to: sel.pemohonId(sel.RQ(i.req)), tgl: TODAY, at: nowStr() })
     return { ok: 'Diserahkan.' }
   },
 
@@ -750,20 +808,90 @@ const actions = {
   // Jumlah tidak pernah melebihi yang siap; baris yang tidak valid dilewati, sisanya tetap diproses.
   serahAll(sel, d, ids, qtys) {
     let n = 0
-    const to = new Set()
+    const to = new Set() // nama penerima (pemohon), bukan akun
     ;(ids || []).forEach(id => {
       const i = d.I.find(x => x.id == id)
       const mx = i && i.status == 'Sudah di ERO' ? sel.siap(i) : 0
       const want = qtys && qtys[id] != null ? +qtys[id] : mx
       const q = Math.min(mx, want)
       if (!(q > 0)) return
-      const by = sel.RQ(i.req).by
-      to.add(by)
-      d.SR.push({ id: nextId(d.SR, 'SR-'), item: id, qty: String(q), to: by, tgl: TODAY, at: nowStr() })
+      const r = sel.RQ(i.req)
+      to.add(sel.pemohonName(r))
+      d.SR.push({ id: nextId(d.SR, 'SR-'), item: id, qty: String(q), to: sel.pemohonId(r), tgl: TODAY, at: nowStr() })
       n++
     })
     if (!n) return { err: 'Tidak ada barang yang siap diserahkan (mungkin sudah diserahkan admin lain).' }
-    return { ok: n + ' barang diserahkan ke ' + [...to].map(u => sel.nm(u)).join(', ') + '.' }
+    return { ok: n + ' barang diserahkan ke ' + [...to].join(', ') + '.' }
+  },
+  // ---- Pemohon: daftar orang yang butuh barang, dikelola Admin Dept untuk departemennya ----
+  // mode 'new': { id, n }. mode 'edit': { id, n? (ganti nama), aktif? (true/false) }. ID tidak bisa diubah.
+  savePemohon(sel, d, { mode, id, n, aktif, me }) {
+    if (!me || !me.dept) return { err: 'Akun Anda belum punya departemen.' }
+    if (!d.PM) d.PM = []
+    if (mode == 'new') {
+      const c = cleanPemohon({ id, n })
+      if (c.err) return { err: c.err + '.' }
+      if (d.PM.find(p => pmKey(p.id) == pmKey(c.id))) return { err: `ID ${c.id} sudah dipakai pemohon lain.` }
+      if (d.U.find(u => pmKey(u.id) == pmKey(c.id))) return { err: `ID ${c.id} sudah dipakai akun pengguna. Pakai ID lain.` }
+      d.PM.push({ id: c.id, n: c.n, dept: me.dept, aktif: '1' })
+      return { ok: 'Pemohon ditambahkan.' }
+    }
+    const p = d.PM.find(x => x.id == id)
+    if (!p || !samaDept(p.dept, me.dept)) return { err: 'Pemohon tidak ditemukan.' }
+    if (n !== undefined) {
+      const c = cleanPemohon({ id: p.id, n })
+      if (c.err) return { err: c.err + '.' }
+      p.n = c.n
+    }
+    if (aktif !== undefined) p.aktif = aktif ? '1' : '0'
+    return { ok: aktif === undefined ? 'Perubahan disimpan.' : aktif ? `${p.n} diaktifkan.` : `${p.n} dinonaktifkan. Request lama tetap menampilkan namanya.` }
+  },
+  // rows: [{ id, n }]. ID baru ditambahkan; ID yang sudah ada diperbarui namanya dan diaktifkan kembali bila nonaktif.
+  importPemohon(sel, d, rows, me) {
+    if (!me || !me.dept) return { err: 'Akun Anda belum punya departemen.' }
+    if (!Array.isArray(rows) || rows.length > 3000) return { err: 'Impor maksimal 3000 baris sekali jalan.' }
+    if (!d.PM) d.PM = []
+    const idx = new Map(d.PM.map(p => [pmKey(p.id), p]))
+    const users = new Set(d.U.map(u => pmKey(u.id)))
+    const seen = new Set()
+    let baru = 0
+    let ubah = 0
+    let aktif = 0
+    let sama = 0
+    let skip = 0
+    rows.forEach(r0 => {
+      const c = cleanPemohon(r0 || {})
+      const k = pmKey(c.id)
+      if (c.err || seen.has(k)) { skip++; return } // baris bermasalah atau ID ganda di berkas: yang pertama dipakai
+      seen.add(k)
+      const ex = idx.get(k)
+      if (ex) {
+        if (!samaDept(ex.dept, me.dept)) { skip++; return } // milik departemen lain
+        let beda = false
+        if (ex.n !== c.n) { ex.n = c.n; ubah++; beda = true }
+        if (!pmAktif(ex)) { ex.aktif = '1'; aktif++; beda = true }
+        if (!beda) sama++
+        return
+      }
+      if (users.has(k)) { skip++; return } // sama dengan ID akun pengguna
+      d.PM.push({ id: c.id, n: c.n, dept: me.dept, aktif: '1' })
+      idx.set(k, d.PM[d.PM.length - 1])
+      baru++
+    })
+    if (!baru && !ubah && !aktif && !sama) return { err: 'Tidak ada baris yang valid.' }
+    return {
+      ok: `${baru} pemohon baru, ${ubah} nama diperbarui.` + (aktif ? ` ${aktif} diaktifkan kembali.` : '') + (sama ? ` ${sama} tidak berubah.` : '') + (skip ? ` ${skip} baris dilewati (bermasalah, ganda, atau ID sudah dipakai).` : ''),
+    }
+  },
+  // Hanya pemohon yang belum pernah dipakai. Yang sudah dipakai request atau serah terima hanya boleh dinonaktifkan.
+  hapusPemohon(sel, d, { id, me }) {
+    if (!me || !me.dept) return { err: 'Akun Anda belum punya departemen.' }
+    const p = (d.PM || []).find(x => x.id == id)
+    if (!p || !samaDept(p.dept, me.dept)) return { err: 'Pemohon tidak ditemukan.' }
+    if (d.R.some(r => r.pemohon == id) || d.SR.some(s => s.to == id))
+      return { err: `${p.n} sudah dipakai request atau serah terima, jadi tidak bisa dihapus. Nonaktifkan saja.` }
+    d.PM.splice(d.PM.indexOf(p), 1)
+    return { ok: `${p.n} dihapus.` }
   },
   // Pengingat untuk banyak barang sekaligus (satu pesan WA ke satu penerima): satu panggilan, bukan satu per barang.
   ingatAll(sel, d, ids, by) {
@@ -849,12 +977,18 @@ const PERM = {
   serah: a => PERM.datang(a),
   ingat: a => PERM.datang(a),
   ingatAll: a => PERM.datang(a),
+  savePemohon: a => (a.role === 'Admin Dept' ? '' : 'Hanya Admin Dept yang boleh mengelola pemohon.'),
+  importPemohon: a => PERM.savePemohon(a),
+  hapusPemohon: a => PERM.savePemohon(a),
 }
 // Identitas pelaku selalu diambil dari server, bukan dari argumen klien
 const BIND = {
   // departemen hanya boleh ditentukan Admin Warehouse
   saveUser: (a, x) => [Object.assign({}, x[0], { me: a, dept: a.role === 'Admin Warehouse' ? x[0].dept : undefined })],
-  saveRequest: (a, x) => [{ status: x[0].status, lines: x[0].lines, me: a }],
+  saveRequest: (a, x) => [{ status: x[0].status, lines: x[0].lines, pemohon: x[0].pemohon, me: a }],
+  savePemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
+  importPemohon: (a, x) => [x[0], a],
+  hapusPemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
   simpanSrl: (a, x) => [Object.assign({}, x[0], { me: a })],
   datang: (a, x) => [Object.assign({}, x[0], { by: a.id })],
   datangAll: (a, x) => [x[0], a.id],
@@ -898,6 +1032,16 @@ eko.prod|Eko Nugroho|Produksi|User|budi.spv`,
     'agus.spv': '6281234560013', 'dika.prod': '6281234560014', 'lina.mt': '6281234560015',
     'eko.prod': '6281234560016',
   }
+  // Daftar pemohon departemen (dipilih di form request). MT-006 nonaktif: tidak muncul di pilihan, tetap tampil di request lama.
+  const PM = T(
+    `MT-001|Agus Salim|Maintenance|1
+MT-002|Bambang Irawan|Maintenance|1
+MT-003|Cahyo Nugroho|Maintenance|1
+MT-004|Dedi Kurniawan|Maintenance|1
+MT-005|Eka Putra|Maintenance|1
+MT-006|Fajar Ramadhan|Maintenance|0`,
+    ['id', 'n', 'dept', 'aktif']
+  )
   const M = T(
     `SRG-001|Sarung Tangan Kain|Pasang|0|0|3
 SRG-002|Masker KN95|Box|1|0|3
@@ -1156,7 +1300,7 @@ ITM-002|20|andi.prod`,
     ], B, JI)
 
     // Serah terima: hitung jatah dengan aturan aplikasi supaya tidak melebihi jatah
-    const sl = makeSel({ U, HP, M, R, I, K, L, KD, SR, RM: [] })
+    const sl = makeSel({ U, HP, M, R, I, K, L, KD, SR, RM: [], PM })
     const to = it => R.find(r => r.id == it.req).by
     const serah = (it, q, d) => q > 0 && SR.push({ item: it.id, qty: String(q), to: to(it), tgl: addDays(B, d) })
     I.filter(i => ['SRL-2611-007'].includes(sl.KN(i.kon)?.srl)).forEach((i, n) => serah(i, sl.siap(i), -6 + (n % 3)))
@@ -1164,7 +1308,15 @@ ITM-002|20|andi.prod`,
     I.filter(i => sl.KN(i.kon)?.srl == 'SRL-2611-011').forEach((i, n) => serah(i, n == 0 ? Math.floor(sl.siap(i) / 2) : 0, 0))
   }
 
-  const db = { U, HP, M, R, I, K, L, KD, SR, RM: [] }
+  const db = { U, HP, M, R, I, K, L, KD, SR, RM: [], PM }
+  // Pemohon pilihan (akun User bersama): request Maintenance yang belum punya serah terima diajukan atas nama pemohon aktif secara bergantian
+  const adaSerah = new Set(db.I.filter(i => SR.some(x => x.item == i.id)).map(i => i.req))
+  const aktifPm = PM.filter(p => p.aktif == '1')
+  R.filter(r => (U.find(u => u.id == r.by) || {}).dept == 'Maintenance' && !adaSerah.has(r.id) && r.st != 'Draft')
+    .forEach((r, n) => { r.pemohon = aktifPm[n % aktifPm.length].id })
+  // Satu request lama atas nama pemohon yang kini nonaktif: namanya tetap tampil
+  const lama = R.find(r => (U.find(u => u.id == r.by) || {}).dept == 'Maintenance' && !adaSerah.has(r.id) && r.st != 'Draft')
+  if (lama) lama.pemohon = 'MT-006'
   // Contoh riwayat pengingat
   const sel = makeSel(db)
   db.I.filter(i => i.status == 'Sudah di ERO' && sel.siap(i) > 0).forEach((i, n) => {

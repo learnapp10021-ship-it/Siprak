@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Hd, Pill, Confirm } from '../components/ui'
 import { ItemSearchSheet } from '../components/ItemSearchSheet'
+import { PemohonPicker } from '../components/PemohonPicker'
 import { ReviewSheet } from './ReviewSheet'
 import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { newLine } from '../store'
@@ -26,7 +27,7 @@ export const hitung = (f, sel) => f.map(x => {
 
 // Form Buat request: mobile-first, satu barang dibuka sekali, cari barang lewat sheet pencarian, jumlah dengan tombol +/-,
 // tanggal dengan pilihan cepat, isian opsional disembunyikan di "Detail tambahan", ringkasan sebelum diajukan.
-export function NewForm({ db, sel, me, f, set, setUi, tried, check, save, sats, open, setOpen }) {
+export function NewForm({ db, sel, me, pm, f, set, setUi, tried, check, save, sats, open, setOpen }) {
   const [pick, setPick] = useState(null) // indeks barang yang sedang dicari lewat sheet
   const [more, setMore] = useState({}) // indeks -> detail tambahan terbuka
   const [rev, setRev] = useState(false) // ringkasan sebelum ajukan
@@ -81,6 +82,16 @@ export function NewForm({ db, sel, me, f, set, setUi, tried, check, save, sats, 
   return (
     <div className="nf">
       <Hd t="Buat request" s="Cari barang, isi jumlah dan tanggal. Selesai." />
+      {pm && pm.need ? (
+        <section className={'nf-it nf-pm' + (pm.err ? ' bad' : '')} aria-label="Pemohon">
+          <div className="nf-f">
+            <label className="nf-l" htmlFor="nr-pemohon">Pemohon <span className="nf-req">wajib</span></label>
+            <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={pm.set} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
+            <Err id="nr-pemohon-e" m={pm.err} />
+            {!pm.list.length ? <p className="nf-note">Belum ada pemohon aktif. Minta Admin Dept menambahkan di menu Pemohon.</p> : <span className="nf-hint">Siapa yang meminta barang ini (bukan akun yang dipakai bersama).</span>}
+          </div>
+        </section>
+      ) : null}
       {rows.map(({ x, m, e, full, um, nm }, i) => {
         const id = k => `nr-${i}-${k}`
         const E = tried ? e : {}
@@ -231,7 +242,7 @@ export function NewForm({ db, sel, me, f, set, setUi, tried, check, save, sats, 
 
       {pick != null ? <ItemSearchSheet items={db.M} recent={recent} onPick={pilih} onNew={baruSaja} onClose={() => setPick(null)} /> : null}
 
-      {rev ? <ReviewSheet rows={rows} count={f.length} boss={boss} busy={busy} onBack={() => setRev(false)} onSend={kirim} onEdit={i => { setRev(false); setOpen(i) }} /> : null}
+      {rev ? <ReviewSheet rows={rows} count={f.length} boss={boss} pemohon={pm && pm.need ? (pm.list.find(p => p.id == pm.value) || {}).n : ''} busy={busy} onBack={() => setRev(false)} onSend={kirim} onEdit={i => { setRev(false); setOpen(i) }} /> : null}
     </div>
   )
 }
