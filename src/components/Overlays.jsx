@@ -3,6 +3,7 @@ import { TABS, useApp } from '../store'
 import { Pill } from './ui'
 import { Dialog } from './Dialog'
 import { D, TODAY, days, dayDiff, disp } from '../lib/utils'
+import { DEPT } from '../config'
 import { ThemeSwitch } from './ThemeSwitch'
 
 const age = w => (w >= 7 ? 't-bad' : w >= 3 ? 't-warn' : 't-gray')
@@ -35,7 +36,7 @@ export function UserSheet() {
   const nw = ui.eu == 'new'
   const wh = me.role == 'Admin Warehouse'
   const u = nw ? { n: '', id: '', role: 'User', boss: '', dept: wh ? ui.ud : me.dept } : db.U.find(x => x.id == ui.eu)
-  const deps = [...new Set(db.U.map(x => x.dept))]
+  const deps = [...new Set([DEPT, u.dept].filter(Boolean))] // departemen tunggal: Maintenance (nilai lama pengguna lama tetap bisa dilihat)
   const roles = wh ? ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse'] : ['User', 'Atasan', 'Admin Dept']
   const bos = db.U.filter(x => x.role == 'Atasan' && x.id != u.id && (wh || x.dept == u.dept))
   const ttl = ui.self ? 'Profil saya' : nw ? 'Tambah pengguna' : 'Ubah pengguna'
@@ -99,9 +100,11 @@ export function UserSheet() {
 
 export function PicSheet() {
   const { db, sel, ui, setUi } = useApp()
-  const u = sel.user(ui.dpic)
+  // ui.dpic = id pemohon (atau id akun bila request tanpa pemohon)
+  const pmh = (db.PM || []).find(p => p.id == ui.dpic)
+  const u = pmh ? { id: pmh.id, n: pmh.n, dept: pmh.dept, boss: '' } : sel.user(ui.dpic)
   if (!u) return null
-  const a = db.I.filter(i => i.status == 'Sudah di ERO' && sel.siap(i) > 0 && sel.RQ(i.req).by == u.id)
+  const a = db.I.filter(i => i.status == 'Sudah di ERO' && sel.siap(i) > 0 && sel.pemohonId(sel.RQ(i.req)) == u.id)
     .map(i => ({ i, m: sel.mi(i.kode), b: sel.siap(i), w: days(sel.lastArrival(i.kon) || TODAY), rm: sel.reminders(i.id) }))
     .sort((x, y) => y.w - x.w)
   const mx = a.length ? Math.max(...a.map(x => x.w)) : 0
@@ -111,7 +114,7 @@ export function PicSheet() {
       <div className="scrim" onClick={close} />
       <Dialog label={'Barang ' + u.n}>
         <h2>{u.n}</h2>
-        <small className="mut">{u.dept}{u.boss ? ', atasan ' + sel.nm(u.boss) : ''}{db.HP[u.id] ? ', WA ' + disp(db.HP[u.id]) : ''}</small>
+        <small className="mut">{u.dept}{u.boss ? ', atasan ' + sel.nm(u.boss) : ''}{sel.waPemohon(u.id) ? ', WA ' + disp(sel.waPemohon(u.id)) : ''}</small>
         <div className="between" style={{ marginTop: 10 }}>
           <Pill t="t-info">{a.length} barang belum diambil</Pill>
           {a.length ? <Pill t={age(mx)}>Terlama {mx} hari</Pill> : null}
@@ -162,7 +165,7 @@ export function DetailSheet() {
         <h3>Jumlah</h3>
         <Dl a={[['Dipesan', i.qty + ' ' + m.sat], ['Jatah yang sudah datang', sel.berhak(i) + ' ' + m.sat], ['Sudah diambil', sel.diambil(i) + ' ' + m.sat], [<b>Siap diambil</b>, <b>{b} {m.sat}</b>]]} />
         <h3>Peminta</h3>
-        <Dl a={[['Nama', u.n], ['Departemen', u.dept], ['Atasan', u.boss ? sel.nm(u.boss) : '-'], ['Request', r.id + ', dibuat ' + D(r.tgl)]]} />
+        <Dl a={[['Nama', sel.pemohonName(r)], ...(r.pemohon ? [['Akun pengaju', u.n]] : []), ['Departemen', u.dept], ['Atasan', u.boss ? sel.nm(u.boss) : '-'], ['Request', r.id + ', dibuat ' + D(r.tgl)]]} />
         <h3>Tanggal dan lead time</h3>
         <Dl a={[
           ['Disetujui', ap ? D(ap) : '-'], ['Diminta datang', D(i.datang)], ['Dipakai', i.pakai ? D(i.pakai) : '-'],
@@ -175,7 +178,7 @@ export function DetailSheet() {
         <h3>Riwayat pengingat</h3>
         <Tl a={rm.map(x => [D(x.at) + ' ' + x.at.slice(11, 16), sel.nm(x.by)])} e="Belum pernah diingatkan. Pengingat dikirim oleh Admin Warehouse." />
         <h3>Riwayat pengambilan</h3>
-        <Tl a={sr.map(x => [x.tgl ? D(x.tgl) : '-', x.qty + ' ' + m.sat + ' oleh ' + sel.nm(x.to)])} e="Belum ada yang diambil." />
+        <Tl a={sr.map(x => [x.tgl ? D(x.tgl) : '-', x.qty + ' ' + m.sat + ' oleh ' + sel.toName(x.to)])} e="Belum ada yang diambil." />
         <div className="acts"><button className="btn grow" onClick={close}>Tutup</button></div>
       </Dialog>
     </>
@@ -184,10 +187,10 @@ export function DetailSheet() {
 
 const HELP = {
   'Spv Warehouse': ['<b>Dashboard</b>: pantau barang yang sudah sampai tapi belum diambil, urut dari yang paling lama.', 'Lihat sudah berapa kali diingatkan. Pengingat dikirim oleh Admin Warehouse, bukan Anda.', 'Pilih periode (minggu ini, minggu lalu, 4 minggu) untuk OPR, lalu <b>Cetak atau simpan PDF</b>.'],
-  User: ['Buka <b>Buat request</b>, pilih barang, isi jumlah dan tanggal.', 'Tekan <b>Ajukan ke atasan</b>, atau <b>Simpan draft</b> kalau belum siap.', 'Pantau status tiap barang di <b>Request saya</b>. Request yang sudah selesai pindah ke <b>Histori</b> (buka lewat menu samping).', 'Saat statusnya <b>Telah tiba</b>, ambil barang di Warehouse.'],
+  User: ['Buka <b>Buat request</b>, pilih <b>Pemohon</b>, pilih barang, isi jumlah dan tanggal.', 'Tekan <b>Ajukan ke atasan</b>, atau <b>Simpan draft</b> kalau belum siap.', 'Pantau status tiap barang di <b>Request saya</b>. Request yang sudah selesai pindah ke <b>Histori</b> (buka lewat menu samping).', 'Saat statusnya <b>Telah tiba</b>, ambil barang di Warehouse.'],
   Atasan: ['Buka <b>Persetujuan</b> untuk melihat request tim Anda.', 'Tekan <b>Setujui</b>, atau <b>Tolak</b> dengan catatan.', 'Banyak request sekaligus? Tekan <b>Setujui semua</b>.', 'Pantau semua request tim di <b>Tim saya</b>.'],
-  'Admin Dept': ['<b>Buat ERO</b>: centang request, input article dan qty ke ERO, lalu simpan nomor SRL di sini. SRL lalu divalidasi Admin Warehouse; barang yang dikeluarkan kembali ke Pool.', '<b>SRL</b>: pantau barang yang sudah datang. Tutup sisa jika supplier tidak mengirim.', '<b>Semua request</b>: cari request departemen Anda.', '<b>Pengguna</b>: kelola akun dan nomor WhatsApp.'],
-  'Admin Warehouse': ['<b>Validasi SRL</b>: periksa barang di SRL dari Admin Dept. Barang yang tidak sesuai bisa <b>dikeluarkan</b> (wajib alasan, kembali ke Pool Admin Dept), lalu tekan <b>Validasi SRL</b>.', '<b>Kedatangan</b>: pilih SRL (cari, filter, atau tombol ‹ ›), lalu catat barang yang tiba. Lengkap semua? Tekan <b>Semua datang sesuai jumlah</b>.', '<b>Serah terima</b>: barang dikelompokkan per penerima. Tekan <b>Serahkan semua</b> untuk satu penerima, atau kirim pengingat WA.', '<b>Master item</b>: tambah atau ubah barang (kode, satuan, lead time, buffer). Data asli bisa ditempel dari Excel lewat <b>Impor dari Excel</b>.', '<b>Pengguna</b>: kelola akun dan nomor WhatsApp.'],
+  'Admin Dept': ['<b>Buat ERO</b>: centang request, input article dan qty ke ERO, lalu simpan nomor SRL di sini. SRL lalu divalidasi Admin Warehouse; barang yang dikeluarkan kembali ke Pool.', '<b>SRL</b>: pantau barang yang sudah datang. Tutup sisa jika supplier tidak mengirim.', '<b>Semua request</b>: cari request departemen Anda.', '<b>Pemohon</b>: tambah, ubah nama, atau nonaktifkan pemohon; banyak nama sekaligus lewat <b>Impor banyak</b> (tempel kolom ID dan Nama dari Excel). Pemohon dipilih di form request; yang nonaktif tidak muncul di pilihan.', '<b>Pengguna</b>: kelola akun dan nomor WhatsApp.'],
+  'Admin Warehouse': ['<b>Validasi SRL</b>: periksa barang di SRL dari Admin Dept. Barang yang tidak sesuai bisa <b>dikeluarkan</b> (wajib alasan, kembali ke Pool Admin Dept), lalu tekan <b>Validasi SRL</b>.', '<b>Kedatangan</b>: pilih SRL (cari, filter, atau tombol ‹ ›), lalu catat barang yang tiba. Lengkap semua? Tekan <b>Semua datang sesuai jumlah</b>.', '<b>Serah terima</b>: barang dikelompokkan per pemohon (cari dengan nama). Tekan <b>Serahkan semua</b> untuk satu penerima, atau kirim pengingat WA.', '<b>Master item</b>: tambah atau ubah barang (kode, satuan, lead time, buffer). Data asli bisa ditempel dari Excel lewat <b>Impor dari Excel</b>.', '<b>Pengguna</b>: kelola akun dan nomor WhatsApp.'],
 }
 
 export function HelpSheet() {

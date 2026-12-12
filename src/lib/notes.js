@@ -40,7 +40,7 @@ export function incomingNotes(prev, next, meId) {
   const rChanged = new Set()
   next.R.filter(r => r.by == meId && rOld.has(r.id) && rOld.get(r.id) !== r.st).forEach(r => {
     rChanged.add(r.id)
-    out.push(`${r.id}: ${r.st}${r.st == 'Ditolak' && r.cat ? ` (${r.cat})` : ''}`)
+    out.push(`${r.id}${r.pemohon ? ` (${sn.pemohonName(r)})` : ''}: ${r.st}${r.st == 'Ditolak' && r.cat ? ` (${r.cat})` : ''}`)
   })
   next.I.filter(i => mine.has(i.req) && !rChanged.has(i.req) && iOld.has(i.id) && iOld.get(i.id) !== i.status).forEach(i =>
     out.push(`${sn.mi(i.kode)?.n || i.kode}: ${i.status}`)
@@ -70,4 +70,5 @@ export const AKSI = {
   lepas: 'pelepasan tahan', simpanSrl: 'SRL', tutup: 'penutupan sisa', datang: 'kedatangan barang',
   datangAll: 'kedatangan barang', serah: 'serah terima', serahAll: 'serah terima', saveMaster: 'master item',
   importMaster: 'impor master item', isiArticle: 'article number item baru', keluarkan: 'pengeluaran barang dari SRL', validasiSrl: 'validasi SRL', ingat: 'pengingat', ingatAll: 'pengingat',
+  savePemohon: 'data pemohon', importPemohon: 'impor pemohon', hapusPemohon: 'penghapusan pemohon',
 }

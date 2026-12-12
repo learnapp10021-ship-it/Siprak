@@ -6,6 +6,7 @@ import { D, sum } from './utils'
 // Aksi dan server memakai makeSel(db) biasa karena db berubah di tengah aksi (cache akan basi).
 export function makeSel(db, { cache = false } = {}) {
   const { U, M, R, I, K, L, KD, SR, RM } = db
+  const PM = db.PM || [] // data lama / Apps Script belum punya tabel pemohon
 
   const live = i => !['Ditolak', 'Dibatalkan'].includes(i.status)
 
@@ -34,6 +35,15 @@ export function makeSel(db, { cache = false } = {}) {
 
   const user = cache ? firstBy(U, 'id') : id => U.find(u => u.id == id)
   const nm = id => user(id)?.n || id
+  const pmOf = cache ? firstBy(PM, 'id') : id => PM.find(p => p.id == id)
+  // Pemohon sebuah request: pemohon pilihan (id di tabel pemohon); kosong = pemilik akun (request lama).
+  // Nama pemohon nonaktif atau terhapus tetap dibaca dari tabelnya, jadi request lama selalu menampilkan namanya.
+  const pemohonId = r => (r && (r.pemohon || r.by)) || ''
+  const pemohonName = r => (!r ? '' : r.pemohon ? pmOf(r.pemohon)?.n || r.pemohon : nm(r.by))
+  // Penerima di serahterima.to: id pemohon, atau id akun (serah terima lama)
+  // Nomor WA untuk pemohon: nomor akun yang mengajukan request atas namanya (akun bersama); id akun biasa dipakai langsung
+  const waPemohon = id => { const r = (db.R || []).find(x => x.pemohon == id); return (db.HP || {})[r ? r.by : id] || '' }
+  const toName = id => pmOf(id)?.n || nm(id)
   const mi = cache ? firstBy(M, 'k') : k => M.find(m => m.k == k)
   const KN = cache ? firstBy(K, 'id') : id => K.find(k => k.id == id)
   const RQ = cache ? firstBy(R, 'id') : id => R.find(r => r.id == id)
@@ -162,7 +172,7 @@ export function makeSel(db, { cache = false } = {}) {
   const poolOf = d => poolAll(d).filter(i => !i.tahan)
 
   return {
-    user, nm, mi, KN, RQ, SRLof, live, total, datang, sisa, ord, berhak, diambil, siap,
+    user, nm, pmOf, pemohonId, pemohonName, toName, waPemohon, mi, KN, RQ, SRLof, live, total, datang, sisa, ord, berhak, diambil, siap,
     itemsOf, takenOf, itemDone, reqEnd,
     deptOf, lastArrival, firstArrival, st, progress, antrian, poolAll, poolOf,
     reminders: itemId => RM.filter(x => x.item == itemId),

@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useApp, newLine } from '../store'
 import { Hd, Pill, Confirm } from '../components/ui'
 import { Dialog } from '../components/Dialog'
+import { PemohonPicker } from '../components/PemohonPicker'
 import { ItemSheet } from '../components/ItemSheet'
 import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { seringDipesan, mesinSering, indexFor, searchItems, segments } from '../lib/itemSearch'
@@ -29,7 +30,7 @@ const Seg = ({ label, value, opts, onChange }) => (
 
 // Buat request di HP, satu layar: cari barang di kolom atas (hasil muncul langsung di bawahnya), ketuk untuk menambah,
 // lalu ketik jumlah di barisnya. Tanggal terisi otomatis; tipe, prioritas, mesin, spek, dan keterangan ada di sheet "detail" yang hanya dibuka bila perlu.
-export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
+export function NewMobile({ db, sel, me, pm, f, set, setUi, sats }) {
   const { act, toast } = useApp()
   const [tried, setTried] = useState(false)
   const [q, setQ] = useState('')
@@ -97,7 +98,15 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
     else { setArm(i); setTimeout(() => setArm(a => (a == i ? -1 : a)), 3000) }
   }
 
+  // Departemen yang punya daftar pemohon: pemohon wajib dipilih sebelum request dikirim.
+  const pmBad = !!(pm && pm.need && !(pm.value && pm.list.some(p => p.id == pm.value)))
   const submit = async status => {
+    if (pmBad) {
+      setTried(true)
+      toast('Pilih pemohon terlebih dahulu.', true)
+      setTimeout(() => { const el = document.getElementById('nr-pemohon'); el?.scrollIntoView?.({ block: 'center' }); el?.focus() }, 0)
+      return
+    }
     if (!lines.length) { toast('Tambahkan minimal satu barang dulu.', true); document.getElementById('nm-cari')?.focus(); return }
     const first = info.findIndex(l => Object.keys(l.E).length)
     if (first >= 0) {
@@ -109,9 +118,9 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
       else setDetail(i)
       return
     }
-    if (await act('saveRequest', { status, lines: lines.map(l => l.x), me })) {
+    if (await act('saveRequest', { status, lines: lines.map(l => l.x), me, pemohon: pm && pm.need ? pm.value : '' })) {
       setTried(false)
-      setUi({ draft: [newLine()], tab: 'req' })
+      setUi({ draft: [newLine()], tab: 'req', pemohon: '' })
     }
   }
 
@@ -120,6 +129,15 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
   return (
     <div className="nm">
       <Hd t="Buat request" s={boss ? 'Diajukan ke ' + boss.n : 'Belum ada atasan. Hubungi admin departemen.'} />
+
+      {pm && pm.need ? (
+        <section className={'nm-pm' + (tried && pmBad ? ' bad' : '')} aria-label="Pemohon">
+          <label className="nm-lb" htmlFor="nr-pemohon">Pemohon (wajib)</label>
+          <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={pm.set} invalid={tried && pmBad} describedBy={tried && pmBad ? 'nr-pemohon-e' : undefined} />
+          {tried && pmBad ? <span className="hint" id="nr-pemohon-e" role="alert">Pilih pemohon.</span> : null}
+          {!pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan di menu Pemohon.</p> : null}
+        </section>
+      ) : null}
 
       <div className="nm-q">
         <input

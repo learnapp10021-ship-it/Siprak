@@ -30,6 +30,16 @@ eko.prod|Eko Nugroho|Produksi|User|budi.spv`,
     'agus.spv': '6281234560013', 'dika.prod': '6281234560014', 'lina.mt': '6281234560015',
     'eko.prod': '6281234560016',
   }
+  // Daftar pemohon departemen (dipilih di form request). MT-006 nonaktif: tidak muncul di pilihan, tetap tampil di request lama.
+  const PM = T(
+    `MT-001|Agus Salim|Maintenance|1
+MT-002|Bambang Irawan|Maintenance|1
+MT-003|Cahyo Nugroho|Maintenance|1
+MT-004|Dedi Kurniawan|Maintenance|1
+MT-005|Eka Putra|Maintenance|1
+MT-006|Fajar Ramadhan|Maintenance|0`,
+    ['id', 'n', 'dept', 'aktif']
+  )
   const M = T(
     `SRG-001|Sarung Tangan Kain|Pasang|0|0|3
 SRG-002|Masker KN95|Box|1|0|3
@@ -288,7 +298,7 @@ ITM-002|20|andi.prod`,
     ], B, JI)
 
     // Serah terima: hitung jatah dengan aturan aplikasi supaya tidak melebihi jatah
-    const sl = makeSel({ U, HP, M, R, I, K, L, KD, SR, RM: [] })
+    const sl = makeSel({ U, HP, M, R, I, K, L, KD, SR, RM: [], PM })
     const to = it => R.find(r => r.id == it.req).by
     const serah = (it, q, d) => q > 0 && SR.push({ item: it.id, qty: String(q), to: to(it), tgl: addDays(B, d) })
     I.filter(i => ['SRL-2611-007'].includes(sl.KN(i.kon)?.srl)).forEach((i, n) => serah(i, sl.siap(i), -6 + (n % 3)))
@@ -296,7 +306,15 @@ ITM-002|20|andi.prod`,
     I.filter(i => sl.KN(i.kon)?.srl == 'SRL-2611-011').forEach((i, n) => serah(i, n == 0 ? Math.floor(sl.siap(i) / 2) : 0, 0))
   }
 
-  const db = { U, HP, M, R, I, K, L, KD, SR, RM: [] }
+  const db = { U, HP, M, R, I, K, L, KD, SR, RM: [], PM }
+  // Pemohon pilihan (akun User bersama): request Maintenance yang belum punya serah terima diajukan atas nama pemohon aktif secara bergantian
+  const adaSerah = new Set(db.I.filter(i => SR.some(x => x.item == i.id)).map(i => i.req))
+  const aktifPm = PM.filter(p => p.aktif == '1')
+  R.filter(r => (U.find(u => u.id == r.by) || {}).dept == 'Maintenance' && !adaSerah.has(r.id) && r.st != 'Draft')
+    .forEach((r, n) => { r.pemohon = aktifPm[n % aktifPm.length].id })
+  // Satu request lama atas nama pemohon yang kini nonaktif: namanya tetap tampil
+  const lama = R.find(r => (U.find(u => u.id == r.by) || {}).dept == 'Maintenance' && !adaSerah.has(r.id) && r.st != 'Draft')
+  if (lama) lama.pemohon = 'MT-006'
   // Contoh riwayat pengingat
   const sel = makeSel(db)
   db.I.filter(i => i.status == 'Sudah di ERO' && sel.siap(i) > 0).forEach((i, n) => {

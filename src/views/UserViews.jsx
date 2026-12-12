@@ -3,11 +3,11 @@ import { useApp, newLine } from '../store'
 import { Hd, Empty, ReqCard, useMore } from '../components/ui'
 import { lineErrors } from '../lib/actions'
 import { useOwnRequests } from '../lib/useOwnRequests'
-import { NewWide } from './NewRequestWide'
 import { NewMobile } from './NewRequestMobile'
+import { NewDesktop } from './NewRequestDesktop'
 import { useMedia } from '../lib/useMedia'
 import { CATS, CAT_ORDER, bySiapFirst, itemCat, reqSummary } from '../lib/reqStage'
-import { TODAY, addDays, days } from '../lib/utils'
+import { D, TODAY, addDays, days, samaDept, pmAktif } from '../lib/utils'
 import './reqsaya.css'
 
 // Hanya request yang belum 100%. Yang sudah selesai, ditolak, atau dibatalkan pindah ke tab Histori.
@@ -104,11 +104,21 @@ const FIELDS = ['kode', 'nama', 'um', 'qty', 'datang', 'pakai']
 export function VNew() {
   const { db, sel, ui, setUi, me, act, toast } = useApp()
   const [tried, setTried] = useState(false)
-  const wide = useMedia('(min-width:1024px)') // desktop: kartu per barang + ringkasan kanan; HP: NewRequestMobile (cari, pilih banyak, atur jumlah)
+  const [open, setOpen] = useState(0) // hanya satu barang yang terbuka; lainnya jadi baris ringkas
+  const wide = useMedia('(min-width:1024px)') // desktop: daftar kiri + panel isian; HP: kartu satu per satu
   const f = ui.draft
   if (me.off) return <Empty>Akun Anda nonaktif. Hubungi admin departemen untuk mengaktifkan kembali.</Empty>
 
   const sats = [...new Set(db.M.map(m => m.sat).filter(Boolean))].sort()
+  // Pemohon: wajib bila departemen sudah punya daftar pemohon. Hanya yang aktif yang bisa dipilih.
+  const semua = (db.PM || []).filter(p => samaDept(p.dept, me.dept))
+  const pm = {
+    list: semua.filter(pmAktif).sort((a, b) => a.n.localeCompare(b.n, 'id')),
+    need: semua.length > 0,
+    value: ui.pemohon || '',
+    set: v => setUi({ pemohon: v }),
+    err: tried && semua.length > 0 && !(ui.pemohon && semua.some(p => p.id == ui.pemohon && pmAktif(p))) ? 'Pilih pemohon.' : '',
+  }
   const set = (i, k, v) =>
     setUi(s => {
       const draft = s.draft.map((x, n) => (n == i ? { ...x, [k]: v } : x))
@@ -120,26 +130,33 @@ export function VNew() {
       if (k == 'baru') draft[i] = v ? { ...draft[i], kode: '' } : { ...draft[i], nama: '', um: '' }
       return { draft }
     })
-  // Form baru dikosongkan HANYA setelah server memverifikasi data tersimpan
-  const save = async status => {
-    // Aturan yang sama dengan server (lineErrors): tandai kolom yang salah dan pindahkan fokus ke yang pertama
+  // Aturan yang sama dengan server (lineErrors): tandai kolom yang salah dan pindahkan fokus ke yang pertama
+  const check = () => {
     const errs = f.map(x => lineErrors(sel, x))
     const i = errs.findIndex(e => Object.keys(e).length)
-    if (i >= 0) {
-      setTried(true)
-      const fld = FIELDS.find(k => errs[i][k])
-      setTimeout(() => document.getElementById(`nr-${i}-${fld}`)?.focus(), 0)
-      toast('Lengkapi isian yang belum benar (lihat pesan di bawah kolom).', true)
-      return
+    const pmBad = pm.need && !(ui.pemohon && pm.list.some(p => p.id == ui.pemohon))
+    if (i < 0 && !pmBad) return true
+    setTried(true)
+    if (pmBad) {
+      setTimeout(() => document.getElementById('nr-pemohon')?.focus(), 0)
+      toast('Pilih pemohon terlebih dahulu.', true)
+      return false
     }
-    if (await act('saveRequest', { status, lines: f, me })) {
+    setOpen(i)
+    const fld = FIELDS.find(k => errs[i][k])
+    setTimeout(() => document.getElementById(`nr-${i}-${fld}`)?.focus(), 0)
+    toast('Lengkapi isian yang belum benar (lihat pesan di bawah kolom).', true)
+    return false
+  }
+  // Form baru dikosongkan HANYA setelah server memverifikasi data tersimpan
+  const save = async status => {
+    if (!check()) return
+    if (await act('saveRequest', { status, lines: f, me, pemohon: ui.pemohon || '' })) {
       setTried(false)
-      setUi({ draft: [newLine()], tab: 'req' })
+      setUi({ draft: [newLine()], tab: 'req', pemohon: '' })
     }
   }
 
-
-  if (wide) return <NewWide db={db} sel={sel} me={me} f={f} set={set} setUi={setUi} tried={tried} save={save} sats={sats} />
-
-  return <NewMobile db={db} sel={sel} me={me} f={f} set={set} setUi={setUi} sats={sats} />
+  const Form = wide ? NewDesktop : NewMobile
+  return <Form db={db} sel={sel} me={me} pm={pm} f={f} set={set} setUi={setUi} tried={tried} check={check} save={save} sats={sats} open={open} setOpen={setOpen} />
 }

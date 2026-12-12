@@ -169,3 +169,30 @@ Keamanan dan perilaku:
 - Pengiriman bersifat asinkron: "terkirim" berarti **Fonnte menerima pesan**; pengiriman akhir ke WhatsApp tergantung status device Fonnte.
 - Pesan dikirim hanya bila unggahan kedatangan lewat tombol Simpan di aplikasi. Pencatatan kedatangan manual satu per satu tidak memicu WhatsApp.
 - Fungsi SQL diuji pada PostgreSQL 16 lokal (tiruan `auth.jwt()` dan `pg_net`); pengiriman ke Fonnte sungguhan belum diuji. Gunakan **Kirim pesan uji** setelah mengisi token.
+
+## Penyimpanan database dan backup
+
+Menu **Penyimpanan** (Admin Warehouse dan Admin Dept) menampilkan sisa ruang database (paket Free: 500 MB), ukuran per tabel (termasuk schema arsip/backup), dan tombol backup. Admin juga melihat **banner kuning** saat terpakai ≥ 70% dan **banner merah** saat ≥ 90%.
+
+**Jalankan `supabase/migrasi-penyimpanan.sql`** di SQL Editor (sekali; aman diulang). Tanpa itu halaman menampilkan "Database belum diperbarui". Batas paket ada di fungsi `nrb_db_limit_bytes()` (ubah angkanya bila pindah ke Pro).
+
+Backup:
+- **Snapshot di database** (`backup.run`): tiap hari 03:00 WIB lewat pg_cron (aktifkan ekstensi `pg_cron` di Database > Extensions, lalu jalankan ulang berkas), atau tombol **Snapshot sekarang**. Isi: users, request, item, konsolidasi, srl, kedatangan, serahterima, pengingat (master tidak ikut: bisa diimpor ulang). Disimpan 7 hari, maksimal 14 snapshot. Dilewati bila database ≥ 95% penuh. Schema `backup` tertutup untuk klien dan API.
+- **Unduh backup (Excel)**: satu sheet per tabel (termasuk master dan monitor). Ini salinan di luar Supabase. Saat penyimpanan **merah**, file ini diunduh otomatis di perangkat admin yang membuka aplikasi (paling sering sekali per 24 jam per perangkat).
+- Snapshot memakai ruang database yang sama; jangan mengandalkannya saja.
+
+Memulihkan satu tabel dari snapshot (jalankan manual di SQL Editor, setelah memeriksa isinya):
+
+```sql
+select at, tbl, n from backup.snap order by at desc, tbl;                       -- pilih snapshot
+select data from backup.snap where tbl = 'item' order by at desc limit 1;        -- lihat isinya
+-- contoh pulihkan baris yang terhapus (tabel item), tanpa menimpa baris yang masih ada:
+insert into public.item
+select x.* from backup.snap s, jsonb_populate_recordset(null::public.item, s.data) x
+where s.tbl = 'item' and s.at = (select max(at) from backup.snap where tbl = 'item')
+on conflict do nothing;
+```
+
+Diuji di PostgreSQL 16 lokal: hak akses (User biasa dan klien langsung ditolak), snapshot, jeda 1 jam, pemangkasan 7 hari / 14 snapshot, dan berhenti saat penuh. Belum diuji ke Supabase asli; pg_cron tidak tersedia di lingkungan uji.
+
+Catatan: database produksi sudah punya fungsi `arsip_ambil`, `arsip_hapus`, `arsip_final` dan tabel arsip yang definisinya tidak ada di repo ini. Pemindahan data lama ke spreadsheet belum dibuat; perlu dilihat dulu apa yang dilakukan fungsi-fungsi itu.

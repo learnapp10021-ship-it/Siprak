@@ -115,6 +115,45 @@ export function cleanMaster(r) {
   else if (!flagOk(konsV)) err = 'Konsinyasi harus 1/0 atau Ya/Tidak (nilai "' + String(konsV).trim() + '" tidak dikenal)'
   return { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, err }
 }
+// Pemohon (orang yang butuh barang) dalam satu akun User bersama. Tabel pemohon: id, n, dept, aktif ('1'/'0').
+// aktif kosong dianggap aktif; hanya '0' yang menonaktifkan.
+export const pmAktif = p => !!p && String(p.aktif == null ? '1' : p.aktif).trim() !== '0'
+// Kunci pembanding ID pemohon: tanpa beda huruf besar/kecil dan spasi ganda
+export const pmKey = id => String(id == null ? '' : id).trim().replace(/\s+/g, ' ').toLowerCase()
+export const samaDept = (a, b) => pmKey(a) === pmKey(b)
+export function cleanPemohon(r) {
+  const id = String(r.id == null ? '' : r.id).trim().replace(/\s+/g, ' ')
+  const n = String(r.n == null ? '' : r.n).trim().replace(/\s+/g, ' ')
+  let err = ''
+  if (!id) err = 'ID kosong'
+  else if (id.length > 30) err = 'ID maksimal 30 karakter'
+  else if (!n) err = 'Nama kosong'
+  else if (n.length > 80) err = 'Nama maksimal 80 huruf'
+  return { id, n, err }
+}
+// Judul kolom yang dikenali; tanpa judul, urutan kolom: ID | Nama
+const HDR_PM = {
+  id: ['id', 'nik', 'no', 'no.', 'no id', 'id pemohon', 'nomor', 'kode', 'nomor induk', 'no induk'],
+  n: ['nama', 'name', 'nama pemohon', 'nama lengkap', 'nama karyawan'],
+}
+// Tempel dari Excel (kolom: ID, Nama). Pemisah: tab, ; | atau koma. Baris judul dikenali otomatis.
+export function parsePemohon(text) {
+  // Awal baris tidak dipangkas: sel ID yang kosong (baris diawali tab) harus tetap terbaca sebagai ID kosong
+  const lines = String(text || '').split(/\r?\n/).filter(l => l.trim())
+  if (!lines.length) return []
+  const sep = [/\t/, /;/, /\|/, /,/].find(re => re.test(lines[0])) || /\t/
+  return parsePemohonRows(lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, ''))))
+}
+export function parsePemohonRows(rows0) {
+  const rows = rows0.filter(r => r.some(c => String(c ?? '').trim() !== '')).map(r => r.map(c => String(c ?? '').trim()))
+  if (!rows.length) return []
+  const h = rows[0].map(c => c.toLowerCase().replace(/\s+/g, ' '))
+  const ci = h.findIndex(c => HDR_PM.id.includes(c))
+  const cn = h.findIndex(c => HDR_PM.n.includes(c))
+  if (ci >= 0 && cn >= 0 && ci !== cn) return rows.slice(1).map(c => cleanPemohon({ id: c[ci], n: c[cn] }))
+  return rows.map(c => cleanPemohon({ id: c[0], n: c[1] }))
+}
+
 // Urutan kolom: Kode | Nama | Satuan | Buffer | Konsinyasi | Lead time (hari). Pemisah: tab, ; | atau koma.
 const HDR = {
   k: ['kode', 'code', 'item', 'part no', 'part number', 'article', 'article number', 'item number'],

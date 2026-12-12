@@ -94,3 +94,4 @@
 .nm .fbar .btn.alt{flex:1}
 .nm .fbar .btn:not(.alt){flex:1.6}
 #app:has(.nm .fbar) ~ #toast{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
+.nm-pm{margin:0 0 12px}.nm-pm .nm-lb{display:block;margin-bottom:8px}

@@ -2,6 +2,7 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } f
 import { useApp } from '../store'
 import { D, TODAY, isBaru } from '../lib/utils'
 import { reqStage, reqSummary } from '../lib/reqStage'
+import { deptChoices } from '../config'
 
 export const Pill = ({ t, children }) => <span className={`pill ${t}`}>{children}</span>
 export const Hd = ({ t, s }) => (
@@ -145,7 +146,7 @@ export const ItemCard = memo(function ItemCard({ it }) {
               </dl>
             ) : null}
             {ss.map((s, n) => (
-              <div key={n}><small className="mut">Diambil {s.qty} oleh {sel.nm(s.to)}</small></div>
+              <div key={n}><small className="mut">Diambil {s.qty} oleh {sel.toName(s.to)}</small></div>
             ))}
           </div>
         </div>
@@ -171,7 +172,7 @@ export const ReqCard = memo(function ReqCard({ r, mode }) {
   return (
     <div className="row">
       <div className="between">
-        <div><b>{r.id}</b> <small>{D(r.tgl)}{mode != 'own' ? ', ' + sel.nm(r.by) : ''}</small></div>
+        <div><b>{r.id}</b> <small>{D(r.tgl)}{mode != 'own' ? ', ' + sel.pemohonName(r) : (r.pemohon ? ', ' + sel.pemohonName(r) : '')}</small></div>
         <Pill t={stage ? stage.t : TONE[r.st]}>{stage ? stage.l : r.st}</Pill>
       </div>
       {r.cat ? <small className="mut">Catatan atasan: {r.cat}</small> : null}
@@ -259,7 +260,7 @@ export function useSrlPick(g, sel, prog) {
     })
     return o
   }, [g, sel, prog])
-  const depts = useMemo(() => [...new Set(Object.values(meta).map(m => m.dept).filter(Boolean))].sort(), [meta])
+  const depts = useMemo(() => deptChoices(Object.values(meta).map(m => m.dept).filter(Boolean)), [meta])
   const lateN = useMemo(() => Object.values(meta).filter(m => m.late).length, [meta])
   // teks pencarian dibuat sekali, malas: hanya saat ada kata kunci pertama kali
   const q = useDeferredValue(f.q).trim().toLowerCase()

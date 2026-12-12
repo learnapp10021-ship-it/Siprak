@@ -163,14 +163,15 @@ function SerahCard({ i, grouped }) {
   const [q, setQ] = useState(String(b))
   const w = days(sel.lastArrival(i.kon) || TODAY)
   const n = sel.reminders(i.id).length
-  const hp = db.HP[r.by]
-  const first = sel.nm(r.by).split(' ')[0]
-  const msg = 'Halo ' + sel.nm(r.by) + ', ' + b + ' ' + m.sat + ' ' + m.n + ' sudah siap diambil di Warehouse.'
+  const pname = sel.pemohonName(r)
+  const hp = sel.waPemohon(sel.pemohonId(r))
+  const first = pname.split(' ')[0]
+  const msg = 'Halo ' + pname + ', ' + b + ' ' + m.sat + ' ' + m.n + ' sudah siap diambil di Warehouse.'
   return (
     <div className="row">
       <div className="between"><b>{m.n}</b><span>{b} {m.sat}</span></div>
       <small className="mut">
-        {grouped ? '' : 'PIC ' + sel.nm(r.by) + ', ' + sel.user(r.by).dept + ', '}pakai {D(i.pakai)}. Dipesan {i.qty}.
+        {grouped ? '' : 'PIC ' + pname + ', ' + (sel.user(r.by)?.dept || '') + ', '}pakai {D(i.pakai)}. Dipesan {i.qty}.
       </small><br />
       <Pill t={w >= 3 ? 't-warn' : 't-gray'}>Di gudang {w} hari</Pill>{' '}
       {n ? <Pill t="t-info">Diingatkan {n} kali</Pill> : null}
@@ -227,17 +228,17 @@ function SerahSrl({ no, items }) {
   const [q, setQ] = useState('')
   const key = useDeferredValue(q).trim().toLowerCase()
   const shown = key
-    ? items.filter(i => (sel.mi(i.kode).n + ' ' + i.kode + ' ' + sel.nm(sel.RQ(i.req).by)).toLowerCase().includes(key))
+    ? items.filter(i => (sel.mi(i.kode).n + ' ' + i.kode + ' ' + sel.pemohonName(sel.RQ(i.req))).toLowerCase().includes(key))
     : items
   // kelompokkan per penerima (PIC); urutan kelompok mengikuti kebutuhan paling dekat
   const grp = new Map()
   shown.forEach(i => {
-    const by = sel.RQ(i.req).by
+    const by = sel.pemohonId(sel.RQ(i.req))
     if (!grp.has(by)) grp.set(by, [])
     grp.get(by).push(i)
   })
   const p = progSrh(db, sel)(no)
-  const total = new Set(items.map(i => sel.RQ(i.req).by)).size
+  const total = new Set(items.map(i => sel.pemohonId(sel.RQ(i.req)))).size
   return (
     <>
       <SrlHead no={no} s={sel.SRLof(no)} pct={p.pct} sub={`${items.length} barang siap untuk ${total} penerima. ${p.text}.`} />
@@ -245,7 +246,7 @@ function SerahSrl({ no, items }) {
       {[...grp.entries()].map(([by, a]) => (
         <div key={by} style={{ display: 'contents' }}>
           <div className="pic">
-            <span><b>{sel.nm(by)}</b> <small className="mut">{sel.user(by).dept}, {a.length} barang</small></span>
+            <span><b>{sel.toName(by)}</b> <small className="mut">{sel.pmOf(by)?.dept || sel.user(by)?.dept || sel.user(sel.RQ(a[0].req).by)?.dept}, {a.length} barang</small></span>
             {a.length > 1 && (
               <Confirm className="btn alt" onConfirm={() => act('serahAll', a.map(i => i.id))}>Serahkan semua ({a.length})</Confirm>
             )}
