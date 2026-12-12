@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useApp, newLine } from '../store'
 import { Hd, Pill, Confirm } from '../components/ui'
 import { Dialog } from '../components/Dialog'
@@ -149,13 +149,15 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
                       <button type="button" aria-label="Tambah jumlah" onClick={() => bump(i, x, 1)}>+</button>
                       <span className="nm-u">{unit}</span>
                     </div>
-                    <button type="button" className={'nm-dt' + (E.datang || E.pakai ? ' need' : '')} onClick={() => setDetail(i)}>
+                    <button type="button" className={'nm-dt' + (tried && (E.datang || E.pakai) ? ' need' : '')} onClick={() => setDetail(i)}>
                       {x.datang ? 'Butuh ' + D(x.datang) : 'Isi tanggal butuh'}
                     </button>
                   </div>
                   {tried && !full
                     ? <p className="nm-s bad" id={`nr-${i}-qty-e`} role="alert">{E[fk] || 'Lengkapi isian yang belum benar.'}</p>
-                    : <p className={'nm-s ' + (full ? 'ok' : 'mut')}>{full ? 'Lengkap' : 'Lengkapi: ' + miss.map(k => LABEL[k] || k).join(', ')}</p>}
+                    : full
+                      ? <p className="nm-s ok">Lengkap</p>
+                      : <button type="button" className="nm-s nm-todo" onClick={() => setDetail(i)}>Lengkapi: {miss.map(k => LABEL[k] || k).join(', ')} ›</button>}
                 </li>
               )
             })}
@@ -170,11 +172,13 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
           <button type="button" className="btn" onClick={() => setPick('tambah')}>Cari barang</button>
         </div>
       )}
-      <div className="fbar" role="group" aria-label="Simpan request">
-        <span className="fbar-n"><b>{lines.length}</b> barang{lines.length ? <small className="mut"> · {lengkap} lengkap</small> : null}</span>
-        <button className="btn alt" onClick={() => submit('Draft')}>Simpan draft</button>
-        <button className="btn" onClick={() => submit('Menunggu Approval')}>Ajukan ke atasan</button>
-      </div>
+      {lines.length ? (
+        <div className="fbar" role="group" aria-label="Simpan request">
+          <span className="fbar-n"><b>{lines.length}</b> barang <small className="mut">· {lengkap} lengkap</small></span>
+          <button className="btn alt" onClick={() => submit('Draft')}>Simpan draft</button>
+          <button className="btn" onClick={() => submit('Menunggu Approval')}>Ajukan ke atasan</button>
+        </div>
+      ) : null}
 
       {pick == 'tambah' ? (
         <ItemSheet items={db.M} sering={sering} taken={taken} title="Tambah barang" onDone={addCodes} onBaru={addBaru} onClose={() => setPick('')} />
@@ -195,6 +199,12 @@ export function NewMobile({ db, sel, me, f, set, setUi, sats }) {
 // Sheet detail satu barang: tipe, prioritas, tanggal (dengan pilihan cepat), spek, mesin, keterangan.
 function LineDetail({ i, x, m, E, sats, mesinOpts, set, canCopy, canDelete, onGanti, onCopy, onDelete, onClose, bump, unit, sisa }) {
   const id = k => `nr-${i}-${k}`
+  // Buka popup -> kursor langsung di kolom jumlah (kalau masih kosong), supaya cukup mengetik angka.
+  useEffect(() => {
+    if (x.qty !== '' && x.qty != null) return
+    const t = setTimeout(() => document.getElementById(`nr-${i}-dqty`)?.focus({ preventScroll: true }), 120)
+    return () => clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const min = x.baru ? TODAY : m ? addDays(TODAY, +m.lead) : TODAY
   const nonBuf = x.baru || (m && m.buf == '0')
   const quick = [...new Set([min, addDays(min, 7), addDays(min, 14), addDays(min, 30)])]

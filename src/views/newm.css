@@ -52,3 +52,13 @@
 /* ruang pesan galat dicadangkan agar tata letak tidak melompat */
 .nm-sheet .f label,.nm-sheet .nm-seg{min-height:0}
 @media (min-width:480px){.sheet.nm-sheet{height:auto;max-height:90dvh;min-height:60dvh}}
+
+/* Audit UX: tombol bawah rapi, label seragam, status yang bisa diketuk */
+.nm .fbar{flex-wrap:wrap;row-gap:8px}
+.nm .fbar-n{flex:1 0 100%;font-size:13px}
+.nm .fbar .btn{min-width:0;white-space:nowrap}
+.nm-lb{color:var(--ink);font-weight:500}
+.nm-todo{display:block;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--brand);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.nm-todo:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}
+/* notifikasi tidak menutupi tombol Simpan/Ajukan */
+#app:has(.nm .fbar) ~ #toast{bottom:calc(184px + env(safe-area-inset-bottom,0px))}
