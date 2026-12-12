@@ -1,4 +1,7 @@
+import { useMemo, useState } from 'react'
 import { ItemPicker } from '../components/ItemPicker'
+import { PasteItems } from '../components/PasteItems'
+import { seringDipesan } from '../lib/itemSearch'
 import { Hd, Pill, Confirm } from '../components/ui'
 import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { newLine } from '../store'
@@ -23,7 +26,25 @@ export function NewWide({ db, sel, me, f, set, setUi, tried, save, sats }) {
   const rows = f.map(x => ({ x, e: lineErrors(sel, x), m: !x.baru && x.kode ? sel.mi(x.kode) : null }))
   const lengkap = rows.filter(r => !Object.keys(r.e).length).length
   const msgs = tried ? rows.flatMap((r, i) => FIELDS.concat(['tipe', 'urgent', 'spek', 'mesin', 'ket']).filter(k => r.e[k]).map(k => `Baris ${i + 1}: ${r.e[k]}`)) : []
-  const add = () => setUi(st => ({ draft: [...st.draft, newLine()] }))
+  const [paste, setPaste] = useState(false)
+  const sering = useMemo(() => seringDipesan(db, me.id, 8), [db, me.id])
+  const fokus = id => setTimeout(() => document.getElementById(id)?.focus(), 30)
+  // Tambah barang: kursor langsung ke kolom barang di baris baru.
+  const add = () => { setUi(st => ({ draft: [...st.draft, newLine()] })); fokus(`nr-${f.length}-kode`) }
+  const blank = x => !x.kode && !x.nama && !x.qty && !x.baru
+  const addPaste = list => {
+    setUi(st => {
+      const draft = [...st.draft]
+      for (const { k, qty, m } of list) {
+        const line = { ...newLine(), kode: k, qty, datang: m ? addDays(TODAY, +m.lead) : '' }
+        const b = draft.findIndex(blank)
+        if (b >= 0) draft[b] = line
+        else if (draft.length < 50) draft.push(line)
+      }
+      return { draft }
+    })
+    setPaste(false)
+  }
   return (
     <>
       <Hd t="Buat request" s="Satu request bisa berisi beberapa barang. Isi tiap barang, lalu ajukan ke atasan" />
@@ -59,7 +80,7 @@ export function NewWide({ db, sel, me, f, set, setUi, tried, save, sats }) {
                   ) : (
                     <div className="fld c8">
                       <label htmlFor={id('kode')}>Barang</label>
-                      <ItemPicker id={id('kode')} label={`Barang, baris ${i + 1}`} items={db.M} value={x.kode} onChange={v => set(i, 'kode', v)} invalid={!!E.kode} describedBy={E.kode ? id('kode') + '-e' : undefined} />
+                      <ItemPicker id={id('kode')} label={`Barang, baris ${i + 1}`} items={db.M} value={x.kode} onChange={v => set(i, 'kode', v)} sering={sering} onPicked={() => fokus(id('qty'))} onBaru={() => set(i, 'baru', true)} invalid={!!E.kode} describedBy={E.kode ? id('kode') + '-e' : undefined} />
                       <Err id={id('kode') + '-e'} m={E.kode} />
                     </div>
                   )}
@@ -124,7 +145,11 @@ export function NewWide({ db, sel, me, f, set, setUi, tried, save, sats }) {
             )
           })}
           <datalist id="nrw-um">{sats.map(u => <option key={u} value={u} />)}</datalist>
-          <button type="button" className="nrw-add" disabled={f.length >= 50} onClick={add}>+ Tambah barang <span className="mut">({f.length} dari 50)</span></button>
+          <div className="nrw-adds">
+            <button type="button" className="nrw-add" disabled={f.length >= 50} onClick={add}>+ Tambah barang <span className="mut">({f.length} dari 50)</span></button>
+            <button type="button" className="nrw-add nrw-paste" disabled={f.length >= 50} onClick={() => setPaste(true)}>Tempel daftar dari Excel</button>
+          </div>
+          {paste ? <PasteItems items={db.M} room={50 - f.filter(x => !blank(x)).length} onDone={addPaste} onClose={() => setPaste(false)} /> : null}
           <p className="mut rg-note">Item baru (belum ada article number) mendapat kode sementara NEW-0001, dst; Admin Warehouse mengisi article number kemudian. Buffer atau non buffer diambil dari master.</p>
         </div>
         <aside className="nrw-side" aria-label="Ringkasan request">

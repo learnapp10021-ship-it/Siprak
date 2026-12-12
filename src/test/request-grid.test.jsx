@@ -91,4 +91,28 @@ describe('Buat request di desktop', () => {
     expect([...container.querySelectorAll('button')].some(b => b.textContent == 'Cari barang')).toBe(true)
     expect([...container.querySelectorAll('select')].every(s => s.options.length < 20)).toBe(true)
   })
+
+  it('setelah memilih barang kursor pindah ke Jumlah; Tambah barang memindahkan kursor ke barang baru', async () => {
+    const { container } = await open(true)
+    const cb = container.querySelector('#nr-0-kode')
+    fireEvent.focus(cb)
+    fireEvent.change(cb, { target: { value: 'bor' } })
+    fireEvent.keyDown(cb, { key: 'Enter' })
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('#nr-0-qty')))
+    fireEvent.click([...container.querySelectorAll('button')].find(b => /Tambah barang/.test(b.textContent)))
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('#nr-1-kode')))
+  })
+
+  it('Tempel daftar dari Excel menambah barang beserta jumlah dan tanggal butuh; baris kosong terisi dulu', async () => {
+    const { container } = await open(true)
+    fireEvent.click([...container.querySelectorAll('button')].find(b => /Tempel daftar/.test(b.textContent)))
+    const dlg = await screen.findByRole('dialog', { name: 'Tempel daftar barang' })
+    fireEvent.change(within(dlg).getByLabelText('Daftar kode dan jumlah'), { target: { value: 'BOR-201\t6\nBOR-202 2\nZZZ-9 1' } })
+    expect(within(dlg).getByText(/baris tidak bisa dibaca/)).toBeTruthy()
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Tambahkan 2 barang' }))
+    await waitFor(() => expect(container.querySelectorAll('.nrc').length).toBe(2)) // baris kosong awal dipakai
+    expect(container.querySelector('#nr-0-qty').value).toBe('6')
+    expect(container.querySelector('#nr-1-qty').value).toBe('2')
+    expect(container.querySelector('#nr-0-datang').value).not.toBe('')
+  })
 })

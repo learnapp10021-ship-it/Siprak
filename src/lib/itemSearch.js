@@ -15,6 +15,15 @@ export function buildIndex(items) {
   })
 }
 
+// Indeks per daftar master (WeakMap): puluhan kolom pemilih barang di desktop memakai indeks yang sama.
+const cache = new WeakMap()
+export function indexFor(items) {
+  if (!items || typeof items != 'object') return buildIndex(items)
+  let ix = cache.get(items)
+  if (!ix) { ix = buildIndex(items); cache.set(items, ix) }
+  return ix
+}
+
 const scoreOf = (e, tokens) => {
   let total = 0
   for (const t of tokens) {
@@ -103,4 +112,35 @@ export function mesinSering(db, meId, limit = 6) {
     if (v && mine.has(i.req)) cnt.set(v, (cnt.get(v) || 0) + 1)
   }
   return [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(x => x[0])
+}
+
+// Tempel daftar dari Excel/WhatsApp: tiap baris "kode[TAB/spasi/;/,]jumlah". Kode dicocokkan tanpa memedulikan huruf besar atau tanda baca.
+// Baris yang kodenya sama digabung (jumlah dijumlahkan). Mengembalikan { rows: [{ k, qty, m }], salah: [{ no, teks, alasan }] }.
+export function parsePaste(text, items) {
+  const byCode = new Map()
+  for (const m of items || []) byCode.set(norm(m.k).replace(/ /g, ''), m)
+  const rows = []
+  const salah = []
+  const at = new Map()
+  String(text || '').split(/\r?\n/).forEach((raw, n) => {
+    const line = raw.trim()
+    if (!line) return
+    let parts
+    if (/[\t;]/.test(line)) parts = line.split(/[\t;]+/)
+    else if (!/\s/.test(line) && (line.match(/,/g) || []).length == 1) parts = line.split(',')
+    else parts = line.split(/\s+/)
+    parts = parts.map(x => x.trim()).filter(Boolean)
+    const m = byCode.get(norm(parts[0]).replace(/ /g, ''))
+    if (!m) { salah.push({ no: n + 1, teks: line, alasan: 'Kode tidak ada di master' }); return }
+    let qty = ''
+    if (parts.length > 1) {
+      const v = parseFloat(parts[parts.length - 1].replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'))
+      if (Number.isFinite(v) && v > 0) qty = v
+      else { salah.push({ no: n + 1, teks: line, alasan: 'Jumlah harus angka lebih dari 0' }); return }
+    }
+    if (at.has(m.k)) { const r = rows[at.get(m.k)]; if (qty !== '') r.qty = (r.qty === '' ? 0 : r.qty) + qty; return }
+    at.set(m.k, rows.length)
+    rows.push({ k: m.k, qty, m })
+  })
+  return { rows, salah }
 }
