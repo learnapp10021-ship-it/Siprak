@@ -130,6 +130,28 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
   const waLog = (limit = 20) => rpcWa('nrb_wa_log', { p_limit: limit })
   const waKedatangan = () => rpcWa('nrb_wa_kedatangan')
 
+  // Penyimpanan dan backup (hanya admin; server menolak peran lain). Pemakaian database, snapshot manual, dan ekspor semua tabel.
+  async function dbUsage() {
+    const { data, error } = await client.rpc('nrb_db_usage')
+    if (error) throw new Error(error.message || String(error))
+    return data
+  }
+  async function backupNow() {
+    const { data, error } = await client.rpc('nrb_backup_now')
+    if (error) throw new Error(error.message || String(error))
+    return data
+  }
+  async function exportTables() {
+    const out = {}
+    for (const k of KEYS) out[TABLES[k].t] = (await fetchTable(k)).map(({ seq, ...r }) => r)
+    try {
+      out.monitor = await monitorList()
+    } catch {
+      // tabel monitor belum ada (migrasi belum dijalankan): tidak ikut diekspor
+    }
+    return out
+  }
+
   // Menu Monitoring (impor laporan Pra RO). Tulis HANYA lewat rpc (server menolak selain Admin Dept); baca dibatasi RLS.
   // batch = penanda satu kali impor; last = bagian terakhir (di sini baris lama milik dept pengimpor dihapus bila replace).
   async function monitorImport(rows, { batch, last = true, replace = true } = {}) {
@@ -484,5 +506,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     }
   }
 
-  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
 }

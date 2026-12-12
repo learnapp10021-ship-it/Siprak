@@ -3,6 +3,7 @@ import { AppProvider, TABS, useApp, useStatus } from './store'
 import { ThemeSwitch } from './components/ThemeSwitch'
 import { Drawer, UserSheet, PicSheet, DetailSheet, HelpSheet } from './components/Overlays'
 import { SaveBar } from './components/SaveBar'
+import { StorageAlert } from './components/StorageAlert'
 import { badgeCounts } from './lib/notes'
 import { VIEWS, preloadTabs } from './views/registry'
 
@@ -28,8 +29,9 @@ const P = {
   layers: 'M12 3l9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   pulse: 'M3 12h4l3-8 4 16 3-8h4',
+  db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
 }
-const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', val: 'shield', dtg: 'truck', srh: 'swap', mst: 'tag', dash: 'grid', stk: 'layers', mon: 'pulse' }
+const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', val: 'shield', dtg: 'truck', srh: 'swap', mst: 'tag', dash: 'grid', stk: 'layers', mon: 'pulse', sys: 'db' }
 const Ico = ({ k }) => (
   <svg className="nv-i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={k === 'more' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={P[k] || P.list} /></svg>
 )
@@ -96,6 +98,7 @@ export function Shell() {
         {ui.help && <HelpSheet />}
         {ui.dpic && <PicSheet />}
         {ui.di && <DetailSheet />}
+        <StorageAlert />
         {/* Suspense di LUAR main yang ber-key: saat pindah tab, layar lama tetap tampil sampai layar baru siap */}
         <Suspense fallback={<main className="v-load" aria-busy="true" aria-label="Memuat tampilan"><div className="skel" /><div className="skel" /><div className="skel s" /></main>}>
           <main key={tab} className={'v-' + tab}><View /></main>
