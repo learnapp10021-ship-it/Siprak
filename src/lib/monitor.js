@@ -131,6 +131,26 @@ export async function readMonitorFile(file) {
   return r
 }
 
+// ---------- Tahap Pra-RO / RO / PO ----------
+export const TAHAP = [['PRA_RO', 'Pra-RO'], ['RO', 'RO'], ['PO', 'PO']]
+export const namaTahap = k => (TAHAP.find(t => t[0] == k) || TAHAP[0])[1]
+export function tahapBaris(x) {
+  const p = norm(x.prog)
+  if (x.po || p == 'po' || p.startsWith('po ') || p.startsWith('po(') || p == 'selesai / closed') return 'PO'
+  if (x.ro || p == 'ro' || p.startsWith('ro ') || p.startsWith('ro(') || p.includes('purchasing')) return 'RO'
+  return 'PRA_RO'
+}
+const urutTahap = k => TAHAP.findIndex(t => t[0] == k)
+// Gabungkan isian manual ke baris impor. Isian manual menang atas No. RO dari laporan.
+export function gabungDok(rows, dok) {
+  const m = new Map((dok || []).map(d => [d.id, d]))
+  return rows.map(r => {
+    const d = m.get(r.id)
+    return { ...r, ro: (d && d.ro) || r.ro || '', po: (d && d.po) || '', ro_manual: (d && d.ro) || '' }
+  })
+}
+const unik = a => [...new Set(a.filter(Boolean))].join(', ')
+
 // Kelompokkan baris per No. Pra RO. Progress kelompok = tahap paling awal di antara barisnya (yang masih tertahan).
 export function kelompok(rows) {
   const m = new Map()
@@ -176,8 +196,10 @@ export function siapkan(groups) {
       const t = terakhir(x.ap)
       if (t && (!last || t[2] > last[2])) last = t
     }
-    const hay = [g.pra, g.src, g.dept, g.pemohon, g.req, ...g.items.map(x => [x.nama, x.kode, x.ket, x.spek, x.ro, x.eam_no].join(' '))].join(' ').toLowerCase()
-    return { ...g, hay, last, urgentAny: g.items.some(x => norm(x.urgent) == 'urgent') }
+    const hay = [g.pra, g.src, g.dept, g.pemohon, g.req, ...g.items.map(x => [x.nama, x.kode, x.ket, x.spek, x.ro, x.po, x.eam_no].join(' '))].join(' ').toLowerCase()
+    // Tahap kelompok = tahap paling awal di antara barangnya
+    const tahap = g.items.map(tahapBaris).sort((a, b) => urutTahap(a) - urutTahap(b))[0]
+    return { ...g, tahap, ro: unik(g.items.map(x => x.ro)), po: unik(g.items.map(x => x.po)), hay, last, urgentAny: g.items.some(x => norm(x.urgent) == 'urgent') }
   })
 }
 
@@ -192,6 +214,7 @@ export function saring(groups, f, t) {
   const need = f.q || []
   return groups.filter(g => {
     if (f.pf && (f.pf == 'late' ? !(g.butuh && g.butuh < t.today && !isSelesaiP(g.prog)) : g.prog != f.pf)) return false
+    if (f.tf && g.tahap != f.tf) return false
     if (f.df && g.dept != f.df) return false
     if (f.sf && g.src != f.sf) return false
     if (f.uf && (f.uf == 'urgent') != g.urgentAny) return false
@@ -216,12 +239,12 @@ export function pengurut(kode) {
 // CSV (dibuka Excel): satu baris per barang dari kelompok yang sedang tampil. BOM supaya huruf Indonesia/simbol tidak rusak.
 export function keCsv(groups) {
   const esc = v => { const s = String(v ?? ''); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
-  const head = ['No. Pra RO', 'Source', 'Departemen RO', 'Pemohon', 'Progress', 'Tgl. Butuh', 'Kode Item', 'Nama Item', 'Qty', 'UM', 'Urgent / Non', 'Persetujuan terakhir', 'Tgl. persetujuan', 'Keterangan']
+  const head = ['No. Pra RO', 'Source', 'Departemen RO', 'Pemohon', 'Progress', 'Tgl. Butuh', 'Kode Item', 'Nama Item', 'Qty', 'UM', 'Urgent / Non', 'Persetujuan terakhir', 'Tgl. persetujuan', 'Keterangan', 'Tahap', 'No. RO', 'No. PO']
   const out = [head.map(esc).join(',')]
   for (const g of groups) {
     for (const x of g.items) {
       const t = terakhir(x.ap)
-      out.push([g.pra, g.src, g.dept, x.pemohon || g.pemohon, x.prog || g.prog, x.butuh || g.butuh, x.kode, x.nama, x.qty, x.um, x.urgent, t ? t[0] : '', t ? t[2] : '', x.ket].map(esc).join(','))
+      out.push([g.pra, g.src, g.dept, x.pemohon || g.pemohon, x.prog || g.prog, x.butuh || g.butuh, x.kode, x.nama, x.qty, x.um, x.urgent, t ? t[0] : '', t ? t[2] : '', x.ket, namaTahap(tahapBaris(x)), x.ro, x.po].map(esc).join(','))
     }
   }
   return '\ufeff' + out.join('\r\n')

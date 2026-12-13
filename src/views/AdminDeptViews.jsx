@@ -28,7 +28,7 @@ function HoldRow({ i, m }) {
   )
 }
 
-function PoolGrid({ p, all, off, flip, setOff, no, setNo, est, setEst, simpan }) {
+function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst, simpan }) {
   const { sel, me, act } = useApp()
   const [fq, setFq] = useState('')
   const [fs, setFs] = useState('')
@@ -122,6 +122,7 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, est, setEst, simpan })
         <div className="erp-form">
           <small className="mut">1. Centang request, lalu input article dan total qty di kiri ke ERO. 2. Isi nomor SRL dari ERO. 3. Simpan; Admin Warehouse akan memvalidasi.</small>
           <label>No. SRL dari ERO<input value={no} onChange={e => setNo(e.target.value)} placeholder="SRL-2611-003" /></label>
+          <label>No. RO (opsional, bila ada)<input value={ro} onChange={e => setRo(e.target.value)} placeholder="Nomor RO" /></label>
           <label>Estimasi datang (opsional)<input type="date" min={TODAY} value={est} onChange={e => setEst(e.target.value)} />{est ? <small className="mut">{D(est)}</small> : null}</label>
           <button className="btn" disabled={!ready.length} onClick={simpan}>Simpan SRL ({ready.length} request)</button>
         </div>
@@ -136,6 +137,7 @@ export function VPool() {
   const [off, setOff] = useState([])
   const [done, setDone] = useState(null)
   const [no, setNo] = useState('')
+  const [ro, setRo] = useState('')
   const [est, setEst] = useState('')
   const d = me.dept
   const p = sel.poolAll(d)
@@ -150,7 +152,7 @@ export function VPool() {
   const simpan = async () => {
     // ids = barang yang terlihat siap diproses; server menolak bila daftar sudah berubah
     const n = ready.length, nomor = no.trim()
-    if (await act('simpanSrl', { no: nomor, est, me, ids: ready.map(i => i.id) })) { setNo(''); setEst(''); setOff([]); setDone({ no: nomor, n }) }
+    if (await act('simpanSrl', { no: nomor, ro: ro.trim(), est, me, ids: ready.map(i => i.id) })) { setNo(''); setRo(''); setEst(''); setOff([]); setDone({ no: nomor, n }) }
   }
   return (
     <>
@@ -161,7 +163,7 @@ export function VPool() {
           <span><button className="btn alt" onClick={() => setUi({ tab: 'kon' })}>Lihat di SRL</button> <button className="btn alt" onClick={() => setDone(null)}>Tutup</button></span>
         </div>
       )}
-      {groups.length > 0 && wide && <PoolGrid {...{ p, all, off, flip, setOff, no, setNo, est, setEst, simpan }} />}
+      {groups.length > 0 && wide && <PoolGrid {...{ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst, simpan }} />}
       {groups.length > 0 && !wide && (
         <div className="row eropanel">
           <b>{new Set(ready.map(i => i.kode)).size} barang dari {new Set(ready.map(i => i.req)).size} request siap dibuat di ERO</b><br />
@@ -175,6 +177,7 @@ export function VPool() {
           </table>
           <div className="grid">
             <label>No. SRL dari ERO<input value={no} onChange={e => setNo(e.target.value)} placeholder="SRL-2611-003" /></label>
+            <label>No. RO (opsional, bila ada)<input value={ro} onChange={e => setRo(e.target.value)} placeholder="Nomor RO" /></label>
             <label>Estimasi datang (opsional)<input type="date" min={TODAY} value={est} onChange={e => setEst(e.target.value)} />{est ? <small className="mut">{D(est)}</small> : null}</label>
           </div>
           <div className="acts"><button className="btn grow" onClick={simpan}>Simpan SRL</button></div>
@@ -209,6 +212,28 @@ export function VPool() {
   )
 }
 
+// No. RO milik satu SRL (dipakai bersama oleh semua barang di SRL itu)
+function RoSrl({ no }) {
+  const { db, act } = useApp()
+  const l = db.L.find(x => x.no == no)
+  const [edit, setEdit] = useState(false)
+  const [v, setV] = useState('')
+  if (!l) return null
+  if (!edit) return (
+    <small className="mut ro-srl">
+      {l.ro ? 'No. RO ' + l.ro + ' ' : ''}
+      <button type="button" className="lnk" onClick={() => { setV(l.ro || ''); setEdit(true) }}>{l.ro ? 'Ubah RO' : '+ No. RO'}</button>
+    </small>
+  )
+  return (
+    <div className="acts">
+      <input value={v} onChange={e => setV(e.target.value)} placeholder="No. RO" aria-label={'No. RO untuk ' + no} />
+      <button type="button" className="eb sm" onClick={async () => { if (await act('setRoSrl', { no, ro: v.trim() })) setEdit(false) }}>Simpan</button>
+      <button type="button" className="eb sm" onClick={() => setEdit(false)}>Batal</button>
+    </div>
+  )
+}
+
 const TH = { 'Validasi Warehouse': ['t-warn', 'Menunggu validasi Warehouse'], Dikeluarkan: ['t-gray', 'Semua barang dikeluarkan'], Konsolidasi: ['t-vio', 'Konsolidasi'] }
 
 function KonCard({ k }) {
@@ -228,6 +253,7 @@ function KonCard({ k }) {
         <Pill t={tone}>{tl}</Pill>
       </div>
       <small className="mut">{peminta.length} request, total {t} {m.sat}{k.srl ? ', ' + k.srl : ''}{k.by ? ', dibuat ' + sel.nm(k.by) : ''}</small><br />
+      {k.srl ? <RoSrl no={k.srl} /> : null}
       <small className="mut">Pemohon: {peminta.map(i => sel.pemohonName(sel.RQ(i.req)).split(' ')[0] + ' ' + i.qty).join(', ')}</small>
       {jalan ? (
         <>
@@ -260,7 +286,7 @@ function KonRow({ k }) {
     <>
       <tr>
         <td><b>{m.n}</b><small className="mut">{k.id}</small></td>
-        <td>{k.srl || '-'}</td>
+        <td>{k.srl || '-'}{k.srl ? <><br /><RoSrl no={k.srl} /></> : null}</td>
         <td>{peminta.map(i => sel.pemohonName(sel.RQ(i.req)).split(' ')[0] + ' ' + i.qty).join(', ')}<small className="mut">{peminta.length} request</small></td>
         <td className="n">{t} {m.sat}</td>
         <td>
@@ -304,7 +330,7 @@ export function VKon() {
     if (st && s != st) return false
     if (!qq) return true
     const names = db.I.filter(i => i.kon == k.id).map(i => sel.pemohonName(sel.RQ(i.req))).join(' ')
-    return (sel.mi(k.kode).n + ' ' + k.id + ' ' + (k.srl || '') + ' ' + names).toLowerCase().includes(qq)
+    return (sel.mi(k.kode).n + ' ' + k.id + ' ' + (k.srl || '') + ' ' + (db.L.find(x => x.no == k.srl)?.ro || '') + ' ' + names).toLowerCase().includes(qq)
   })
   const [vis, more] = useMore(l, 12)
   const wide = useMedia('(min-width:1024px)')
@@ -313,7 +339,7 @@ export function VKon() {
       <Hd t={'SRL ' + me.dept} s={all.length ? (l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' barang di SRL. Yang perlu perhatian di atas.' : 'Status tiap SRL dan barang yang sudah datang.'} />
       {all.length > 4 && wide && (
         <div className="erp-bar top">
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari barang, SRL, atau peminta" aria-label="Cari barang, SRL, atau peminta" />
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari barang, SRL, No. RO, atau peminta" aria-label="Cari barang, SRL, atau peminta" />
           <select value={st} onChange={e => setSt(e.target.value)} aria-label="Status">
             <option value="">Semua status ({all.length})</option>
             {Object.keys(KLAB).filter(x => cnt[x]).map(x => <option key={x} value={x}>{KLAB[x]} ({cnt[x]})</option>)}

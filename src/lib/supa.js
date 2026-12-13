@@ -32,11 +32,11 @@ const KEYS = Object.keys(TABLES)
 // Kolom yang diasumsikan ada bila tabel masih kosong (sama dengan sheet lama).
 export const DEFAULT_COLS = {
   U: ['id', 'n', 'dept', 'role', 'boss', 'hp', 'off', '_v', 'tx'],
-  M: ['k', 'n', 'sat', 'buf', 'kons', 'lead', 'cls', 'spek', 'at', '_v', 'tx'],
+  M: ['k', 'n', 'sat', 'buf', 'kons', 'lead', 'cls', 'spek', 'at', 'stok', 'dept', '_v', 'tx'],
   R: ['id', 'by', 'pemohon', 'tgl', 'st', 'cat', 'at', '_v', 'tx'],
   I: ['id', 'req', 'kode', 'qty', 'datang', 'pakai', 'status', 'appr', 'kon', 'tahan', 'alasan', 'tipe', 'urgent', 'spek', 'mesin', 'ket', '_v', 'tx'],
   K: ['id', 'dept', 'by', 'kode', 'tahap', 'srl', 'ero', 'tutup', 'alasan', '_v', 'tx'],
-  L: ['no', 'dept', 'est', 'tx'],
+  L: ['no', 'dept', 'est', 'ro', 'tx'],
   KD: ['kon', 'qty', 'lebih', 'by', 'cat', 'tgl', 'id', 'at', 'tx'],
   SR: ['item', 'qty', 'to', 'tgl', 'id', 'at', 'tx'],
   RM: ['item', 'by', 'at', 'id', 'tx'],
@@ -148,6 +148,7 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     for (const k of KEYS) out[TABLES[k].t] = (await fetchTable(k)).map(({ seq, ...r }) => r)
     try {
       out.monitor = await monitorList()
+      out.monitor_dok = await monitorDokList()
     } catch {
       // tabel monitor belum ada (migrasi belum dijalankan): tidak ikut diekspor
     }
@@ -170,6 +171,30 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
       if (!data || data.length < PAGE) break
     }
     return rows.map(({ seq, ...r }) => r)
+  }
+
+  // No. RO / No. PO manual (tabel terpisah dari hasil impor). Tabel belum ada (migrasi belum dijalankan) = daftar kosong.
+  async function monitorDokList() {
+    const rows = []
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await client.from('monitor_dok').select('*').order('seq', { ascending: true }).range(from, from + PAGE - 1)
+      if (error) {
+        if (['42P01', 'PGRST205'].includes(error.code)) return []
+        throw errOf(error, 'monitor_dok')
+      }
+      rows.push(...(data || []))
+      if (!data || data.length < PAGE) break
+    }
+    return rows.map(({ seq, ...r }) => r)
+  }
+  async function monitorDokSet(ids, { ro = '', po = '' } = {}) {
+    const { data, error } = await client.rpc('nrb_monitor_dok', { p_ids: ids, p_ro: ro, p_po: po })
+    if (error) {
+      throw new Error(/nrb_monitor_dok|schema cache|does not exist/i.test(error.message)
+        ? 'Database belum diperbarui. Jalankan supabase/migrasi-monitoring-dok.sql di Supabase > SQL Editor.'
+        : error.message)
+    }
+    return data
   }
 
   // ---------- baca ----------
@@ -512,5 +537,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     }
   }
 
-  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
 }
