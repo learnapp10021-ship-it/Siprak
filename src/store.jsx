@@ -193,6 +193,8 @@ export function AppProvider({ children, initialUi: init }) {
       s => {
         if (!live) return
         if (s) setUiState(u => ({ ...u, me: s.id }))
+        // Buka aplikasi dengan sesi tersimpan dan tanpa cache: pakai layar yang sama dengan login (sesi sudah terverifikasi -> langsung sinkron data)
+        if (s && !dbRef.current) setFlow({ id: ++flowSeq.current, phase: 'syncing', ms: null })
         setAuthed(s ? 'in' : 'out')
       },
       () => live && setAuthed('out')

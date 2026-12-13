@@ -162,4 +162,20 @@ describe('Login Loading terhubung ke autentikasi dan sinkronisasi (store)', () =
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(ctl.sync).not.toHaveBeenCalled()
   })
+
+  it('buka aplikasi dengan sesi tersimpan: layar yang sama, sukses hanya setelah data datang', async () => {
+    const sync = deferred()
+    sess = { id: user.id }
+    ctl.sync = () => sync.promise
+    render(<AppProvider><div data-testid="app">isi aplikasi</div></AppProvider>)
+    const dlg = await screen.findByRole('dialog')
+    expect(dlg.className).toContain('ll-syncing')
+    await new Promise(r => setTimeout(r, DWELL_MS * 2))
+    expect(isDone('Login Successful')).toBe(false)
+    expect(screen.queryByTestId('app')).toBeNull()
+    await act(async () => { sync.resolve({ ok: true, snap: snap() }) })
+    await waitFor(() => expect(screen.getByRole('dialog').className).toContain('ll-success'), { timeout: 3000 })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 4000 })
+    expect(screen.getByTestId('app')).toBeTruthy()
+  }, 15000)
 })
