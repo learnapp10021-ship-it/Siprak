@@ -1,0 +1,30 @@
+/* Tombol Login dan pemuatan daftar nama: gaya enterprise. Animasi hanya transform/opacity. */
+.login-card .login-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden;
+  height:48px;min-height:48px;font-size:16px;font-weight:600;letter-spacing:.01em;color:#fff;
+  background-color:#25507c;background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0));
+  border:1px solid #1d4168;border-radius:10px;box-shadow:0 1px 2px rgba(15,42,71,.25),0 6px 16px -6px rgba(37,80,124,.55);
+  transition:transform .12s ease,box-shadow .2s ease,background-color .2s ease,opacity .2s ease}
+@media (hover:hover){.login-card .login-btn:hover:not(:disabled){background-color:#2b5d90;box-shadow:0 1px 2px rgba(15,42,71,.25),0 10px 22px -8px rgba(37,80,124,.7)}}
+.login-card .login-btn:active:not(:disabled){transform:translateY(1px) scale(.995);box-shadow:0 1px 2px rgba(15,42,71,.3)}
+.login-card .login-btn:focus-visible{outline:0;box-shadow:0 0 0 3px #fff,0 0 0 5px #4f8fd1}
+.login-card .login-btn:disabled{cursor:not-allowed;opacity:.55;box-shadow:none}
+/* Sedang menghubungi server: warna tetap penuh, ada spinner dan sapuan cahaya */
+.login-card .login-btn.is-busy:disabled{opacity:1;cursor:progress;box-shadow:0 1px 2px rgba(15,42,71,.25)}
+.login-btn.is-busy::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-100%);animation:login-sweep 1.5s ease-in-out infinite}
+.login-spin{flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:login-rot .75s linear infinite}
+
+/* Daftar nama sedang diambil dari server */
+.login-field{position:relative}
+.login-field.is-load .login-in{color:#6b7f95;background:#f3f7fb;border-color:#d3dfeb}
+.login-field.is-load::after{content:'';position:absolute;inset:1px 1px 1px 1px;border-radius:9px;pointer-events:none;
+  background:linear-gradient(100deg,transparent 25%,rgba(79,143,209,.22) 50%,transparent 75%);transform:translateX(-100%);animation:login-sweep 1.4s ease-in-out infinite}
+.login-field .login-in{border-radius:10px}
+.login-field.is-load .login-in:disabled{opacity:1;cursor:progress}
+
+@keyframes login-sweep{to{transform:translateX(100%)}}
+@keyframes login-rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  .login-btn.is-busy::after,.login-field.is-load::after{animation:none;display:none}
+  .login-spin{animation-duration:2s}
+  .login-card .login-btn{transition:none}
+}

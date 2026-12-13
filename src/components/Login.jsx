@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import logo from '../assets/logo-dbc.png'
+import './login.css'
 
 const ORDER = ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']
 
@@ -61,7 +62,9 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
     onPick(uid)
   }
 
+  const loading = !!signIn && list === null
   const picker = (
+    <div className={'login-field' + (loading ? ' is-load' : '')} aria-busy={loading ? 'true' : undefined}>
     <select
       ref={sel} className="login-in" value={uid} aria-label="Nama pengguna" aria-invalid={err && !uid ? 'true' : undefined}
       disabled={signIn && list === null}
@@ -74,6 +77,7 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
         </optgroup>
       ))}
     </select>
+    </div>
   )
 
   return (
@@ -95,7 +99,9 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
             autoComplete="current-password" inputMode={signIn ? 'numeric' : undefined} pattern={signIn ? '[0-9]*' : undefined}
           />
         )}
-        <button type="submit" className="login-btn" disabled={busy || (signIn && (list === null || !!loadErr))}>{busy ? 'Memeriksa…' : 'Login'}</button>
+        <button type="submit" className={'login-btn' + (busy ? ' is-busy' : '')} aria-busy={busy ? 'true' : undefined} disabled={busy || (signIn && (list === null || !!loadErr))}>
+          {busy ? <><span className="login-spin" aria-hidden="true" /><span>Menghubungkan…</span></> : 'Login'}
+        </button>
         <img className="login-logo" src={logo} width="334" height="167" decoding="async" alt="DBC, Inspired to Exceed" />
       </form>
     </div>
