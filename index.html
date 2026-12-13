@@ -11,8 +11,45 @@
     <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <!-- Splash: CSS ditulis di sini supaya tampil seketika, sebelum JavaScript selesai dimuat -->
+    <style>
+      #splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        padding:24px 24px calc(96px + env(safe-area-inset-bottom));text-align:center;color:#fff;
+        font-family:'Inter Variable','Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+        background:radial-gradient(120% 90% at 50% 20%,#2f649b 0%,#25507c 38%,#132c47 100%);transition:opacity .4s ease,visibility .4s}
+      #splash.sp-out{opacity:0;visibility:hidden}
+      .sp-logo{width:clamp(148px,38vw,184px);padding:22px 24px;border-radius:24px;background:#fff;
+        box-shadow:0 24px 60px rgba(4,16,32,.38),0 0 0 8px rgba(255,255,255,.08);animation:sp-in .6s ease both}
+      .sp-logo img{display:block;width:100%;height:auto}
+      .sp-name{margin:36px 0 0;font-size:clamp(34px,9vw,44px);font-weight:700;letter-spacing:.12em;text-indent:.12em;line-height:1;animation:sp-in .6s .1s ease both}
+      .sp-sub{margin:10px 0 0;font-size:clamp(12px,3.4vw,14px);font-weight:500;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:#c3d8ee;animation:sp-in .6s .18s ease both}
+      .sp-tag{margin:20px 0 0;max-width:30ch;font-size:clamp(14px,4vw,16px);line-height:1.5;text-wrap:balance;color:#dfeaf6;animation:sp-in .6s .26s ease both}
+      .sp-foot{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px}
+      .sp-bar{width:min(260px,64vw);height:4px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.18)}
+      .sp-bar i{display:block;width:100%;height:100%;border-radius:4px;background:linear-gradient(90deg,#7fb6ec,#fff);
+        transform-origin:left;transform:scaleX(.9);animation:sp-load 6s cubic-bezier(.12,.7,.2,1) both}
+      #splash.sp-done .sp-bar i{animation:none;transform:scaleX(1);transition:transform .25s ease}
+      .sp-note{min-height:18px;font-size:13px;color:#a9c3df}
+      .sp-slow{visibility:hidden;animation:sp-show 0s 10s forwards}
+      .sp-slow a{color:#fff}
+      @keyframes sp-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+      @keyframes sp-load{from{transform:scaleX(0)}to{transform:scaleX(.9)}}
+      @keyframes sp-show{to{visibility:visible}}
+      @media (max-height:520px){.sp-logo{width:120px;padding:14px 16px}.sp-name{margin-top:16px}.sp-tag{display:none}.sp-foot{bottom:16px}}
+      @media (prefers-reduced-motion:reduce){.sp-logo,.sp-name,.sp-sub,.sp-tag,.sp-bar i{animation:none}}
+    </style>
   </head>
   <body>
+    <div id="splash" role="status" aria-label="Memuat aplikasi NRB">
+      <div class="sp-logo"><img src="/src/assets/logo-dbc.png" alt="DBC, Inspired to Exceed" width="334" height="167" /></div>
+      <h1 class="sp-name">NRB</h1>
+      <p class="sp-sub">Nota Request Barang</p>
+      <p class="sp-tag">Request barang, terpantau sampai diterima.</p>
+      <div class="sp-foot">
+        <div class="sp-bar" aria-hidden="true"><i></i></div>
+        <div class="sp-note"><span class="sp-slow">Koneksi lambat. <a href="">Muat ulang</a></span></div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
