@@ -62,14 +62,33 @@
 
 #app main .rs-ready+.rs-chips,#app main .rs-hero+.rs-chips{margin-top:0}
 
-/* Navigasi bawah (HP) */
-@media(max-width:1023px){
-  #app nav{border-top:0;border-radius:22px 22px 0 0;background:var(--paper);box-shadow:0 -6px 24px rgba(0,40,90,.10);padding-top:4px}
-  #app nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:8px 4px 12px;border-top:0;margin-top:0;font-size:14px;font-weight:600;color:var(--mut)}
-  #app nav button .nv-i{width:26px;height:26px}
-  #app nav button::after{content:"";position:absolute;left:14%;right:14%;bottom:0;height:4px;border-radius:4px 4px 0 0;background:transparent;transition:background-color .2s}
-  #app nav button[aria-current=true]{color:#005BAC;border-top-color:transparent}
-  #app nav button[aria-current=true]::after{background:#005BAC}
-}
-:root[data-theme="dark"] #app nav button[aria-current=true]{color:#4C9BE0}
-:root[data-theme="dark"] #app nav button[aria-current=true]::after{background:#4C9BE0}
+/* Ringkas (seirama dengan lapisan NRB): banner, baris barang, chip, pencarian, kartu */
+#app main .rs-ready{border-radius:16px;box-shadow:var(--sh1);margin:0 0 10px}
+#app main .rs-rh{gap:10px;padding:10px 12px}
+#app main .rs-rico{width:32px;height:32px;border-radius:10px}
+#app main .rs-ready h3{font-size:14.5px;line-height:1.3;font-weight:600}
+#app main .rs-ready .lnk{min-height:34px;padding:0 12px;font-size:13px;border-width:1px}
+#app main .rs-ready ul{padding:0 12px 4px}
+#app main .rs-ready li{gap:10px;padding:8px 0}
+#app main .rs-th{width:36px;height:36px;border-radius:10px}
+#app main .rs-n{gap:0}
+#app main .rs-n b{font-size:14px;line-height:1.3}
+#app main .rs-n small{font-size:12.5px;line-height:1.3}
+#app main .rs-q{padding:3px 10px;font-size:13px}
+#app main .rs-chips{gap:6px;margin:0 -12px 8px;padding:2px 12px 4px}
+#app main .rs-chips .chip{min-height:34px;padding:0 12px;gap:6px;border-width:1px;font-size:13px}
+#app main .rs-sw .gi{left:12px}
+#app main .rs-sw .rs-q-in{min-height:42px;padding:0 12px 0 38px;font-size:15px;border-width:1px;border-radius:12px}
+#app main .rs-cnt{margin:4px 2px 6px;font-size:12.5px}
+#app main.v-req>.row,#app main.v-req .row{padding:10px 12px 2px;margin-top:8px;border-radius:16px;box-shadow:var(--sh1)}
+#app main.v-req .row>.between:first-child{padding-bottom:8px}
+#app main.v-req .rq-id b{font-size:16px;letter-spacing:0}
+#app main.v-req .rq-id small{font-size:12.5px}
+#app main.v-req .row>.between:first-child .pill{padding:3px 10px;font-size:12.5px;gap:4px}
+#app main.v-req .row>.between:first-child .pill.t-ok::before{width:14px;height:14px;background-size:14px}
+#app main.v-req .itm-top{padding:8px 0;gap:10px}
+#app main.v-req .itm-main b{font-size:14.5px}
+#app main.v-req .itm-q{font-size:14px;font-weight:600}
+#app main.v-req .itm-main .lbl{font-size:12.5px}
+#app main.v-req .acts{padding:2px 0 8px}
+#app main.v-req .row>.mut{margin:6px 0 0}
