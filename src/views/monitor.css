@@ -133,3 +133,11 @@
   #app main.v-mon .mn-fl::-webkit-scrollbar{display:none}
   #app main.v-mon .mn-fl .chip{white-space:nowrap}
 }
+
+/* Tenang (prinsip unslop): ikon berulang dan glow berwarna dibuang; warna hanya untuk angka dan status */
+#app main.v-mon .mn-fl .chip .gi,#app main.v-mon .mn-s span .gi,#app main.v-mon .mon-tahap small .gi,#app main.v-mon .mn-card .mn-m .gi{display:none}
+#app main.v-mon .mn-s,#app main.v-mon .mon-tahap button{box-shadow:none;border-color:var(--line);border-bottom-width:1px}
+#app main.v-mon .mon-tahap button[aria-pressed=true]{border-color:var(--nrb);box-shadow:0 0 0 1px var(--nrb)}
+#app main.v-mon .mn-card{border-color:var(--line);box-shadow:inset 4px 0 0 var(--ac)}
+#app main.v-mon .mn-acts .btn,#app main.v-mon .mn-fl .chip,#app main.v-mon .flt-bar input,#app main.v-mon .flt-btn,#app main.v-mon .mn-upd{border-color:var(--line)}
+#app main.v-mon .mn-fl .chip[aria-pressed=true]{border-color:var(--nrb)}

@@ -92,3 +92,12 @@
 #app main.v-req .itm-main .lbl{font-size:12.5px}
 #app main.v-req .acts{padding:2px 0 8px}
 #app main.v-req .row>.mut{margin:6px 0 0}
+
+/* Tenang (prinsip unslop): hias berulang dibuang, satu aksen, tanpa gradasi/glow berwarna */
+#app main .rs-rh{background:var(--nrb)}
+#app main .rs-th{display:none}
+#app main .rs-chips .chip .gi{display:none}
+#app main .rs-chips .chip[aria-pressed=true]{box-shadow:none}
+#app main .rs-ready,#app main.v-req>.row,#app main.v-req .row{box-shadow:none}
+#app main .rs-ready{border-color:var(--line)}
+#app main.v-req .row{border-color:var(--line)}
