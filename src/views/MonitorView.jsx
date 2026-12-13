@@ -3,6 +3,8 @@ import { useApp } from '../store'
 import { monitor } from '../lib/api'
 import { Hd, Empty, Pill, useMore, Filters } from '../components/ui'
 import { Dialog } from '../components/Dialog'
+import { Gi } from '../components/Gi'
+import './monitor.css'
 import { useMedia } from '../lib/useMedia'
 import { D, TODAY, addDays, days, tglJam, lalu, minsAgo } from '../lib/utils'
 import { MAX_ROWS, PROGRESS, SELESAI, SORTS, WAKTU, canImportMonitor, kelompok, katakunci, keCsv, pengurut, progTone, readMonitorFile, rantai, saring, siapkan, terakhir } from '../lib/monitor'
@@ -109,6 +111,13 @@ function ImportSheet({ api, onClose, onDone }) {
   )
 }
 
+const PI = { 'Approval User': 'user', 'Proses Pricing': 'tag', 'Proses Buyer': 'users', 'Parsial Proses Item': 'box', 'Proses Selesai': 'ok' }
+const MonHero = ({ s }) => (
+  <div className="rs-hero mn-hero">
+    <span className="rs-hico" aria-hidden="true"><Gi d="chart" s={30} /></span>
+    <div><h2>Monitoring</h2>{s ? <p className="mut">{s}</p> : null}</div>
+  </div>
+)
 const fmt = n => Number(n).toLocaleString('id-ID')
 
 // Daftar barang dalam satu Pra RO + rantai persetujuannya (dipakai kartu HP dan baris tabel desktop)
@@ -138,16 +147,17 @@ function Items({ g }) {
 function Kartu({ g, buka, toggle }) {
   const tl = lewat(g)
   return (
-    <div className="row mon-card">
+    <div className={'row mon-card mn-card ' + progTone(g.prog)}>
       <button type="button" className="urow mon-h" aria-expanded={buka} onClick={toggle}>
-        <span>
-          <b>{g.pra}</b> <small className="mut">{g.src}{g.dept ? ' · ' + g.dept : ''}</small><br />
-          <small className="mut">{g.items.length} barang · butuh {D(g.butuh)}{g.req ? ' · ' + g.req : ''}</small>
+        <span className="mn-l">
+          <span className="mn-t"><b>{g.pra}</b> <small className="mut">{g.src}{g.dept ? ' · ' + g.dept : ''}</small></span>
         </span>
-        <span>
+        <small className="mut mn-m"><Gi d="box" s={20} /><span>{g.items.length} barang · butuh {D(g.butuh)}{g.req ? ' · ' + g.req : ''}</span></small>
+        <span className="mn-r">
           <Pill t={progTone(g.prog)}>{g.prog || '-'}</Pill>
-          {tl ? <><br /><Pill t="t-bad">Lewat {tl} hari</Pill></> : null}
         </span>
+        {tl ? <span className="mn-x"><Pill t="t-bad">Lewat {tl} hari</Pill></span> : <span className="mn-x" />}
+        <span className="mn-d" aria-hidden="true">Detail<Gi d="arrow" s={16} /></span>
       </button>
       {buka ? <Items g={g} /> : null}
     </div>
@@ -315,25 +325,36 @@ export function VMon({ api = monitor }) {
   )
   return (
     <>
-      <Hd t="Monitoring" s={groups.length ? `${fmt(groups.length)} Pra RO, ${fmt(st.rows.length)} baris barang dari laporan terakhir` : (canImportMonitor(me.role) ? 'Impor laporan Pra RO untuk melihat progresnya di sini.' : 'Belum ada data. Admin Dept akan mengimpor laporan Pra RO.')} />
+      <MonHero s={groups.length ? `${fmt(groups.length)} Pra RO, ${fmt(st.rows.length)} baris barang dari laporan terakhir` : (canImportMonitor(me.role) ? 'Impor laporan Pra RO untuk melihat progresnya di sini.' : 'Belum ada data. Admin Dept akan mengimpor laporan Pra RO.')} />
       {imported.at ? (
-        <div className="qad-banner stok-n" role="status">
-          <b>Data diperbarui: {tglJam(imported.at)}</b> ({lalu(m)}){imported.by ? <>, oleh {imported.by}</> : null}
-          {canImportMonitor(me.role) ? null : <><br />Data diimpor oleh Admin Dept.</>}
+        <div className="qad-banner stok-n mn-upd" role="status">
+          <span className="mn-ui" aria-hidden="true"><Gi d="cal" s={26} /></span>
+          <div>
+            <b>Data diperbarui: {tglJam(imported.at)}</b> ({lalu(m)}){imported.by ? <>, oleh {imported.by}</> : null}
+            {canImportMonitor(me.role) ? null : <><br />Data diimpor oleh Admin Dept.</>}
+          </div>
         </div>
       ) : null}
-      <div className="acts" style={{ gridColumn: '1/-1' }}>
-        {canImportMonitor(me.role) ? <button className="btn alt" onClick={() => setImp(true)}>Impor laporan Pra RO</button> : null}
-        <button className="btn alt" onClick={load} disabled={st.k == 'load'}>{st.k == 'load' ? 'Memuat…' : 'Muat ulang'}</button>
-        {l.length ? <button className="btn alt" onClick={() => { try { unduh(l) } catch { toast('Gagal membuat file unduhan.', true) } }}>Unduh hasil (CSV)</button> : null}
+      {groups.length ? (
+        <div className="mn-stats" aria-label="Ringkasan">
+          <div className="mn-s mn-s0"><span><Gi d="box" s={26} />Total</span><b>{fmt(groups.length)}</b></div>
+          {srcs.slice(0, 2).map((x, n) => (
+            <div key={x} className={'mn-s ' + (n ? 'mn-s2' : 'mn-s1')}><span><Gi d={n ? 'ok' : 'refresh'} s={26} />{x}</span><b>{fmt(groups.filter(g => g.src == x).length)}</b></div>
+          ))}
+        </div>
+      ) : null}
+      <div className="acts mn-acts" style={{ gridColumn: '1/-1' }}>
+        {canImportMonitor(me.role) ? <button className="btn alt" onClick={() => setImp(true)}><Gi d="up" s={20} />Impor laporan Pra RO</button> : null}
+        <button className="btn alt" onClick={load} disabled={st.k == 'load'}><Gi d="refresh" s={20} />{st.k == 'load' ? 'Memuat…' : 'Muat ulang'}</button>
+        {l.length ? <button className="btn alt" onClick={() => { try { unduh(l) } catch { toast('Gagal membuat file unduhan.', true) } }}>Unduh hasil (CSV)<Gi d="down" s={20} /></button> : null}
       </div>
       {st.k == 'err' ? <div className="login-err" role="alert">{st.err}</div> : null}
       {groups.length ? (
-        <div className="mon-chips" role="group" aria-label="Filter progress">
-          <button type="button" className="chip" aria-pressed={!pf} onClick={() => setPf('')}>Semua ({fmt(groups.length)})</button>
-          {nLate ? <button type="button" className="chip" aria-pressed={pf == 'late'} onClick={() => setPf(pf == 'late' ? '' : 'late')}>Lewat tgl butuh ({fmt(nLate)})</button> : null}
-          {prog.map(([p, n]) => <button type="button" key={p} className="chip" aria-pressed={pf == p} onClick={() => setPf(pf == p ? '' : p)}>{p} ({fmt(n)})</button>)}
-          {nMine ? <button type="button" className="chip" aria-pressed={mine} onClick={() => setMine(v => !v)}>Milik saya ({fmt(nMine)})</button> : null}
+        <div className="mon-chips mn-fl" role="group" aria-label="Filter progress">
+          <button type="button" className="chip" aria-pressed={!pf} onClick={() => setPf('')}><Gi d="list" s={20} />Semua ({fmt(groups.length)})</button>
+          {nLate ? <button type="button" className="chip" aria-pressed={pf == 'late'} onClick={() => setPf(pf == 'late' ? '' : 'late')}><Gi d="cal" s={20} />Lewat tgl butuh ({fmt(nLate)})</button> : null}
+          {prog.map(([p, n]) => <button type="button" key={p} className="chip" aria-pressed={pf == p} onClick={() => setPf(pf == p ? '' : p)}><Gi d={PI[p] || 'tag'} s={20} />{p} ({fmt(n)})</button>)}
+          {nMine ? <button type="button" className="chip" aria-pressed={mine} onClick={() => setMine(v => !v)}><Gi d="user" s={20} />Milik saya ({fmt(nMine)})</button> : null}
         </div>
       ) : null}
       {wide ? (
