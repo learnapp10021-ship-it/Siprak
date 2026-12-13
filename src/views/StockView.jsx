@@ -39,7 +39,7 @@ export function VStk() {
   const tombol = m => (minta ? <button type="button" className="eb sm" onClick={() => minta(m)} aria-label={'Request ' + m.n}>+ Request</button> : null)
   return (
     <>
-      <Hd t="Stock" s={(l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' item stock dari master'} />
+      <Hd t="Katalog Sparepart" s={(l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' item stock dari master'} />
       <StokWaktu M={db.M} mode={me.role == 'Admin Dept' ? 'impor' : 'lihat'} />
       {me.role == 'Admin Dept' ? (
         <div className="acts" style={{ gridColumn: '1/-1' }}>
@@ -85,10 +85,9 @@ export function VStk() {
           </div>
         ) : vis.map(m => (
           <div key={m.k} className="urow">
-            <span><b>{m.n}</b><br /><small className="mut">{[m.k, m.sat, 'lead ' + m.lead + ' hari', m.dept].filter(Boolean).join(', ')}</small></span>
+            <span><b>{m.n}</b><br /><small className="mut">{[m.k, m.sat, 'lead ' + m.lead + ' hari', m.dept].filter(Boolean).join(', ')}<br />Stok: {adaStok(m) ? (+m.stok).toLocaleString('id-ID') : 'belum diisi'}</small></span>
             <span>
-              {adaStok(m) ? <><Stok m={m} /><br /></> : null}
-              <Pill t="t-info">{m.cls || (m.buf == '1' ? 'Buffer' : 'Non buffer')}</Pill>
+                            <Pill t="t-info">{m.cls || (m.buf == '1' ? 'Buffer' : 'Non buffer')}</Pill>
               {minta ? <><br />{tombol(m)}</> : null}
             </span>
           </div>

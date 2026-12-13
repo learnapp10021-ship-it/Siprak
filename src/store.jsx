@@ -26,11 +26,11 @@ const emptyLine = () => ({ kode: '', qty: '', datang: '', pakai: '', tipe: 'Loca
 export const newLine = emptyLine
 
 export const TABS = {
-  User: [['req', 'Request saya'], ['new', 'Buat request'], ['stk', 'Stock'], ['mon', 'Monitoring'], ['his', 'Histori']],
-  Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stk', 'Stock'], ['mon', 'Monitoring']],
-  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['mon', 'Monitoring'], ['stk', 'Stock'], ['sys', 'Penyimpanan'], ['pmh', 'Pemohon'], ['usr', 'Pengguna']],
-  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['rem', 'Pengingat'], ['mst', 'Master item'], ['mon', 'Monitoring'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna']],
-  'Spv Warehouse': [['dash', 'Dashboard'], ['stk', 'Stock'], ['mon', 'Monitoring']],
+  User: [['req', 'Request saya'], ['new', 'Buat request'], ['stk', 'Katalog'], ['mon', 'Monitoring'], ['his', 'Histori']],
+  Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stk', 'Katalog'], ['mon', 'Monitoring']],
+  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['mon', 'Monitoring'], ['stk', 'Katalog'], ['sys', 'Penyimpanan'], ['pmh', 'Pemohon'], ['usr', 'Pengguna']],
+  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['rem', 'Pengingat'], ['mst', 'Master item'], ['stk', 'Katalog'], ['mon', 'Monitoring'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna']],
+  'Spv Warehouse': [['dash', 'Dashboard'], ['stk', 'Katalog'], ['mon', 'Monitoring']],
 }
 
 const initialUi = {
