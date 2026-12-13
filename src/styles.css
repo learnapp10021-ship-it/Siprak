@@ -1697,3 +1697,9 @@ b,strong{font-weight:500}
 
 /* Kedatangan: pemohon yang menunggu barang */
 .dtg-pm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;font-size:13px}
+
+/* Pengingat barang >= 1 minggu */
+.rem-set{display:grid;gap:10px}
+.rem-l{margin:8px 0;padding-left:18px;font-size:14px}
+.rem-l li{margin:2px 0}
+.rem-p .acts{margin-top:8px}

@@ -319,7 +319,7 @@ ITM-002|20|andi.prod`,
   const sel = makeSel(db)
   db.I.filter(i => i.status == 'Sudah di ERO' && sel.siap(i) > 0).forEach((i, n) => {
     for (let c = 0; c < n % 4; c++)
-      db.RM.push({ item: i.id, by: 'wati.wh', at: addDays(TODAY, -((n % 4) - c)) + 'T09:00' })
+      db.RM.push({ id: 'RM-' + String(db.RM.length + 1).padStart(3, '0'), item: i.id, by: 'wati.wh', at: addDays(TODAY, -((n % 4) - c)) + 'T09:00' })
   })
   return db
 }
