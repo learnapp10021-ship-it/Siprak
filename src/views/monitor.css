@@ -92,3 +92,43 @@
 #app main.v-mon .mon-tahap button[aria-pressed=true]{background:var(--nrbs);border-color:var(--nrb);border-bottom-color:var(--nrb);box-shadow:0 0 0 2px var(--nrb)}
 #app main.v-mon .mn-card .mn-r{flex-direction:row;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:360px){#app main.v-mon .mon-tahap small{font-size:12px}#app main.v-mon .mon-tahap small .gi{display:none}}
+
+/* Ringkas (seirama dengan lapisan NRB) */
+#app main.v-mon .mn-upd{gap:8px;padding:8px 12px;margin:0 0 8px;border-radius:12px;font-size:12.5px;line-height:1.4}
+#app main.v-mon .mn-ui{display:none}
+#app main.v-mon .mn-acts{gap:8px;margin:0 0 8px}
+#app main.v-mon .mn-acts .btn{min-height:38px;padding:0 12px;gap:8px;border-width:1px;border-radius:10px;font-size:13px;font-weight:600}
+#app main.v-mon .mn-stats{gap:8px;margin:0 0 8px}
+#app main.v-mon .mn-s{gap:2px;padding:8px 6px;border-radius:12px;border-bottom-width:3px;box-shadow:var(--sh1)}
+#app main.v-mon .mn-s span{font-size:12.5px;gap:4px}
+#app main.v-mon .mn-s b{font-size:22px}
+#app main.v-mon .mon-tahap{gap:6px;margin:0 0 8px}
+#app main.v-mon .mon-tahap button{gap:2px;padding:7px 2px 6px;border-radius:12px;border-bottom-width:3px;box-shadow:var(--sh1)}
+#app main.v-mon .mon-tahap small{font-size:12px;gap:4px}
+#app main.v-mon .mon-tahap b{font-size:20px}
+#app main.v-mon .mon-tahap button[aria-pressed=true]{box-shadow:0 0 0 1.5px var(--nrb)}
+#app main.v-mon .mn-fl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+#app main.v-mon .mn-fl .chip{flex:none;min-height:34px;padding:0 12px;gap:6px;border-width:1px;border-radius:999px;font-size:13px}
+#app main.v-mon .mn-fl .chip:first-child{grid-column:auto}
+#app main.v-mon .mn-fl .chip[aria-pressed=true]{box-shadow:none}
+#app main.v-mon .flt{margin:0 0 6px}
+#app main.v-mon .flt-bar{gap:8px}
+#app main.v-mon .flt-bar input{min-height:42px;padding:0 12px 0 40px;font-size:15px;border-width:1px;border-radius:12px;background-position:12px center}
+#app main.v-mon .flt-btn{min-height:42px;min-width:76px;padding:0 14px;border-width:1px;border-radius:12px;font-size:14px}
+#app main.v-mon .flt-panel{border-width:1px;border-radius:12px;box-shadow:var(--sh1)}
+#app main.v-mon .mon-res{margin:4px 2px 6px;font-size:12.5px}
+#app main.v-mon .mn-card{margin-top:8px;border-radius:14px;box-shadow:inset 4px 0 0 var(--ac),var(--sh1)}
+#app main.v-mon .mn-card .mon-h{gap:6px 10px;padding:10px 12px 10px 16px}
+#app main.v-mon .mn-card .mn-l{gap:4px}
+#app main.v-mon .mn-card .mn-t b{font-size:16px;letter-spacing:0}
+#app main.v-mon .mn-card .mn-t small{font-size:12.5px}
+#app main.v-mon .mn-card .mn-m{gap:8px;font-size:13px;line-height:1.35}
+#app main.v-mon .mn-card .pill{padding:2px 9px;font-size:12px}
+#app main.v-mon .mn-card .mn-d{padding:5px 12px;border-radius:10px;font-size:13px}
+#app main.v-mon .mn-card .mon-items{padding:0 12px 6px}
+/* Filter progress: satu baris yang bisa digeser (hemat tinggi layar di HP & tablet) */
+@media(max-width:1023px){
+  #app main.v-mon .mn-fl{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px 8px;padding:2px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #app main.v-mon .mn-fl::-webkit-scrollbar{display:none}
+  #app main.v-mon .mn-fl .chip{white-space:nowrap}
+}
