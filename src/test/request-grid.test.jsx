@@ -56,19 +56,20 @@ describe('Buat request di desktop', () => {
     const { container } = await open(true)
     const M = buildSeed().M
     const target = M[0]
-    const box = within(container.querySelector('.nrc')).getByRole('combobox')
+    const kartu = within(container.querySelector('.nrc')) // pilihan Pemohon juga punya daftar; uji hanya pemilih barang
+    const box = kartu.getByRole('combobox')
     fireEvent.focus(box)
-    expect(screen.getByRole('listbox')).toBeTruthy()
+    expect(kartu.getByRole('listbox')).toBeTruthy()
     fireEvent.change(box, { target: { value: target.k } })
-    await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0))
-    fireEvent.click(screen.getAllByRole('option')[0])
-    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    await waitFor(() => expect(kartu.getAllByRole('option').length).toBeGreaterThan(0))
+    fireEvent.click(kartu.getAllByRole('option')[0])
+    await waitFor(() => expect(kartu.queryByRole('listbox')).toBeNull())
     expect(box.value).toContain(target.k)
     expect(container.querySelector('.nrc-t b').textContent).toBe(target.n)
     // pilihan lewat papan ketik
     fireEvent.focus(box)
     fireEvent.change(box, { target: { value: M[1].k } })
-    await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0))
+    await waitFor(() => expect(kartu.getAllByRole('option').length).toBeGreaterThan(0))
     fireEvent.keyDown(box, { key: 'Enter' })
     await waitFor(() => expect(container.querySelector('.nrc-t b').textContent).toBe(M[1].n))
     // hapus pilihan

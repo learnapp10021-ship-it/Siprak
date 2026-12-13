@@ -177,16 +177,14 @@ export function VNew() {
   return (
     <>
       <Hd t="Buat request" s="Satu request bisa berisi beberapa barang" />
-      {pm.need ? (
-        <div className={'row' + (pm.err ? ' bad' : '')}>
-          <div className="f">
-            <label htmlFor="nr-pemohon">Pemohon (wajib)</label>
-            <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={pm.set} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
-            <Err id="nr-pemohon-e" m={pm.err} />
-            {!pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan di menu Pemohon.</p> : null}
-          </div>
+      <div className={'row' + (pm.err ? ' bad' : '')}>
+        <div className="f">
+          <label htmlFor="nr-pemohon">{pm.need ? 'Pemohon (wajib)' : 'Pemohon'}</label>
+          <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={pm.set} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
+          <Err id="nr-pemohon-e" m={pm.err} />
+          {!pm.need ? <p className="mut">Belum ada nama pemohon untuk departemen {me.dept}. Admin Dept menambahkannya di menu Pemohon. Sementara, request tercatat atas nama akun Anda.</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pemohon.</p> : null}
         </div>
-      ) : null}
+      </div>
       {f.map((x, i) => {
         const m = !x.baru && x.kode && sel.mi(x.kode)
         const min = x.baru ? TODAY : m ? addDays(TODAY, +m.lead) : TODAY

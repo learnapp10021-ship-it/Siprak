@@ -30,13 +30,13 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
       <Hd t="Buat request" s="Satu request bisa berisi beberapa barang. Isi tiap barang, lalu ajukan ke atasan" />
       <div className="nrw">
         <div className="nrw-main">
-          {pm && pm.need ? (
-            <section className={'nrc' + (pm.err ? ' bad' : '')} aria-label="Pemohon">
+          {pm ? (
+            <section className={'nrp' + (pm.err ? ' bad' : '')} aria-label="Pemohon">
               <div className="fld">
-                <label htmlFor="nr-pemohon">Pemohon (wajib)</label>
+                <label htmlFor="nr-pemohon">{pm.need ? 'Pemohon (wajib)' : 'Pemohon'}</label>
                 <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={pm.set} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
                 <Err id="nr-pemohon-e" m={pm.err} />
-                {!pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan di menu Pemohon.</p> : null}
+                {!pm.need ? <p className="mut">Belum ada nama pemohon untuk departemen {me.dept}. Admin Dept menambahkannya di menu Pemohon. Sementara, request tercatat atas nama akun Anda.</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pemohon.</p> : null}
               </div>
             </section>
           ) : null}

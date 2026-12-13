@@ -57,3 +57,6 @@
 .ipk-h{padding:8px 14px;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);background:var(--soft)}
 .ipk-o mark{background:var(--warnbg,rgba(245,166,35,.25));color:inherit;border-radius:2px;padding:0 1px}
 .ipk-e .lnk{padding:0;margin-left:4px}
+.nrp{padding:16px 20px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh1)}
+.nrp.bad{border-color:var(--bad)}
+.nrp .fld{display:grid;gap:8px}
