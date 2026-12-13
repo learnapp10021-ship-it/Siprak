@@ -1,8 +1,9 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { useApp } from '../store'
+import { useApp, useStatus } from '../store'
 import { Hd, Empty, Pill, Srl, useMore } from '../components/ui'
 import { D, TODAY, addDays, avg, days, dayDiff, f1, pmAktif, sum } from '../lib/utils'
-import { deptChoices } from '../config'
+import { deptChoices, POLL_MS } from '../config'
+import './dash.css'
 
 const Kpi = ({ l, v, s }) => (
   <div className="kpi"><small className="mut">{l}</small><b>{v}</b>{s ? <small className="mut">{s}</small> : null}</div>
@@ -12,6 +13,8 @@ const KpiBtn = ({ l, v, s, on, onClick }) => (
     <small className="mut">{l}</small><b>{v}</b><small className="mut">{s}</small>
   </button>
 )
+const jam = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':')
+const keBagian = id => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }
 const Th = ({ a }) => <tr>{a.map(x => <th key={x}>{x}</th>)}</tr>
 const agePill = w => (w >= 7 ? 't-bad' : w >= 3 ? 't-warn' : 't-gray')
 const rowKey = fn => e => {
@@ -39,9 +42,10 @@ function Trend({ kd, sr, ps: p0, pe }) {
     <div className="trend" style={{ gridColumn: '1/-1' }}>
       <div className="trend-h">
         <b>Tiba dan diserahkan per hari{panjang ? <small className="mut"> (35 hari terakhir)</small> : null}</b>
-        <span className="trend-lg"><i className="a" /> Tiba <i className="h" /> Diserahkan</span>
+        <span className="trend-lg"><i className="a" /> Tiba <i className="h" /> Diserahkan <span className="trend-mx">maks {mx}/hari</span></span>
       </div>
       <svg viewBox={`0 0 ${n * 24} ${H}`} preserveAspectRatio="none" role="group" aria-label="Grafik harian barang tiba dan diserahkan" onMouseLeave={() => setHi(null)}>
+        {[0.25, 0.5, 0.75].map(g => <line key={g} className="gl" x1="0" x2={n * 24} y1={H * g} y2={H * g} vectorEffect="non-scaling-stroke" aria-hidden="true" />)}
         {rows.map((r, k) => (
           <g key={r.d} tabIndex={0} role="img" aria-label={`${D(r.d)}: tiba ${r.a}, diserahkan ${r.h}`}
             onMouseEnter={() => setHi(k)} onFocus={() => setHi(k)} onBlur={() => setHi(null)} className={hi == k ? 'on' : ''}>
@@ -65,6 +69,7 @@ const SORT = {
 
 export function VDash() {
   const { db, sel, ui, setUi } = useApp()
+  const { net } = useStatus()
   const f = ui.df
   const pr = ui.dp
   const [qs, setQs] = useState('')
@@ -153,10 +158,19 @@ export function VDash() {
   const a1 = w.filter(x => x.w >= 3 && x.w < 7).length
   const a2 = w.filter(x => x.w >= 7).length
   const pct = n => (w.length ? (n / w.length) * 100 : 0)
+  const nrAll = w.filter(x => !x.rm.length && x.w >= 3).length
+  const slLate = slT.filter(x => x.late && x.open).length
 
   return (
     <>
       <Hd t="Dashboard Warehouse" s="Monitoring untuk OPR. Pilih periode mingguan, bulanan, atau semua. Pengingat dilakukan Admin Warehouse." />
+      <div className="dstat" style={{ gridColumn: '1/-1' }}>
+        <span className={'live' + (net.ok ? '' : ' off')} role="status"><i aria-hidden="true" />{net.ok ? 'Tersinkron ' + jam(net.at) : 'Terputus, data per ' + jam(net.at)}</span>
+        <small className="mut">Diperbarui otomatis tiap {Math.round(POLL_MS / 1000)} detik</small>
+      </div>
+      <div className="dnav" role="group" aria-label="Loncat ke bagian">
+        {[['d-pos', 'Posisi'], ['d-kin', 'Kinerja'], ['d-brg', 'Barang'], ['d-pem', 'Pemohon'], ['d-dep', 'Departemen'], ['d-adm', 'Admin']].map(([id, t]) => <button key={id} type="button" onClick={() => keBagian(id)}>{t}</button>)}
+      </div>
       <p className="print-only"><b>Periode: {D(ps)} sampai {D(pe)}</b>. Posisi barang per {D(TODAY)}. Dicetak {D(TODAY)}.</p>
       <div className="grid dtop" style={{ gridColumn: '1/-1' }}>
         <label><span>Periode <small className="mut">({D(ps)} sampai {D(pe)})</small></span>
@@ -173,6 +187,18 @@ export function VDash() {
         </div>
       </div>
 
+      {(a2 || nrAll || slLate) ? (
+        <section className="prio" aria-label="Perlu perhatian">
+          <h3>Perlu perhatian</h3>
+          <ul>
+            {a2 ? <li><button type="button" onClick={() => { setUi({ df: 'a2' }); setTimeout(() => keBagian('d-brg'), 50) }}><i className="d bad" aria-hidden="true" /><span><b>{a2} barang</b> menunggu lebih dari seminggu</span><em>Lihat</em></button></li> : null}
+            {nrAll ? <li><button type="button" onClick={() => { setUi({ df: 'none' }); setTimeout(() => keBagian('d-brg'), 50) }}><i className="d warn" aria-hidden="true" /><span><b>{nrAll} barang</b> belum pernah diingatkan, sudah 3 hari atau lebih</span><em>Lihat</em></button></li> : null}
+            {slLate ? <li><div><i className="d warn" aria-hidden="true" /><span><b>{slLate} SRL</b> melewati estimasi kedatangan</span></div></li> : null}
+          </ul>
+        </section>
+      ) : <p className="prio ok" role="status"><i className="d ok" aria-hidden="true" />Tidak ada yang mendesak: tidak ada barang menunggu lebih dari seminggu.</p>}
+
+      <span id="d-pos" className="anch" />
       <Srl>Posisi hari ini</Srl>
       <div className="kpis">
         <KpiBtn l="Belum diambil" v={w.length} s="barang di gudang" on={f == ''} onClick={() => setUi({ df: '' })} />
@@ -193,6 +219,22 @@ export function VDash() {
         </div>
       </div>
 
+      {w.length && deps.length ? (
+        <div className="dbars" style={{ gridColumn: '1/-1' }} role="group" aria-label="Barang belum diambil per departemen. Ketuk batang untuk menyaring tabel">
+          <b>Belum diambil per departemen</b>
+          {deps.map(d => {
+            const n = w.filter(x => x.d == d).length
+            const mxd = Math.max(1, ...deps.map(z => w.filter(x => x.d == z).length))
+            return (
+              <button key={d} type="button" aria-pressed={fd == d} onClick={() => { setFd(fd == d ? '' : d); setTimeout(() => keBagian('d-brg'), 50) }}>
+                <span>{d}</span><i><u style={{ width: (n / mxd) * 100 + '%' }} /></i><em>{n}</em>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+
+      <span id="d-kin" className="anch" />
       <Srl>Kinerja periode</Srl>
       <Trend kd={kd} sr={sr} ps={ps} pe={pe} />
       <div className="kpis">
@@ -204,6 +246,7 @@ export function VDash() {
         <Kpi l="Pengingat terkirim" v={rmP.length} s="oleh admin warehouse" />
       </div>
 
+      <span id="d-brg" className="anch" />
       <Srl>Sudah sampai, belum diambil</Srl>
       <div className="grid dfil" style={{ gridColumn: '1/-1' }}>
         <label>Tampilkan
@@ -271,6 +314,7 @@ export function VDash() {
       )}
       {lwMore}
 
+      <span id="d-pem" className="anch" />
       <Srl>Pemohon yang belum mengambil ({pics.length} orang)</Srl>
       {pics.length ? (
         <div className="tw tw-c" tabIndex={0} role="region" aria-label="Barang menunggu per pemohon">
@@ -330,6 +374,7 @@ export function VDash() {
       )}
       {slMore}
 
+      <span id="d-dep" className="anch" />
       <Srl>Per departemen</Srl>
       <div className="tw tw-c" tabIndex={0} role="region" aria-label="Ringkasan per departemen">
         <table className="tbl cards">
@@ -351,6 +396,7 @@ export function VDash() {
         </table>
       </div>
 
+      <span id="d-adm" className="anch" />
       <Srl>Aktivitas admin warehouse (periode)</Srl>
       <div className="tw tw-c" tabIndex={0} role="region" aria-label="Kinerja admin warehouse">
         <table className="tbl cards">
