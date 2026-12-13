@@ -99,20 +99,17 @@ describe('hapus barang di draft butuh konfirmasi dua ketukan', () => {
   it('ketukan pertama hanya meminta konfirmasi, kedua menghapus', async () => {
     await openApp(userOf('User').id)
     fireEvent.click(screen.getByRole('button', { name: 'Buat request' }))
-    const box = await screen.findByRole('searchbox', { name: 'Cari barang' })
-    for (const m of buildSeed().M.slice(0, 2)) {
-      fireEvent.change(box, { target: { value: m.n } })
-      await waitFor(() => expect(document.querySelector('.nm-hit')).toBeTruthy())
-      fireEvent.click([...document.querySelectorAll('.nm-hit')].find(b => b.textContent.includes(m.k)))
-    }
-    await waitFor(() => expect(document.querySelectorAll('.nm-r')).toHaveLength(2))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tambah barang' }))
+    // Barang baru terbuka, barang pertama jadi baris ringkas: hanya satu tombol Hapus yang aktif
+    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'Hapus barang ini' })).toHaveLength(1)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hapus barang 1' }))
-    expect(screen.getByRole('button', { name: /Ketuk lagi untuk menghapus barang 1/ })).toBeTruthy() // belum terhapus
-    expect(document.querySelectorAll('.nm-r')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Hapus barang ini' }))
+    expect(screen.getByRole('button', { name: /Yakin/ })).toBeTruthy() // belum terhapus: menunggu ketukan kedua
+    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
 
-    fireEvent.click(screen.getByRole('button', { name: /Ketuk lagi untuk menghapus barang 1/ }))
-    await waitFor(() => expect(document.querySelectorAll('.nm-r')).toHaveLength(1))
+    fireEvent.click(screen.getByRole('button', { name: /Yakin/ }))
+    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(1) // tinggal 1 barang
   })
 })
 

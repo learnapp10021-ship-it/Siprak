@@ -44,28 +44,30 @@ describe('Form request: pilihan Pemohon', () => {
 
   it('mengajukan tanpa memilih pemohon ditolak dengan pesan; setelah dipilih, request tersimpan atas nama pemohon', async () => {
     const { container } = await masuk('maya.mt', false, 'Buat request')
-    // isi satu barang lengkap lewat kolom cari
-    fireEvent.change(await screen.findByRole('searchbox', { name: 'Cari barang' }), { target: { value: barang.k } })
-    fireEvent.click(await waitFor(() => { const b = container.querySelector('.nm-hit'); expect(b).toBeTruthy(); return b }))
-    await waitFor(() => expect(container.querySelector('#nr-0-qty')).toBeTruthy())
+    // isi satu barang lengkap lewat pemilih barang
+    const cb = container.querySelector('#nr-0-kode')
+    fireEvent.focus(cb)
+    fireEvent.change(cb, { target: { value: barang.k } })
+    fireEvent.keyDown(cb, { key: 'Enter' })
+    await waitFor(() => expect(cb.value).toMatch(barang.k))
     fireEvent.change(container.querySelector('#nr-0-qty'), { target: { value: '3' } })
-    fireEvent.click(screen.getByRole('button', { name: /Ajukan ke atasan/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
     expect(await screen.findByText('Pilih pemohon.')).toBeTruthy()
     // pilih pemohon dari daftar yang terlihat
     fireEvent.click(screen.getByRole('option', { name: /Cahyo Nugroho/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Ajukan ke atasan/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
     // request baru tampil di daftar dengan nama pemohon
     await waitFor(() => expect(screen.getAllByText(/Cahyo Nugroho/).length).toBeGreaterThan(0))
   })
 
   it('di desktop pilihan Pemohon ada di kotak Informasi request', async () => {
     const { container } = await masuk('maya.mt', true, 'Buat request')
-    await waitFor(() => expect(container.querySelector('.nd-info #nr-pemohon')).toBeTruthy())
+    await waitFor(() => expect(container.querySelector('.nrw #nr-pemohon')).toBeTruthy())
   })
 
   it('departemen tanpa daftar pemohon tidak melihat kolom Pemohon', async () => {
     const { container } = await masuk('andi.prod', false, 'Buat request')
-    await waitFor(() => expect(container.querySelector('main.v-new .nm')).toBeTruthy())
+    await waitFor(() => expect(container.querySelector('main.v-new .ln')).toBeTruthy())
     expect(container.querySelector('#nr-pemohon')).toBeNull()
   })
 })
