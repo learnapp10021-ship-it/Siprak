@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
 import { Empty, Pill, Confirm } from '../components/ui'
-import { D, TODAY, days } from '../lib/utils'
+import { D, TODAY, days, pmAktif } from '../lib/utils'
 import { deptChoices } from '../config'
 import './serah.css'
 
@@ -33,10 +33,14 @@ export function usePenerima() {
       if (!g.has(by)) g.set(by, { by, name: sel.toName(by), dept: sel.pmOf(by)?.dept || sel.user(rq.by)?.dept || '', items: [] })
       g.get(by).items.push(it)
     })
+    // Semua pemohon aktif ikut tampil walau belum ada barang yang menunggu, supaya petugas bisa melacak siapa pun.
+    ;(db.PM || []).forEach(m => {
+      if (pmAktif(m) && !g.has(m.id)) g.set(m.id, { by: m.id, name: m.n, dept: m.dept || '', items: [] })
+    })
     return [...g.values()].map(p => {
       p.items.sort((a, b) => sel.ord(a.i, b.i))
       p.srls = new Set(p.items.map(x => x.srl))
-      p.wait = Math.max(...p.items.map(x => x.wait))
+      p.wait = p.items.length ? Math.max(...p.items.map(x => x.wait)) : 0
       p.need = p.items.reduce((m, x) => (x.i.pakai && x.i.pakai < m ? x.i.pakai : m), '9999-12-31')
       p.hay = (p.name + ' ' + p.dept + ' ' + [...p.srls].join(' ') + ' ' + p.items.map(x => x.m.n + ' ' + x.i.kode).join(' ')).toLowerCase()
       return p
@@ -204,29 +208,30 @@ function Detail({ p, onBack }) {
 
 export function SerahPenerima() {
   const all = usePenerima()
-  const [f, setF] = useState({ q: '', dept: '', sort: 'wait', lama: false, lim: PAGE })
+  const [f, setF] = useState({ q: '', dept: '', sort: 'wait', lama: false, ada: false, lim: PAGE })
   const [cur, setCur] = useState('')
   const set = p => setF(x => ({ ...x, ...('lim' in p ? {} : { lim: PAGE }), ...p }))
   const q = useDeferredValue(f.q).trim().toLowerCase()
 
   const depts = useMemo(() => deptChoices(all.map(p => p.dept).filter(Boolean)), [all])
   const lamaN = useMemo(() => all.filter(p => p.wait >= LAMA).length, [all])
+  const adaN = useMemo(() => all.filter(p => p.items.length).length, [all])
   const list = useMemo(() => {
     const cmp = {
-      wait: (a, b) => b.wait - a.wait || a.name.localeCompare(b.name),
-      need: (a, b) => (a.need < b.need ? -1 : a.need > b.need ? 1 : a.name.localeCompare(b.name)),
+      wait: (a, b) => b.wait - a.wait || b.items.length - a.items.length || a.name.localeCompare(b.name),
+      need: (a, b) => (a.need < b.need ? -1 : a.need > b.need ? 1 : b.items.length - a.items.length || a.name.localeCompare(b.name)),
       many: (a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name),
       name: (a, b) => a.name.localeCompare(b.name),
     }[f.sort]
-    return all.filter(p => (!q || p.hay.includes(q)) && (!f.dept || p.dept == f.dept) && (!f.lama || p.wait >= LAMA)).sort(cmp)
-  }, [all, q, f.dept, f.sort, f.lama])
+    return all.filter(p => (!q || p.hay.includes(q)) && (!f.dept || p.dept == f.dept) && (!f.lama || p.wait >= LAMA) && (!f.ada || p.items.length)).sort(cmp)
+  }, [all, q, f.dept, f.sort, f.lama, f.ada])
 
   const p = all.find(x => x.by == cur) // hilang sendiri setelah semua barangnya diserahkan
   const nBarang = useMemo(() => all.reduce((a, x) => a + x.items.length, 0), [all])
-  const aktif = !!(f.q || f.dept || f.lama)
+  const aktif = !!(f.q || f.dept || f.lama || f.ada)
   const vis = list.slice(0, f.lim)
 
-  if (!all.length) return <Empty>Belum ada barang yang siap diserahkan.</Empty>
+  if (!all.length) return <Empty>Belum ada pemohon atau barang yang siap diserahkan.</Empty>
   return (
     <div className={'sh-wrap' + (p ? ' on' : '')}>
       <div className="sh-lc">
@@ -247,9 +252,10 @@ export function SerahPenerima() {
           </select>
         </div>
         <div className="sh-tools">
+          <button className="chip" aria-pressed={f.ada} onClick={() => set({ ada: !f.ada })}>Ada barang menunggu ({adaN})</button>
           {lamaN > 0 && <button className="chip" aria-pressed={f.lama} onClick={() => set({ lama: !f.lama })}>Menunggu {LAMA}+ hari ({lamaN})</button>}
-          <small className="mut">{list.length == all.length ? all.length + ' penerima, ' + nBarang + ' barang' : list.length + ' dari ' + all.length + ' penerima'}</small>
-          {aktif && <button className="lnk" onClick={() => set({ q: '', dept: '', lama: false })}>Hapus filter</button>}
+          <small className="mut">{list.length == all.length ? all.length + ' pemohon, ' + nBarang + ' barang menunggu' : list.length + ' dari ' + all.length + ' penerima'}</small>
+          {aktif && <button className="lnk" onClick={() => set({ q: '', dept: '', lama: false, ada: false })}>Hapus filter</button>}
         </div>
         <div role="listbox" aria-label="Daftar penerima" className="sh-list">
           {vis.map(x => (
@@ -257,9 +263,9 @@ export function SerahPenerima() {
               <span className="sh-av" aria-hidden="true">{ini(x.name)}</span>
               <span className="sh-pt">
                 <b>{x.name}</b>
-                <small className="mut">{x.dept}, {x.items.length} barang, {x.srls.size} SRL</small>
+                <small className="mut">{x.dept}, {x.items.length ? x.items.length + ' barang, ' + x.srls.size + ' SRL' : 'tidak ada barang menunggu'}</small>
               </span>
-              <span className="sh-pm">{x.wait >= LAMA ? <Pill t="t-warn">{x.wait} hari</Pill> : <small className="mut">{x.wait} hari</small>}</span>
+              <span className="sh-pm">{!x.items.length ? <small className="mut">-</small> : x.wait >= LAMA ? <Pill t="t-warn">{x.wait} hari</Pill> : <small className="mut">{x.wait} hari</small>}</span>
             </button>
           ))}
           {!list.length ? <Empty>Tidak ada penerima yang cocok.</Empty> : null}
@@ -269,7 +275,7 @@ export function SerahPenerima() {
         ) : null}
       </div>
       <div className="sh-dc">
-        {p ? <Detail key={p.by} p={p} onBack={() => setCur('')} /> : <div className="sh-hint">Pilih penerima di daftar untuk melihat barang yang siap diserahkan.</div>}
+        {p && !p.items.length ? <div className="sh-hint"><b>{p.name}</b><br />Tidak ada barang yang menunggu diambil.<br /><button className="lnk" onClick={() => setCur('')}>Kembali ke daftar</button></div> : p ? <Detail key={p.by} p={p} onBack={() => setCur('')} /> : <div className="sh-hint">Pilih penerima di daftar untuk melihat barang yang siap diserahkan.</div>}
       </div>
     </div>
   )

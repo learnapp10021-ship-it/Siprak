@@ -134,4 +134,19 @@ describe('Serah terima per pemohon', () => {
     fireEvent.change(screen.getByLabelText('Cari penerima'), { target: { value: 'fajar' } })
     await waitFor(() => expect(list.getAllByRole('option').length).toBe(1))
   })
+
+  it('semua pemohon aktif tampil, juga yang belum punya barang menunggu; filter "Ada barang menunggu" menyaringnya', async () => {
+    await masuk('wati.wh', true, 'Serah terima')
+    const list = within(await screen.findByRole('listbox', { name: 'Daftar penerima' }))
+    const nama = () => list.getAllByRole('option').map(o => o.querySelector('b').textContent)
+    for (const n of ['Agus Salim', 'Bambang Irawan', 'Cahyo Nugroho', 'Dedi Kurniawan', 'Eka Putra']) expect(nama()).toContain(n)
+    const semua = nama().length
+    const kosong = list.getAllByRole('option').filter(o => /tidak ada barang menunggu/.test(o.textContent))
+    expect(kosong.length).toBeGreaterThan(0) // ada pemohon aktif tanpa barang menunggu
+    fireEvent.click(screen.getByRole('button', { name: /Ada barang menunggu/ }))
+    await waitFor(() => expect(nama().length).toBe(semua - kosong.length))
+    fireEvent.click(screen.getByRole('button', { name: /Ada barang menunggu/ }))
+    fireEvent.click(list.getAllByRole('option').find(o => /tidak ada barang menunggu/.test(o.textContent)))
+    expect(await screen.findByText('Tidak ada barang yang menunggu diambil.')).toBeTruthy()
+  })
 })
