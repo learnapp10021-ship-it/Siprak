@@ -67,7 +67,7 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, est, setEst, simpan })
           <thead>
             <tr>
               <th className="c"><input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Pilih semua yang tampil" /></th>
-              <th>Request</th><th>Peminta</th><th>Barang</th><th className="n">Qty</th><th>Dibutuhkan</th><th className="n">Tunggu</th><th>Status</th><th><span className="sr-only">Aksi</span></th>
+              <th>Request</th><th>Pemohon</th><th>Barang</th><th className="n">Qty</th><th>Dibutuhkan</th><th className="n">Tunggu</th><th>Status</th><th><span className="sr-only">Aksi</span></th>
             </tr>
             <tr className="flt">
               <th role="presentation" />
@@ -228,7 +228,7 @@ function KonCard({ k }) {
         <Pill t={tone}>{tl}</Pill>
       </div>
       <small className="mut">{peminta.length} request, total {t} {m.sat}{k.srl ? ', ' + k.srl : ''}{k.by ? ', dibuat ' + sel.nm(k.by) : ''}</small><br />
-      <small className="mut">Peminta: {peminta.map(i => sel.pemohonName(sel.RQ(i.req)).split(' ')[0] + ' ' + i.qty).join(', ')}</small>
+      <small className="mut">Pemohon: {peminta.map(i => sel.pemohonName(sel.RQ(i.req)).split(' ')[0] + ' ' + i.qty).join(', ')}</small>
       {jalan ? (
         <>
           <div className="bar"><b style={{ width: (t ? Math.min(100, (dt / t) * 100) : 0) + '%' }} /></div>
@@ -338,7 +338,7 @@ export function VKon() {
         wide ? (
           <div className="erp-grid">
             <table className="egrid">
-              <thead><tr><th>Barang</th><th>No. SRL</th><th>Peminta</th><th className="n">Total</th><th>Progres datang</th><th>Status</th><th><span className="sr-only">Aksi</span></th></tr></thead>
+              <thead><tr><th>Barang</th><th>No. SRL</th><th>Pemohon</th><th className="n">Total</th><th>Progres datang</th><th>Status</th><th><span className="sr-only">Aksi</span></th></tr></thead>
               <tbody>{vis.map(x => <KonRow key={x.k.id} k={x.k} />)}</tbody>
             </table>
           </div>
@@ -390,7 +390,7 @@ export function VAll() {
         wide ? (
           <div className="erp-grid">
             <table className="egrid">
-              <thead><tr><th>Request</th><th>Tanggal</th><th>Peminta</th><th>Barang dan status</th><th>Tahap</th></tr></thead>
+              <thead><tr><th>Request</th><th>Tanggal</th><th>Pemohon</th><th>Barang dan status</th><th>Tahap</th></tr></thead>
               <tbody>
                 {vis.map(r => (
                   <tr key={r.id}>

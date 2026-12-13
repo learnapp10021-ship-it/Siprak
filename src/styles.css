@@ -1688,3 +1688,6 @@ b,strong{font-weight:500}
 .sto-alert.warn{background:var(--warnbg);color:var(--warn)}
 .sto-alert.bad{background:var(--badbg);color:var(--bad)}
 .sto-alert .btn{flex:none;padding:6px 12px}
+
+/* Kedatangan: pemohon yang menunggu barang */
+.dtg-pm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;font-size:13px}

@@ -136,3 +136,33 @@ describe('Serah terima per pemohon', () => {
     await waitFor(() => expect(list.getAllByRole('option').length).toBe(1))
   })
 })
+
+describe('Pemohon terlihat di setiap proses', () => {
+  it('Kedatangan: tiap barang menampilkan semua pemohon yang menunggunya; cari dengan nama pemohon', async () => {
+    const { container } = await masuk('wati.wh', false, 'Kedatangan')
+    await waitFor(() => expect(container.querySelector('.dtg')).toBeTruthy())
+    fireEvent.change(container.querySelectorAll('select')[0], { target: { value: 'Maintenance' } })
+    await waitFor(() => expect(container.querySelector('.dtg-pm')).toBeTruthy())
+    const teks = [...container.querySelectorAll('.dtg-pm')].map(e => e.textContent).join(' ')
+    expect(teks).toContain('Agus Salim')
+    const n = container.querySelectorAll('.dtg').length
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'agus salim' } })
+    await waitFor(() => expect(container.querySelectorAll('.dtg').length).toBeLessThan(n))
+    expect([...container.querySelectorAll('.dtg-pm')].every(e => /Agus Salim/.test(e.textContent))).toBe(true)
+  })
+
+  it('Persetujuan atasan: request atas nama pemohon menampilkan nama pemohon', async () => {
+    const r = seed.R.find(x => x.pemohon && x.st == 'Menunggu Approval')
+    if (!r) return
+    const boss = seed.U.find(u => u.id == seed.U.find(x => x.id == r.by).boss)
+    await masuk(boss.id, true, 'Persetujuan')
+    const nama = seed.PM.find(p => p.id == r.pemohon).n
+    await waitFor(() => expect(screen.getAllByText(new RegExp(nama)).length).toBeGreaterThan(0))
+  })
+
+  it('Dashboard: tabel barang menunggu menampilkan kolom Pemohon dengan nama pemohon', async () => {
+    const { container } = await masuk('agus.spv', true, 'Dashboard')
+    await waitFor(() => expect(container.textContent).toMatch(/Pemohon/))
+    expect(container.textContent).toContain('Agus Salim')
+  })
+})

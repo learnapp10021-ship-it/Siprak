@@ -164,7 +164,7 @@ export function DetailSheet() {
         </div>
         <h3>Jumlah</h3>
         <Dl a={[['Dipesan', i.qty + ' ' + m.sat], ['Jatah yang sudah datang', sel.berhak(i) + ' ' + m.sat], ['Sudah diambil', sel.diambil(i) + ' ' + m.sat], [<b>Siap diambil</b>, <b>{b} {m.sat}</b>]]} />
-        <h3>Peminta</h3>
+        <h3>Pemohon</h3>
         <Dl a={[['Nama', sel.pemohonName(r)], ...(r.pemohon ? [['Akun pengaju', u.n]] : []), ['Departemen', u.dept], ['Atasan', u.boss ? sel.nm(u.boss) : '-'], ['Request', r.id + ', dibuat ' + D(r.tgl)]]} />
         <h3>Tanggal dan lead time</h3>
         <Dl a={[

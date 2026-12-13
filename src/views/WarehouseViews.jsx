@@ -20,7 +20,7 @@ function ItemSearch({ q, setQ, n }) {
 
 /* ------------------------------------------------------------------ Kedatangan */
 
-const DatangCard = memo(function DatangCard({ k }) {
+const DatangCard = memo(function DatangCard({ k, pmh }) {
   const { sel, me, act } = useApp()
   const [q, setQ] = useState('')
   const [l, setL] = useState('0')
@@ -43,6 +43,12 @@ const DatangCard = memo(function DatangCard({ k }) {
       <div className="between"><b>{m.n}</b><Pill t={dt ? 't-info' : 't-gray'}>Sisa {sisa} {m.sat}</Pill></div>
       <div className="pbar" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Progres kedatangan"><i style={{ width: pct + '%' }} /></div>
       <small className="mut">Datang {dt} dari {tot} {m.sat} ({k.id})</small>
+      {pmh && pmh.length ? (
+        <div className="dtg-pm">
+          <span className="mut">Pemohon</span>
+          {pmh.map(x => <Pill key={x.id} t="t-gray">{x.name} {x.qty} {m.sat}</Pill>)}
+        </div>
+      ) : null}
       <div className="qrow" style={{ marginTop: 10 }}>
         <label>Jumlah datang ({m.sat})
           <input
@@ -75,15 +81,29 @@ const DatangCard = memo(function DatangCard({ k }) {
 })
 
 function DatangSrl({ no, items, p }) {
-  const { sel, me, act } = useApp()
+  const { db, sel, me, act } = useApp()
+  // pemohon yang menunggu tiap barang konsolidasi (semua nama, digabung bila pemohon sama)
+  const pmByKon = useMemo(() => {
+    const m = new Map()
+    db.I.forEach(i => {
+      if (!i.kon || !sel.live(i)) return
+      const id = sel.pemohonId(sel.RQ(i.req))
+      const a = m.get(i.kon) || []
+      const x = a.find(y => y.id == id)
+      if (x) x.qty = Math.round((x.qty + (+i.qty || 0)) * 100) / 100
+      else a.push({ id, name: sel.toName(id), qty: +i.qty || 0 })
+      m.set(i.kon, a)
+    })
+    return m
+  }, [db.I, sel])
   const [q, setQ] = useState('')
   const [st, setSt] = useState('') // '', 'baru' (belum ada yang datang), 'sebagian'
   const key = useDeferredValue(q).trim().toLowerCase()
   const nBaru = useMemo(() => items.filter(k => !sel.datang(k)).length, [items, sel])
   const shown = useMemo(
     () => items.filter(k => (!st || (st == 'baru' ? !sel.datang(k) : sel.datang(k) > 0)) &&
-      (!key || (sel.mi(k.kode).n + ' ' + k.kode + ' ' + k.id).toLowerCase().includes(key))),
-    [items, sel, key, st],
+      (!key || (sel.mi(k.kode).n + ' ' + k.kode + ' ' + k.id + ' ' + (pmByKon.get(k.id) || []).map(x => x.name).join(' ')).toLowerCase().includes(key))),
+    [items, sel, key, st, pmByKon],
   )
   const [vis, more] = useMore(shown, 15)
   return (
@@ -99,7 +119,7 @@ function DatangSrl({ no, items, p }) {
         </div>
       ) : null}
       {items.length > BANYAK ? <small className="mut" aria-live="polite">{shown.length == items.length ? items.length + ' barang' : shown.length + ' dari ' + items.length + ' barang'}</small> : null}
-      {vis.map(k => <DatangCard key={k.id} k={k} />)}
+      {vis.map(k => <DatangCard key={k.id} k={k} pmh={pmByKon.get(k.id)} />)}
       {more}
       {(key || st) && !shown.length ? <Empty>Tidak ada barang yang cocok.</Empty> : null}
     </>

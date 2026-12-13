@@ -221,7 +221,7 @@ export function VDash() {
           <table className="tbl cards">
             <thead>
               <tr>
-                {[['Barang', 'n'], ['Qty', 'q'], ['Peminta'], ['Datang'], ['Di gudang', 'w'], ['Pengingat'], ['Dipakai']].map(([t, k]) => (
+                {[['Barang', 'n'], ['Qty', 'q'], ['Pemohon'], ['Datang'], ['Di gudang', 'w'], ['Pengingat'], ['Dipakai']].map(([t, k]) => (
                   <th key={t} aria-sort={k && so.k == k ? (so.dir > 0 ? 'ascending' : 'descending') : undefined}>
                     {k ? <button type="button" className="sortb" onClick={() => setSo(o => ({ k, dir: o.k == k ? -o.dir : k == 'w' || k == 'q' ? -1 : 1 }))}>{t}{so.k == k ? (so.dir > 0 ? ' ▲' : ' ▼') : ''}</button> : t}
                   </th>
@@ -236,7 +236,7 @@ export function VDash() {
                   <tr key={x.i.id} className="clk" onClick={open} onKeyDown={rowKey(open)} tabIndex={0} role="button">
                     <td className="ttl h">{x.m.n} <small className="mut">{x.i.id}</small></td>
                     <td data-l="Qty">{x.b} {x.m.sat}</td>
-                    <td data-l="Peminta">{x.by}<br /><small className="mut">{x.d}</small></td>
+                    <td data-l="Pemohon">{x.by}<br /><small className="mut">{x.d}</small></td>
                     <td data-l="Datang">{D(x.a)}</td>
                     <td data-l="Di gudang" className="hd"><Pill t={agePill(x.w)}>{x.w} hari</Pill></td>
                     <td data-l="Pengingat" className="wide">
@@ -254,11 +254,11 @@ export function VDash() {
       )}
       {lwMore}
 
-      <Srl>PIC yang belum mengambil ({pics.length} orang)</Srl>
+      <Srl>Pemohon yang belum mengambil ({pics.length} orang)</Srl>
       {pics.length ? (
-        <div className="tw tw-c" tabIndex={0} role="region" aria-label="Barang menunggu per peminta">
+        <div className="tw tw-c" tabIndex={0} role="region" aria-label="Barang menunggu per pemohon">
           <table className="tbl cards">
-            <thead><Th a={['PIC', 'Barang', 'Isi', 'Terlama', 'Pengingat']} /></thead>
+            <thead><Th a={['Pemohon', 'Barang', 'Isi', 'Terlama', 'Pengingat']} /></thead>
             <tbody>
               {picV.map(a => {
                 const x = a[0]
@@ -281,7 +281,7 @@ export function VDash() {
           </table>
         </div>
       ) : (
-        <Empty>Tidak ada PIC yang menunggu.</Empty>
+        <Empty>Tidak ada pemohon yang menunggu.</Empty>
       )}
       {picMore}
 
