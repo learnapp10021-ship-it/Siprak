@@ -3,6 +3,7 @@ import { useApp } from '../store'
 import { monitor } from '../lib/api'
 import { Hd, Empty, Pill, useMore, Filters } from '../components/ui'
 import { Dialog } from '../components/Dialog'
+import { muatMonitor } from '../components/CekSrl'
 import { useMedia } from '../lib/useMedia'
 import { D, TODAY, addDays, days, tglJam, lalu, minsAgo } from '../lib/utils'
 import { MAX_ROWS, PROGRESS, SELESAI, SORTS, WAKTU, TAHAP, namaTahap, gabungDok, canImportMonitor, kelompok, katakunci, keCsv, pengurut, progTone, readMonitorFile, rantai, saring, siapkan, terakhir } from '../lib/monitor'
@@ -422,8 +423,8 @@ export function VMon({ api = monitor }) {
           : vis.map(g => <Kartu key={g.pra} g={g} buka={open.has(g.pra)} toggle={() => toggle(g.pra)} isiDok={isiDok} />)
         : <Empty>{st.k == 'load' ? 'Memuat…' : groups.length ? <>Tidak ada Pra RO yang cocok. <button type="button" className="lnk" onClick={reset}>Reset filter</button></> : (canImportMonitor(me.role) ? 'Belum ada data. Impor laporan Pra RO dulu.' : 'Belum ada data. Admin Dept perlu mengimpor laporan Pra RO.')}</Empty>}
       {wide ? null : more}
-      {dok && <DokSheet api={api} {...dok} onClose={() => setDok(null)} onDone={() => { setDok(null); load() }} />}
-      {imp && <ImportSheet api={api} onClose={() => setImp(false)} onDone={() => { setImp(false); load() }} />}
+      {dok && <DokSheet api={api} {...dok} onClose={() => setDok(null)} onDone={() => { setDok(null); load(); muatMonitor(true) }} />}
+      {imp && <ImportSheet api={api} onClose={() => setImp(false)} onDone={() => { setImp(false); load(); muatMonitor(true) }} />}
     </>
   )
 }

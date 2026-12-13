@@ -1,3 +1,4 @@
+import { CekSrl } from './CekSrl'
 import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
 import { D, TODAY, isBaru } from '../lib/utils'
@@ -122,6 +123,7 @@ export const ItemCard = memo(function ItemCard({ it }) {
         <span className="itm-main">
           <span className="between"><b>{m.n}</b><span className="itm-q">{it.qty} {m.sat}</span></span>
           <span className={`lbl ${t}`}>{l}{it.urgent == 'Urgent' ? <> &middot; <b className="itm-urg">Urgent</b></> : null}{isBaru(it.kode) ? ' · Item baru' : ''}</span>
+          {k && k.srl && !dead ? <CekSrl srl={k.srl} kode={it.kode} ringkas /> : null}
         </span>
         {hasMore ? <i className="itm-ch" aria-hidden="true" /> : null}
       </button>

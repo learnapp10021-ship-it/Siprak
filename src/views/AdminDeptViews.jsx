@@ -1,6 +1,8 @@
 import { useDeferredValue, useState } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, ReqCard, useMore } from '../components/ui'
+import { CekSrl, useMonitorIdx } from '../components/CekSrl'
+import { cocokkan } from '../lib/cocok'
 import { D, TODAY, days, sum } from '../lib/utils'
 import { useMedia } from '../lib/useMedia'
 
@@ -122,6 +124,7 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst
         <div className="erp-form">
           <small className="mut">1. Centang request, lalu input article dan total qty di kiri ke ERO. 2. Isi nomor SRL dari ERO. 3. Simpan; Admin Warehouse akan memvalidasi.</small>
           <label>No. SRL dari ERO<input value={no} onChange={e => setNo(e.target.value)} placeholder="SRL-2611-003" /></label>
+          <CekPool no={no} items={ready} />
           <label>No. RO (opsional, bila ada)<input value={ro} onChange={e => setRo(e.target.value)} placeholder="Nomor RO" /></label>
           <label>Estimasi datang (opsional)<input type="date" min={TODAY} value={est} onChange={e => setEst(e.target.value)} />{est ? <small className="mut">{D(est)}</small> : null}</label>
           <button className="btn" disabled={!ready.length} onClick={simpan}>Simpan SRL ({ready.length} request)</button>
@@ -177,6 +180,7 @@ export function VPool() {
           </table>
           <div className="grid">
             <label>No. SRL dari ERO<input value={no} onChange={e => setNo(e.target.value)} placeholder="SRL-2611-003" /></label>
+            <CekPool no={no} items={ready} />
             <label>No. RO (opsional, bila ada)<input value={ro} onChange={e => setRo(e.target.value)} placeholder="Nomor RO" /></label>
             <label>Estimasi datang (opsional)<input type="date" min={TODAY} value={est} onChange={e => setEst(e.target.value)} />{est ? <small className="mut">{D(est)}</small> : null}</label>
           </div>
@@ -234,6 +238,28 @@ function RoSrl({ no }) {
   )
 }
 
+// Sebelum SRL disimpan: berapa barang terpilih yang sudah cocok dengan hasil impor. Hanya informasi, tidak mengunci.
+function CekPool({ no, items }) {
+  const idx = useMonitorIdx()
+  const { sel } = useApp()
+  if (!idx || !no.trim() || !items.length) return null
+  const tot = {}
+  items.forEach(i => (tot[i.kode] = (tot[i.kode] || 0) + +i.qty))
+  const hasil = Object.entries(tot).map(([k, q]) => [k, q, cocokkan(idx, no, k, q)])
+  if (hasil.every(h => h[2].status == 'belum')) return <small className="mut" role="status">No. SRL ini belum ada di hasil impor Monitoring. Tetap bisa disimpan; dicocokkan setelah impor berikutnya.</small>
+  const ok = hasil.filter(h => h[2].status == 'cocok').length
+  return (
+    <div role="status">
+      <small className={ok == hasil.length ? 't-ok' : 't-warn'}>{ok} dari {hasil.length} barang cocok dengan laporan.</small>
+      {hasil.filter(h => h[2].status != 'cocok').map(([k, q, c]) => (
+        <small key={k} className="mut" style={{ display: 'block' }}>
+          {sel.mi(k).n}: {c.status == 'qty' ? `qty ${q}, di laporan ${c.qtyLap}` : c.status == 'kode' ? 'kode tidak ada di SRL ini' : 'article belum diisi'}
+        </small>
+      ))}
+    </div>
+  )
+}
+
 const TH = { 'Validasi Warehouse': ['t-warn', 'Menunggu validasi Warehouse'], Dikeluarkan: ['t-gray', 'Semua barang dikeluarkan'], Konsolidasi: ['t-vio', 'Konsolidasi'] }
 
 function KonCard({ k }) {
@@ -254,6 +280,7 @@ function KonCard({ k }) {
       </div>
       <small className="mut">{peminta.length} request, total {t} {m.sat}{k.srl ? ', ' + k.srl : ''}{k.by ? ', dibuat ' + sel.nm(k.by) : ''}</small><br />
       {k.srl ? <RoSrl no={k.srl} /> : null}
+      {k.srl && k.tahap != 'Dikeluarkan' ? <CekSrl srl={k.srl} kode={k.kode} qty={t} /> : null}
       <small className="mut">Pemohon: {peminta.map(i => sel.pemohonName(sel.RQ(i.req)).split(' ')[0] + ' ' + i.qty).join(', ')}</small>
       {jalan ? (
         <>
@@ -285,7 +312,7 @@ function KonRow({ k }) {
   return (
     <>
       <tr>
-        <td><b>{m.n}</b><small className="mut">{k.id}</small></td>
+        <td><b>{m.n}</b><small className="mut">{k.id}</small>{k.srl && k.tahap != 'Dikeluarkan' ? <CekSrl srl={k.srl} kode={k.kode} qty={t} /> : null}</td>
         <td>{k.srl || '-'}{k.srl ? <><br /><RoSrl no={k.srl} /></> : null}</td>
         <td>{peminta.map(i => sel.pemohonName(sel.RQ(i.req)).split(' ')[0] + ' ' + i.qty).join(', ')}<small className="mut">{peminta.length} request</small></td>
         <td className="n">{t} {m.sat}</td>
@@ -426,7 +453,8 @@ export function VAll() {
                     <td>
                       {db.I.filter(i => i.req == r.id).map(i => {
                         const [, tone, lbl] = sel.st(i)
-                        return <div className="it" key={i.id}><span>{sel.mi(i.kode).n} <b>{i.qty} {sel.mi(i.kode).sat}</b></span><Pill t={tone}>{lbl}</Pill></div>
+                        const kk = sel.KN(i.kon)
+                        return <div key={i.id}><div className="it"><span>{sel.mi(i.kode).n} <b>{i.qty} {sel.mi(i.kode).sat}</b></span><Pill t={tone}>{lbl}</Pill></div>{kk && kk.srl && sel.live(i) ? <CekSrl srl={kk.srl} kode={i.kode} ringkas /> : null}</div>
                       })}
                     </td>
                     <td><Pill t={{ Draft: 't-gray', 'Menunggu Approval': 't-warn', Disetujui: 't-ok', Ditolak: 't-bad', Dibatalkan: 't-gray' }[r.st]}>{r.st}</Pill></td>
