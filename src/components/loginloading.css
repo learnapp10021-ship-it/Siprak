@@ -1,0 +1,76 @@
+/* Login Loading: layar penuh biru, selaras dengan splash. Animasi hanya transform/opacity agar ringan. */
+.ll{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;outline:0;color:#fff;
+  padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));
+  font-family:'Inter Variable','Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  background:radial-gradient(120% 90% at 50% 15%,#2f649b 0%,#25507c 40%,#0f2a47 100%);
+  animation:ll-in .3s .15s ease both} /* jeda 150ms: login yang gagal cepat tidak memunculkan kilatan layar */
+.ll.ll-out{animation:ll-out .35s ease both;pointer-events:none}
+.ll-body{width:min(340px,100%);display:flex;flex-direction:column;align-items:center}
+
+/* Jalur koneksi perangkat <-> server */
+.ll-link{display:flex;align-items:center;width:100%;margin:0 0 34px}
+.ll-node{position:relative;flex:none;width:56px;height:56px;border-radius:18px;display:grid;place-items:center;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);color:#dcebfb;transition:color .4s,border-color .4s,background .4s}
+.ll-node::after{content:'';position:absolute;inset:-1px;border-radius:inherit;border:1px solid #7fb6ec;opacity:0;pointer-events:none}
+.ll-connecting .ll-dev::after,.ll-authenticating .ll-srv::after,.ll-syncing .ll-srv::after{animation:ll-ring 1.6s ease-out infinite}
+.ll-success .ll-node{color:#8fe3c4;border-color:rgba(143,227,196,.55);background:rgba(143,227,196,.1)}
+.ll-wirew{position:relative;flex:1;height:30px;margin:0 12px;display:flex;align-items:center}
+.ll-wire{position:relative;width:100%;height:2px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.2);transition:background .4s}
+.ll-pkt{position:absolute;top:0;left:0;width:38%;height:100%;border-radius:2px;
+  background:linear-gradient(90deg,transparent,#9fd0ff 70%,#fff);transform:translateX(-110%);animation:ll-pkt 1.5s cubic-bezier(.4,0,.6,1) infinite}
+.ll-b{animation-delay:.5s}
+.ll-c{animation-delay:1s}
+.ll-authenticating .ll-pkt{animation-duration:1.1s}
+.ll-syncing .ll-pkt{animation-direction:reverse}
+.ll-success .ll-pkt{animation:none;opacity:0}
+.ll-success .ll-wire{background:#8fe3c4}
+.ll-ok{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;display:grid;place-items:center;
+  background:#8fe3c4;color:#0f2a47;box-shadow:0 0 0 6px rgba(143,227,196,.18);transform:scale(0);opacity:0;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .2s}
+.ll-success .ll-ok{transform:scale(1);opacity:1}
+.ll-ok .ll-tick{stroke-dasharray:24;stroke-dashoffset:24}
+.ll-success .ll-ok .ll-tick{animation:ll-tick .4s .2s ease forwards}
+.ll-off .ll-pkt{animation-play-state:paused;opacity:.3}
+.ll-off .ll-node{border-color:rgba(255,200,120,.6)}
+
+.ll-t{margin:0 0 20px;font-size:22px;font-weight:650;letter-spacing:-.01em;line-height:1.2;text-align:center;text-wrap:balance}
+
+/* Progress bar */
+.ll-bar{width:100%;height:4px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.16)}
+.ll-bar i{display:block;width:100%;height:100%;border-radius:4px;background:linear-gradient(90deg,#7fb6ec,#fff);
+  transform-origin:left;transition-property:transform;transition-timing-function:cubic-bezier(.16,.7,.2,1)}
+.ll-success .ll-bar i{background:linear-gradient(90deg,#7fb6ec,#8fe3c4)}
+
+/* Daftar tahap */
+.ll-steps{list-style:none;margin:26px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:13px}
+.ll-s{display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.3;color:rgba(255,255,255,.42);transition:color .3s}
+.ll-s-active{color:#fff;font-weight:600}
+.ll-s-done{color:rgba(255,255,255,.82)}
+.ll-ic{flex:none;width:20px;height:20px;display:grid;place-items:center}
+.ll-s-done .ll-ic{border-radius:50%;background:rgba(127,182,236,.28);color:#cfe6ff}
+.ll-success .ll-s-done:last-child{color:#8fe3c4;font-weight:600}
+.ll-success .ll-s-done:last-child .ll-ic{background:#8fe3c4;color:#0f2a47}
+.ll-dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
+.ll-spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:ll-rot .8s linear infinite}
+.ll-lb{flex:1}
+.ll-ms{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:#a9c3df}
+.ll-tick{stroke-dasharray:24;stroke-dashoffset:0}
+
+.ll-hint{min-height:20px;margin:20px 0 0;font-size:13px;line-height:1.4;text-align:center;color:#ffd89a}
+.ll-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@keyframes ll-in{from{opacity:0}to{opacity:1}}
+@keyframes ll-out{from{opacity:1}to{opacity:0}}
+@keyframes ll-pkt{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+@keyframes ll-ring{from{transform:scale(1);opacity:.7}to{transform:scale(1.55);opacity:0}}
+@keyframes ll-rot{to{transform:rotate(360deg)}}
+@keyframes ll-tick{to{stroke-dashoffset:0}}
+
+@media (max-height:520px){.ll-link{margin-bottom:18px}.ll-steps{margin-top:16px;gap:9px}.ll-t{margin-bottom:14px}}
+@media (prefers-reduced-motion:reduce){
+  .ll,.ll.ll-out{animation-duration:.01s;animation-delay:0s}
+  .ll-pkt,.ll-spin,.ll-node::after{animation:none!important}
+  .ll-pkt{opacity:0}
+  .ll-bar i{transition-duration:.01s!important}
+  .ll-ok,.ll-ok .ll-tick{transition:none;animation:none}
+  .ll-ok .ll-tick{stroke-dashoffset:0}
+}

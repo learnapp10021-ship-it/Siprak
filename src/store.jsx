@@ -9,7 +9,8 @@ import { TODAY, refreshToday } from './lib/utils'
 import { POLL_MS } from './config'
 import { incomingNotes } from './lib/notes'
 import { Login } from './components/Login'
-import { hideSplash } from './lib/splash'
+import { hideSplash, setSplash } from './lib/splash'
+import { LoginLoading } from './components/LoginLoading'
 
 const Ctx = createContext(null)
 const StatusCtx = createContext(null)
@@ -111,6 +112,13 @@ export function AppProvider({ children, initialUi: init }) {
   const [boot, setBoot] = useState({ state: db ? 'ready' : 'loading', err: '' })
   // 'checking' (memeriksa sesi) | 'out' (belum masuk) | 'in'. Tanpa Supabase Auth selalu 'in'.
   const [authed, setAuthed] = useState(AUTH ? 'checking' : 'in')
+  // Layar "Menghubungkan ke Server" saat login. Tahapnya mengikuti kejadian nyata, bukan timer:
+  // connecting (menunggu respons auth) -> authenticating (kredensial diterima, sesi diperiksa) -> syncing (api.sync berjalan) -> success (api.sync sukses).
+  const [flow, setFlow] = useState(null) // { id, phase, ms } | null
+  const flowRef = useRef(null)
+  flowRef.current = flow
+  const flowSeq = useRef(0)
+  const endFlow = useCallback(() => setFlow(null), [])
   const [ui, setUiState] = useState({ ...initialUi, me: readSession(), ...init })
   const uiRef = useRef(ui)
   uiRef.current = ui
@@ -160,6 +168,7 @@ export function AppProvider({ children, initialUi: init }) {
   }, [])
 
   const load = useCallback(async () => {
+    const fid = flowRef.current && flowRef.current.phase == 'syncing' ? flowRef.current.id : 0 // pemuatan ini bagian dari login yang sedang berjalan?
     try {
       const r = await api.sync(trusted.current ? verRef.current : 0)
       if (!r.ok) throw new Error(r.err || 'Respons server kosong.')
@@ -167,10 +176,13 @@ export function AppProvider({ children, initialUi: init }) {
       else if (r.same) trusted.current = true
       setNet({ ok: true, at: Date.now() })
       setBoot({ state: 'ready', err: '' })
+      // Satu-satunya jalan menuju "Login Successful": server membalas sukses dan data sudah diterapkan
+      if (fid) setFlow(f => (f && f.id === fid && f.phase == 'syncing' ? { ...f, phase: 'success' } : f))
     } catch (e) {
       // dengan cache: tetap tampil dan tandai offline; tanpa cache: tampilkan galat + Coba lagi
       setNet(n => ({ ...n, ok: false, err: e.message }))
       setBoot(b => (dbRef.current ? { state: 'ready', err: '' } : { state: 'error', err: e.message || String(e) }))
+      if (fid) setFlow(f => (f && f.id === fid ? null : f)) // gagal sinkron: tidak ada pesan berhasil; layar galat/offline yang menjelaskan
     }
   }, [applySnap])
 
@@ -378,12 +390,34 @@ export function AppProvider({ children, initialUi: init }) {
     [setUi]
   )
   const signIn = useCallback(async (id, pin) => {
-    const r = await AUTH.signIn(id, pin)
-    if (r.ok) {
-      trusted.current = false // data pengguna sebelumnya tidak dipercaya; ambil ulang
-      setUi({ me: r.id, tab: 'x', menu: false, eu: null, self: false, help: false, dpic: null, di: null })
-      setAuthed('in')
+    const fid = ++flowSeq.current
+    const t0 = performance.now()
+    setFlow({ id: fid, phase: 'connecting', ms: null })
+    let r
+    try {
+      r = await AUTH.signIn(id, pin)
+    } catch (e) {
+      setFlow(f => (f && f.id === fid ? null : f))
+      throw e
     }
+    if (!r.ok) {
+      setFlow(f => (f && f.id === fid ? null : f))
+      return r
+    }
+    // Server menerima kredensial; pastikan sesinya benar-benar terbentuk sebelum meminta data
+    const ms = Math.round(performance.now() - t0)
+    setFlow(f => (f && f.id === fid ? { ...f, phase: 'authenticating', ms } : f))
+    let sesi = null
+    try { sesi = await AUTH.session() } catch { /* ditangani di bawah */ }
+    if (!sesi) {
+      setFlow(f => (f && f.id === fid ? null : f))
+      return { ok: false, err: 'Sesi tidak terbentuk. Coba login lagi.' }
+    }
+    trusted.current = false // data pengguna sebelumnya tidak dipercaya; ambil ulang
+    setBoot({ state: 'loading', err: '' })
+    setFlow(f => (f && f.id === fid ? { ...f, phase: 'syncing' } : f))
+    setUi({ me: r.id, tab: 'x', menu: false, eu: null, self: false, help: false, dpic: null, di: null })
+    setAuthed('in') // memicu load(); selesai sukses -> tahap success
     return r
   }, [setUi])
   const logout = useCallback(() => {
@@ -408,23 +442,41 @@ export function AppProvider({ children, initialUi: init }) {
   // Splash ditutup begitu ada layar yang siap dipakai: masuk, aplikasi, atau pesan galat
   const memuat = !api.CONFIG_ERROR && ((AUTH && authed == 'checking') || (authed != 'out' && boot.state == 'loading'))
   useEffect(() => { if (!memuat) hideSplash() }, [memuat])
+  // Progress splash mengikuti tahap boot nyata
+  useEffect(() => {
+    if (AUTH && authed == 'checking') setSplash(0.35, 'Memeriksa sesi…')
+    else if (memuat) setSplash(0.7, 'Memuat data…')
+  }, [authed, memuat])
+  // Data sudah dimuat tetapi akun tidak bisa dipakai (belum terdaftar/nonaktif): jangan tampilkan berhasil
+  useEffect(() => {
+    if (flow && flow.phase == 'success' && !me) setFlow(null)
+  }, [flow, me])
 
-  if (api.CONFIG_ERROR) return <Boot state="error" err={api.CONFIG_ERROR} />
-  if (AUTH && authed == 'checking') return <Boot state="loading" />
-  if (AUTH && authed == 'out') return <Login signIn={signIn} loadUsers={AUTH.loginUsers} />
-  if (boot.state != 'ready' || !db)
-    return <Boot state={boot.state == 'error' ? 'error' : 'loading'} err={boot.err} retry={() => { setBoot({ state: 'loading', err: '' }); load() }} />
-  if (!me && db.U.length) return <Login users={db.U} onPick={login} />
-  if (!me && AUTH)
-    return <Boot state="error" err={`Akun "${ui.me}" sudah bisa masuk tetapi belum terdaftar di tabel users (atau nonaktif). Hubungi admin.`} retry={logout} />
-  if (!me)
-    return <Boot state="error" err="Data pengguna masih kosong. Hubungi admin." retry={() => { setBoot({ state: 'loading', err: '' }); load() }} />
+  const layar = (() => {
+    if (api.CONFIG_ERROR) return <Boot state="error" err={api.CONFIG_ERROR} />
+    if (AUTH && authed == 'checking') return <Boot state="loading" />
+    if (AUTH && authed == 'out') return <Login signIn={signIn} loadUsers={AUTH.loginUsers} />
+    if (boot.state != 'ready' || !db)
+      return <Boot state={boot.state == 'error' ? 'error' : 'loading'} err={boot.err} retry={() => { setBoot({ state: 'loading', err: '' }); load() }} />
+    if (!me && db.U.length) return <Login users={db.U} onPick={login} />
+    if (!me && AUTH)
+      return <Boot state="error" err={`Akun "${ui.me}" sudah bisa masuk tetapi belum terdaftar di tabel users (atau nonaktif). Hubungi admin.`} retry={logout} />
+    if (!me)
+      return <Boot state="error" err="Data pengguna masih kosong. Hubungi admin." retry={() => { setBoot({ state: 'loading', err: '' }); load() }} />
 
-  // 'sync' dipertahankan untuk header (teks status kecil di bawah nama)
-  const status = { toastS, dismissToast, saving, net, sync: { pending: saving ? 1 : 0, err: net.ok ? '' : 'offline' }, retry, skip, refresh: load }
+    // 'sync' dipertahankan untuk header (teks status kecil di bawah nama)
+    const status = { toastS, dismissToast, saving, net, sync: { pending: saving ? 1 : 0, err: net.ok ? '' : 'offline' }, retry, skip, refresh: load }
+    return (
+      <Ctx.Provider value={value}>
+        <StatusCtx.Provider value={status}>{children}</StatusCtx.Provider>
+      </Ctx.Provider>
+    )
+  })()
+
   return (
-    <Ctx.Provider value={value}>
-      <StatusCtx.Provider value={status}>{children}</StatusCtx.Provider>
-    </Ctx.Provider>
+    <>
+      {layar}
+      {flow ? <LoginLoading phase={flow.phase} ms={flow.ms} onDone={endFlow} /> : null}
+    </>
   )
 }
