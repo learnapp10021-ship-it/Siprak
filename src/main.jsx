@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import './styles.css'
+import './nrb.css'
 import { applyTema, getTema } from './lib/theme'
 
 applyTema(getTema())
