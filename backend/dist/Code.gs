@@ -120,7 +120,17 @@ function cleanMaster(r) {
   else if (!/^\d+$/.test(lead)) err = 'Lead time harus angka hari'
   else if (!flagOk(bufV)) err = 'Buffer harus 1/0 atau Ya/Tidak (nilai "' + String(bufV).trim() + '" tidak dikenal)'
   else if (!flagOk(konsV)) err = 'Konsinyasi harus 1/0 atau Ya/Tidak (nilai "' + String(konsV).trim() + '" tidak dikenal)'
-  return { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, err }
+  const out = { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, err }
+  // Stok dan Dept hanya diikutkan bila diisi, supaya impor tanpa kolom itu tidak mengosongkan data lama
+  const stok = String(r.stok ?? '').trim()
+  if (stok) {
+    // "1.250" bisa berarti 1250 atau 1,25: ditolak, jangan ditebak
+    if (/^-?\d{1,3}\.\d{3}$/.test(stok) || !/^-?\d+([.,]\d+)?$/.test(stok)) out.err = out.err || 'Stok harus angka tanpa pemisah ribuan'
+    out.stok = stok.replace(',', '.')
+  }
+  const dept = String(r.dept ?? '').trim()
+  if (dept) out.dept = dept
+  return out
 }
 // Pemohon (orang yang butuh barang) dalam satu akun User bersama. Tabel pemohon: id, n, dept, aktif ('1'/'0').
 // aktif kosong dianggap aktif; hanya '0' yang menonaktifkan.
@@ -170,6 +180,8 @@ const HDR = {
   kons: ['konsinyasi'],
   lead: ['lead', 'lead time', 'lead days', 'lead time (hari)'],
   cls: ['class', 'kelas', 'jenis'],
+  stok: ['stok', 'stock', 'qty on hand', 'on hand', 'qty oh', 'sisa stok', 'saldo'],
+  dept: ['dept', 'department', 'departemen'],
 }
 function parseMaster(text) {
   const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
@@ -615,7 +627,7 @@ const actions = {
 
   // ids (opsional): barang yang tadi terlihat siap diproses. Jika salah satunya sudah ditahan atau
   // diproses orang lain, seluruh simpan ditolak agar SRL tidak berisi barang yang tidak dilihat admin.
-  simpanSrl(sel, d, { no, est, me, ids }) {
+  simpanSrl(sel, d, { no, est, ro, me, ids }) {
     const dept = me.dept
     let p = sel.poolOf(dept)
     if (!no) return { err: 'Isi nomor SRL dari ERO.' }
@@ -628,7 +640,7 @@ const actions = {
       p = p.filter(i => ids.includes(i.id))
     }
     if (!p.length) return { err: 'Tidak ada request yang siap diproses.' }
-    d.L.push({ no, dept, est: est || '' })
+    d.L.push({ no, dept, est: est || '', ro: String(ro || '').trim() })
     const g = {}
     p.forEach(i => (g[i.kode] = g[i.kode] || []).push(i))
     Object.entries(g).forEach(([k, a]) => {
@@ -641,6 +653,14 @@ const actions = {
       })
     })
     return { ok: `${p.length} request masuk ${no}. Menunggu validasi Admin Warehouse.` }
+  },
+
+  // No. RO boleh disusulkan atau diperbaiki kapan saja; kosong = hapus
+  setRoSrl(sel, d, { no, ro }) {
+    const l = d.L.find(x => x.no == no)
+    if (!l) return { err: 'SRL tidak ditemukan.' }
+    l.ro = String(ro || '').trim()
+    return { ok: l.ro ? `No. RO ${l.ro} disimpan di ${no}.` : `No. RO di ${no} dikosongkan.` }
   },
 
   tutup(sel, d, id, alasan) {
@@ -717,14 +737,14 @@ const actions = {
     // Waktu stock diperbarui (ditampilkan di menu Stock). Hanya baris baru/berubah dan SATU baris penanda (baris pertama file)
     // yang diberi stempel, supaya impor ulang berisi data sama tidak menulis ribuan baris ke database (satu UPDATE per baris).
     const at = nowStr()
-    const BEDA = ['n', 'sat', 'buf', 'kons', 'lead', 'cls']
+    const BEDA = ['n', 'sat', 'buf', 'kons', 'lead', 'cls', 'stok', 'dept']
     const str = v => String(v ?? '')
     const idx = new Map(d.M.map(m => [String(m.k), m])) // pencarian O(1); d.M.find per baris lambat untuk master ribuan baris
     ok.forEach((r, i) => {
       const { err, ...row } = r
       const ex = idx.get(String(row.k))
       if (ex) {
-        if (BEDA.some(c => str(ex[c]) !== str(row[c]))) { Object.assign(ex, row, { at }); ubah++ } else { sama++; if (i === 0) ex.at = at }
+        if (BEDA.some(c => c in row && str(ex[c]) !== str(row[c]))) { Object.assign(ex, row, { at }); ubah++ } else { sama++; if (i === 0) ex.at = at }
       } else {
         const n = { ...row, at }
         d.M.push(n)
@@ -986,6 +1006,10 @@ const PERM = {
     return PERM.tahan(a, args, d, sel)
   },
   simpanSrl: a => (a.role === 'Admin Dept' ? '' : 'Hanya Admin Dept yang boleh membuat SRL.'),
+  setRoSrl(a, args, d) {
+    const l = d.L.find(x => x.no == (args[0] || {}).no)
+    return a.role === 'Admin Dept' && l && l.dept === a.dept ? '' : 'SRL ini bukan di departemen Anda.'
+  },
   tutup(a, args, d, sel) {
     const k = sel.KN(args[0])
     return a.role === 'Admin Dept' && k && k.dept === a.dept ? '' : 'Konsolidasi ini bukan di departemen Anda.'

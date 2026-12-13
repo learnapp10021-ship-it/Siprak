@@ -113,7 +113,17 @@ export function cleanMaster(r) {
   else if (!/^\d+$/.test(lead)) err = 'Lead time harus angka hari'
   else if (!flagOk(bufV)) err = 'Buffer harus 1/0 atau Ya/Tidak (nilai "' + String(bufV).trim() + '" tidak dikenal)'
   else if (!flagOk(konsV)) err = 'Konsinyasi harus 1/0 atau Ya/Tidak (nilai "' + String(konsV).trim() + '" tidak dikenal)'
-  return { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, err }
+  const out = { k, n, sat, buf: flag(bufV), kons: flag(konsV), lead, cls, err }
+  // Stok dan Dept hanya diikutkan bila diisi, supaya impor tanpa kolom itu tidak mengosongkan data lama
+  const stok = String(r.stok ?? '').trim()
+  if (stok) {
+    // "1.250" bisa berarti 1250 atau 1,25: ditolak, jangan ditebak
+    if (/^-?\d{1,3}\.\d{3}$/.test(stok) || !/^-?\d+([.,]\d+)?$/.test(stok)) out.err = out.err || 'Stok harus angka tanpa pemisah ribuan'
+    out.stok = stok.replace(',', '.')
+  }
+  const dept = String(r.dept ?? '').trim()
+  if (dept) out.dept = dept
+  return out
 }
 // Pemohon (orang yang butuh barang) dalam satu akun User bersama. Tabel pemohon: id, n, dept, aktif ('1'/'0').
 // aktif kosong dianggap aktif; hanya '0' yang menonaktifkan.
@@ -163,6 +173,8 @@ const HDR = {
   kons: ['konsinyasi'],
   lead: ['lead', 'lead time', 'lead days', 'lead time (hari)'],
   cls: ['class', 'kelas', 'jenis'],
+  stok: ['stok', 'stock', 'qty on hand', 'on hand', 'qty oh', 'sisa stok', 'saldo'],
+  dept: ['dept', 'department', 'departemen'],
 }
 export function parseMaster(text) {
   const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
