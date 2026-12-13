@@ -24,7 +24,9 @@ const rowKey = fn => e => {
 // Grafik batang harian: barang tiba vs diserahkan. Sorot batang dengan hover atau fokus; nilai tampil di bawah grafik.
 function Trend({ kd, sr, ps: p0, pe }) {
   const [hi, setHi] = useState(null)
-  const ps = dayDiff(p0, pe) < 6 ? addDays(pe, -6) : p0 // minimal 7 hari agar batang tidak raksasa
+  let ps = dayDiff(p0, pe) < 6 ? addDays(pe, -6) : p0 // minimal 7 hari agar batang tidak raksasa
+  const panjang = dayDiff(ps, pe) + 1 > 35
+  if (panjang) ps = addDays(pe, -34) // periode panjang (Semua): grafik menampilkan 35 hari terakhir
   const n = Math.min(35, dayDiff(ps, pe) + 1)
   const rows = Array.from({ length: n }, (_, k) => {
     const d = addDays(ps, k)
@@ -36,7 +38,7 @@ function Trend({ kd, sr, ps: p0, pe }) {
   return (
     <div className="trend" style={{ gridColumn: '1/-1' }}>
       <div className="trend-h">
-        <b>Tiba dan diserahkan per hari</b>
+        <b>Tiba dan diserahkan per hari{panjang ? <small className="mut"> (35 hari terakhir)</small> : null}</b>
         <span className="trend-lg"><i className="a" /> Tiba <i className="h" /> Diserahkan</span>
       </div>
       <svg viewBox={`0 0 ${n * 24} ${H}`} preserveAspectRatio="none" role="group" aria-label="Grafik harian barang tiba dan diserahkan" onMouseLeave={() => setHi(null)}>
@@ -73,7 +75,10 @@ export function VDash() {
   const m = useMemo(() => {
     const dayOfWeek = new Date(TODAY + 'T00:00:00Z').getUTCDay()
     const ws = addDays(TODAY, -((dayOfWeek + 6) % 7))
-    const ps = pr == 'w1' ? addDays(ws, -7) : pr == 'w4' ? addDays(ws, -21) : ws
+    // "Semua": dari data tertua (kedatangan, serah terima, pengingat, request) sampai hari ini
+    const tgls = [...db.KD.map(x => x.tgl), ...db.SR.map(x => x.tgl), ...db.RM.map(x => x.at), ...db.R.map(x => x.tgl)].filter(Boolean).map(x => String(x).slice(0, 10)).sort()
+    const awal = tgls[0] && tgls[0] < TODAY ? tgls[0] : TODAY
+    const ps = pr == 'all' ? awal : pr == 'm0' ? TODAY.slice(0, 8) + '01' : pr == 'w1' ? addDays(ws, -7) : pr == 'w4' ? addDays(ws, -21) : ws
     const pe = pr == 'w1' ? addDays(ws, -1) : TODAY
     const inP = d => !!d && d.slice(0, 10) >= ps && d.slice(0, 10) <= pe
 
@@ -141,7 +146,7 @@ export function VDash() {
 
   return (
     <>
-      <Hd t="Dashboard Warehouse" s="Monitoring untuk OPR mingguan. Pengingat dilakukan Admin Warehouse." />
+      <Hd t="Dashboard Warehouse" s="Monitoring untuk OPR. Pilih periode mingguan, bulanan, atau semua. Pengingat dilakukan Admin Warehouse." />
       <p className="print-only"><b>Periode: {D(ps)} sampai {D(pe)}</b>. Posisi barang per {D(TODAY)}. Dicetak {D(TODAY)}.</p>
       <div className="grid dtop" style={{ gridColumn: '1/-1' }}>
         <label><span>Periode <small className="mut">({D(ps)} sampai {D(pe)})</small></span>
@@ -149,6 +154,8 @@ export function VDash() {
             <option value="w0">Minggu ini</option>
             <option value="w1">Minggu lalu</option>
             <option value="w4">4 minggu terakhir</option>
+            <option value="m0">Bulan ini</option>
+            <option value="all">Semua (sejak data pertama)</option>
           </select>
         </label>
         <div style={{ alignSelf: 'end' }}>

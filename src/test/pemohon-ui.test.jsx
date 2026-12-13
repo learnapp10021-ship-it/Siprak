@@ -182,6 +182,20 @@ describe('Pemohon terlihat di setiap proses', () => {
     await waitFor(() => expect([...container.querySelectorAll('.pmh-line')].some(e => e.textContent.includes('Pemohon') && e.textContent.includes(nama))).toBe(true))
   })
 
+  it('Dashboard: filter periode punya pilihan Bulan ini dan Semua selain mingguan', async () => {
+    const { container } = await masuk('agus.spv', true, 'Dashboard')
+    const sel = await waitFor(() => { const e = [...container.querySelectorAll('select')].find(x => [...x.options].some(o => o.value == 'w0')); expect(e).toBeTruthy(); return e })
+    expect([...sel.options].map(o => o.value)).toEqual(['w0', 'w1', 'w4', 'm0', 'all'])
+    const rentang = () => container.querySelector('.dtop label small').textContent
+    const mingguan = rentang()
+    fireEvent.change(sel, { target: { value: 'all' } })
+    await waitFor(() => expect(rentang()).not.toBe(mingguan))
+    const [dari] = rentang().replace(/[()]/g, '').split(' sampai ')
+    expect(dari).toBeTruthy()
+    fireEvent.change(sel, { target: { value: 'm0' } })
+    await waitFor(() => expect(rentang()).toMatch(/^\(1 /))
+  })
+
   it('Dashboard: tabel barang menunggu menampilkan kolom Pemohon dengan nama pemohon', async () => {
     const { container } = await masuk('agus.spv', true, 'Dashboard')
     await waitFor(() => expect(container.textContent).toMatch(/Pemohon/))
