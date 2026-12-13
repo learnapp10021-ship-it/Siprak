@@ -11,7 +11,7 @@
 
 /* ---------- 1. Token ---------- */
 :root{
-  --nrb:#005BAC;--nrb2:#004A8C;--nrbs:#E8F1FA;--nrbl:#D3E4F5;
+  --nrb:#005BAC;--nrb2:#004A8C;--nrbs:#E8F1FA;--nrbl:#D6E6F7;
   --brand:#005BAC;--accent:#005BAC;--fill:#005BAC;--fillh:#004A8C;--focus:#005BAC;
   --soft:#E8F1FA;--ring:rgba(0,91,172,.28);
   --bg:#F2F6FB;--line:#E1E8F0;--bd:#C9D4E0;
@@ -200,6 +200,25 @@ h2,.hd h2{font-size:18px;font-weight:600;letter-spacing:0;line-height:1.3}
 .drawer .mi-tema,#app .drawer .mi-tema{padding:8px 16px;margin-top:6px;border-top:1px solid var(--line);font-size:14.5px;min-height:0;flex:none}
 .drawer .mi-tema .tsw button{min-height:30px;font-size:12.5px;padding:3px 9px}
 .drawer .mi-out,#app .drawer .mi-out{margin-top:auto;border-top:1px solid var(--line);padding:12px 16px;min-height:44px;flex:none}
+
+/* ---------- 12b. Warna seragam: hover, kepala tabel, login (semua mengikuti token tema) ---------- */
+@media(min-width:1024px){
+  #app .chip:hover{background:var(--soft)}
+  #app .btn.alt:hover:not(:disabled){background:var(--soft);border-color:var(--brand);color:var(--brand)}
+  #app .qt th,#app .rg th{background:var(--nrbs);color:var(--mut)}
+  #app .qt tbody tr:hover td,#app .rg tbody tr:hover td{background:var(--nrbs)}
+}
+.login{background:var(--bg);color:var(--ink);font-family:inherit}
+.login-t{color:var(--ink);font-weight:600}
+.login-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh2)}
+.login-in{color:var(--ink);background:var(--paper);border:1px solid var(--bd);border-radius:var(--r);box-shadow:none;font-size:16px}
+.login-in::placeholder{color:var(--mut)}
+.login-in:focus{border-color:var(--focus);box-shadow:0 0 0 4px var(--ring)}
+.login-btn{background:var(--fill);border:1px solid var(--fill);color:var(--onb,#fff);border-radius:var(--r);font-size:16px;font-weight:600}
+@media(hover:hover){.login-btn:hover{background:var(--fillh)}}
+.login-err{background:var(--badbg);border:1px solid var(--bad);color:var(--bad);border-radius:var(--r);font-size:14px}
+.login-retry{color:var(--bad);background:var(--paper);border:1px solid var(--bad);border-radius:var(--r)}
+@media(hover:hover){.login-retry:hover{background:var(--badbg)}}
 
 /* ---------- 13. Menu samping desktop ---------- */
 @media(min-width:1024px){
