@@ -1074,9 +1074,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fill)}
   #app main .row>.acts{padding-bottom:8px}
 
   /* Ringkasan "siap diambil": panel netral dengan garis atas berwarna status, bukan kotak hijau */
-  #app main .rs-ready{background:var(--paper);border:1px solid var(--line);border-top:2px solid var(--ok);border-radius:6px;box-shadow:none;padding:12px 16px}
-  #app main .rs-ready h3{font-size:14px;font-weight:500;color:var(--ink);margin:0}
-  #app main .rs-ready li{border-bottom-color:var(--rowline)}
 }
 @media screen and (min-width:1024px){
   /* Judul halaman: bilah judul dengan garis pemisah, lalu bilah alat, lalu data */
@@ -1140,8 +1137,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fill)}
 #app .agb:has(button){height:12px}
 
 /* Ringkasan "siap diambil": netral di semua ukuran layar (sebelumnya hijau penuh di HP) */
-#app main .rs-ready{background:var(--paper);border:1px solid var(--line);border-top:2px solid var(--ok);border-left:1px solid var(--line);border-radius:6px;box-shadow:none}
-#app main .rs-ready h3{color:var(--ink)}
 @media screen and (max-width:420px){
   #app main .grid:has(>label>input[type=search]),#app main .grid:has(>label>input[type=text]),#app main .grid:has(>label>input:not([type])){grid-template-columns:1fr}
 }
@@ -1199,9 +1194,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fill)}
   #app main .row .item{padding:8px 0}
   #app main .itm-main b{font-size:14px}
   #app main .itm-q{font-size:13px}
-  #app main .rs-ready{padding:10px 14px}
-  #app main .rs-ready h3{font-size:13.5px}
-  #app main .rs-ready li{padding:6px 0}
 
   /* Dashboard: bilah statistik satu panel bergaris tipis, bukan deretan kotak */
   #app main .kpis{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px}

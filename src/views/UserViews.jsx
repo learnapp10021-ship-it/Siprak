@@ -13,6 +13,23 @@ import './reqsaya.css'
 
 // Hanya request yang belum 100%. Yang sudah selesai, ditolak, atau dibatalkan pindah ke tab Histori.
 // Ringkasan per tahap bisa diketuk untuk menyaring; barang siap diambil selalu di atas karena itu yang butuh tindakan pemohon.
+// Ikon garis kecil untuk tampilan Request saya (hanya hiasan, selalu aria-hidden)
+const Gi = ({ d, s = 20 }) => (
+  <svg className="gi" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={d} /></svg>
+)
+const GI = {
+  req: 'M9 4h6v3H9zM7 5.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1h-1M9 12h6M9 16h4',
+  box: 'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8',
+  all: 'M8 12l3 3 5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  siap: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  approval: 'M12 8v5M12 16.5v.01M10.3 4l-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0z',
+  proses: 'M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5',
+  tahan: 'M10 5H8v14h2zM16 5h-2v14h2z',
+  draft: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.5-4.5',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+}
+
 export function VReq() {
   const { sel, setUi } = useApp()
   const { aktif, histori } = useOwnRequests()
@@ -43,18 +60,26 @@ export function VReq() {
 
   return (
     <>
-      <Hd t="Request saya" s="Pantau barang Anda sampai diambil" />
+      <div className="rs-hero">
+        <span className="rs-hico" aria-hidden="true"><Gi d={GI.req} s={28} /></span>
+        <div>
+          <h2>Request saya</h2>
+          <p className="mut">Pantau barang Anda sampai diambil</p>
+        </div>
+      </div>
       {aktif.length ? (
         <>
           {!cat && ready.length ? (
             <section className="rs-ready" aria-label="Barang siap diambil">
               <div className="rs-rh">
+                <span className="rs-rico" aria-hidden="true"><Gi d={GI.box} s={26} /></span>
                 <h3>{ready.length} barang siap diambil di Warehouse</h3>
-                {ready.length > 3 ? <button type="button" className="lnk" onClick={() => setCat('siap')}>Lihat semua</button> : null}
+                {ready.length > 3 ? <button type="button" className="lnk" onClick={() => setCat('siap')}>Lihat semua <Gi d={GI.arrow} s={16} /></button> : null}
               </div>
               <ul>
                 {ready.slice(0, 3).map(x => (
                   <li key={x.i.id}>
+                    <span className="rs-th" aria-hidden="true"><Gi d={GI.box} s={24} /></span>
                     <span className="rs-n"><b>{x.m?.n || x.i.kode}</b><small className="mut">{x.r.id}, di gudang {x.w} hari</small></span>
                     <span className="rs-q">{x.b} {x.m?.sat}</span>
                   </li>
@@ -64,13 +89,16 @@ export function VReq() {
           ) : null}
 
           <div className="rs-chips" role="group" aria-label="Saring menurut tahap">
-            <button type="button" className="chip" aria-pressed={!cat} onClick={() => setCat('')}>Semua ({total.all})</button>
+            <button type="button" className="chip" aria-pressed={!cat} onClick={() => setCat('')}><Gi d={GI.all} s={18} />Semua ({total.all})</button>
             {CAT_ORDER.filter(k => total[k] > 0).map(k => (
-              <button key={k} type="button" className="chip" aria-pressed={cat == k} onClick={() => setCat(cat == k ? '' : k)}>{CATS[k].l} ({total[k]})</button>
+              <button key={k} type="button" className="chip" aria-pressed={cat == k} onClick={() => setCat(cat == k ? '' : k)}><Gi d={GI[k]} s={18} />{CATS[k].l} ({total[k]})</button>
             ))}
           </div>
           {aktif.length > 5 ? (
-            <input className="rs-q-in" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nomor request atau nama barang" aria-label="Cari request" />
+            <div className="rs-sw">
+              <Gi d={GI.search} s={20} />
+              <input className="rs-q-in" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nomor request atau nama barang" aria-label="Cari request" />
+            </div>
           ) : null}
           <p className="mut rs-cnt" aria-live="polite">{cat || dq ? list.length + ' dari ' + aktif.length + ' request' : ''}</p>
 

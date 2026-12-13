@@ -172,7 +172,7 @@ export const ReqCard = memo(function ReqCard({ r, mode }) {
   return (
     <div className="row">
       <div className="between">
-        <div><b>{r.id}</b> <small>{D(r.tgl)}{mode != 'own' ? ', ' + sel.pemohonName(r) : (r.pemohon ? ', ' + sel.pemohonName(r) : '')}</small></div>
+        <div className="rq-id"><b>{r.id}</b> <small>{D(r.tgl)}{mode != 'own' ? ', ' + sel.pemohonName(r) : (r.pemohon ? ', ' + sel.pemohonName(r) : '')}</small></div>
         <Pill t={stage ? stage.t : TONE[r.st]}>{stage ? stage.l : r.st}</Pill>
       </div>
       {r.cat ? <small className="mut">Catatan atasan: {r.cat}</small> : null}

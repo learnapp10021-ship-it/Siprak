@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, Srl, useMore } from '../components/ui'
-import { D, TODAY, addDays, avg, days, dayDiff, f1, sum } from '../lib/utils'
+import { D, TODAY, addDays, avg, days, dayDiff, f1, pmAktif, sum } from '../lib/utils'
 import { deptChoices } from '../config'
 
 const Kpi = ({ l, v, s }) => (
@@ -129,8 +129,18 @@ export function VDash() {
     .filter(x => !fd || x.d == fd)
     .filter(x => !qq || (x.m.n + ' ' + x.i.id + ' ' + x.by + ' ' + x.d).toLowerCase().includes(qq))
     .sort((x, y) => so.dir * SORT[so.k](x, y))
-  const pics = Object.values(lw.reduce((o, x) => ((o[x.u] = o[x.u] || []).push(x), o), {}))
-    .sort((p, q) => Math.max(...q.map(x => x.w)) - Math.max(...p.map(x => x.w)))
+  const pics0 = Object.values(lw.reduce((o, x) => ((o[x.u] = o[x.u] || []).push(x), o), {}))
+    .map(a => ({ u: a[0].u, by: a[0].by, d: a[0].d, a }))
+    .sort((p, q) => Math.max(...q.a.map(x => x.w)) - Math.max(...p.a.map(x => x.w)))
+  // Semua pemohon aktif ikut tampil (juga yang tidak punya barang menunggu) agar bisa dilacak. Saat filter status aktif hanya yang punya barang.
+  const adaU = new Set(pics0.map(r => r.u))
+  const kosong = f
+    ? []
+    : (db.PM || [])
+        .filter(p => pmAktif(p) && !adaU.has(p.id) && (!fd || p.dept == fd) && (!qq || (p.n + ' ' + p.dept).toLowerCase().includes(qq)))
+        .map(p => ({ u: p.id, by: p.n, d: p.dept || '', a: [] }))
+        .sort((x, y) => x.by.localeCompare(y.by, 'id'))
+  const pics = [...pics0, ...kosong]
   const [lwV, lwMore] = useMore(lw)
   const [picV, picMore] = useMore(pics)
   const [slV, slMore] = useMore(slT)
@@ -200,7 +210,7 @@ export function VDash() {
           </select>
         </label>
         <label>Cari
-          <input type="search" value={qs} placeholder="Barang, PIC, departemen" onChange={e => setQs(e.target.value)} />
+          <input type="search" value={qs} placeholder="Barang, pemohon, departemen" onChange={e => setQs(e.target.value)} />
         </label>
         <label className="only-m">Urutkan
           <select value={so.k} onChange={e => setSo({ k: e.target.value, dir: e.target.value == 'n' ? 1 : -1 })}>
@@ -221,7 +231,7 @@ export function VDash() {
           <table className="tbl cards">
             <thead>
               <tr>
-                {[['Barang', 'n'], ['Qty', 'q'], ['Peminta'], ['Datang'], ['Di gudang', 'w'], ['Pengingat'], ['Dipakai']].map(([t, k]) => (
+                {[['Barang', 'n'], ['Qty', 'q'], ['Pemohon'], ['Datang'], ['Di gudang', 'w'], ['Pengingat'], ['Dipakai']].map(([t, k]) => (
                   <th key={t} aria-sort={k && so.k == k ? (so.dir > 0 ? 'ascending' : 'descending') : undefined}>
                     {k ? <button type="button" className="sortb" onClick={() => setSo(o => ({ k, dir: o.k == k ? -o.dir : k == 'w' || k == 'q' ? -1 : 1 }))}>{t}{so.k == k ? (so.dir > 0 ? ' ▲' : ' ▼') : ''}</button> : t}
                   </th>
@@ -254,26 +264,25 @@ export function VDash() {
       )}
       {lwMore}
 
-      <Srl>PIC yang belum mengambil ({pics.length} orang)</Srl>
+      <Srl>Pemohon dan barang yang belum diambil ({pics0.length} menunggu dari {pics.length} pemohon)</Srl>
       {pics.length ? (
         <div className="tw tw-c" tabIndex={0} role="region" aria-label="Barang menunggu per peminta">
           <table className="tbl cards">
-            <thead><Th a={['PIC', 'Barang', 'Isi', 'Terlama', 'Pengingat']} /></thead>
+            <thead><Th a={['Pemohon', 'Barang', 'Isi', 'Terlama', 'Pengingat']} /></thead>
             <tbody>
-              {picV.map(a => {
-                const x = a[0]
-                const mx = Math.max(...a.map(y => y.w))
+              {picV.map(({ u, by, d, a }) => {
+                const mx = a.length ? Math.max(...a.map(y => y.w)) : 0
                 const nr = a.filter(y => !y.rm.length && y.w >= 3).length
-                const open = () => setUi({ dpic: x.u })
+                const open = () => setUi({ dpic: u })
                 return (
-                  <tr key={x.u} className="clk" onClick={open} onKeyDown={rowKey(open)} tabIndex={0} role="button">
-                    <td className="ttl h">{x.by} <small className="mut">{x.d}</small></td>
+                  <tr key={u} className="clk" onClick={open} onKeyDown={rowKey(open)} tabIndex={0} role="button">
+                    <td className="ttl h">{by} <small className="mut">{d}</small></td>
                     <td data-l="Barang">{a.length}</td>
                     <td data-l="Isi" className="isi">
-                      {a.slice(0, 2).map(y => y.m.n + ' ' + y.b).join(', ')}{a.length > 2 ? ' +' + (a.length - 2) + ' lainnya' : ''}
+                      {a.length ? a.slice(0, 2).map(y => y.m.n + ' ' + y.b).join(', ') + (a.length > 2 ? ' +' + (a.length - 2) + ' lainnya' : '') : <span className="mut">Tidak ada barang menunggu</span>}
                     </td>
-                    <td data-l="Terlama" className="hd"><Pill t={agePill(mx)}>{mx} hari</Pill></td>
-                    <td data-l="Pengingat">{sum(a, y => y.rm.length)} kali{nr ? <> <Pill t="t-bad">{nr} belum diingatkan</Pill></> : null}</td>
+                    <td data-l="Terlama" className="hd">{a.length ? <Pill t={agePill(mx)}>{mx} hari</Pill> : <span className="mut">-</span>}</td>
+                    <td data-l="Pengingat">{a.length ? <>{sum(a, y => y.rm.length)} kali{nr ? <> <Pill t="t-bad">{nr} belum diingatkan</Pill></> : null}</> : <span className="mut">-</span>}</td>
                   </tr>
                 )
               })}
@@ -281,7 +290,7 @@ export function VDash() {
           </table>
         </div>
       ) : (
-        <Empty>Tidak ada PIC yang menunggu.</Empty>
+        <Empty>Belum ada pemohon atau barang yang menunggu.</Empty>
       )}
       {picMore}
 
