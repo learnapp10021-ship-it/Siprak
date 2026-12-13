@@ -1712,3 +1712,7 @@ b,strong{font-weight:500}
 .pm-all{display:flex;align-items:center;gap:12px;min-height:44px}
 .pm-go{position:sticky;bottom:72px;background:var(--paper);padding:8px 0}
 .pm-go select{flex:1;min-width:0}
+
+/* Baris pemohon di kartu request */
+.pmh-line{margin:6px 0 2px;font-size:14px}
+.pmh-line.kosong b{color:var(--warn,#8a5a00)}

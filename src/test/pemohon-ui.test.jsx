@@ -174,6 +174,14 @@ describe('Pemohon terlihat di setiap proses', () => {
     await waitFor(() => expect(screen.getAllByText(new RegExp(nama)).length).toBeGreaterThan(0))
   })
 
+  it('Persetujuan atasan di HP: kartu request punya baris "Pemohon" sendiri', async () => {
+    const r = seed.R.find(x => x.pemohon && x.st == 'Menunggu Approval')
+    const boss = seed.U.find(x => x.id == seed.U.find(u => u.id == r.by).boss)
+    const { container } = await masuk(boss.id, false, 'Persetujuan')
+    const nama = seed.PM.find(p => p.id == r.pemohon).n
+    await waitFor(() => expect([...container.querySelectorAll('.pmh-line')].some(e => e.textContent.includes('Pemohon') && e.textContent.includes(nama))).toBe(true))
+  })
+
   it('Dashboard: tabel barang menunggu menampilkan kolom Pemohon dengan nama pemohon', async () => {
     const { container } = await masuk('agus.spv', true, 'Dashboard')
     await waitFor(() => expect(container.textContent).toMatch(/Pemohon/))
