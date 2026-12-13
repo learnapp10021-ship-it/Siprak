@@ -1,6 +1,6 @@
 // QA UI/UX: galat form di kolomnya, nama progressbar, baris cetak periode, dan pagar kontras CSS.
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 import fs from 'node:fs'
 import path from 'node:path'
 import { buildSeed } from '../data/seed'
@@ -63,7 +63,7 @@ describe('Buat request: galat tampil di kolomnya', () => {
   it('Ajukan dengan form kosong menandai kolom, menautkan pesan, dan memindahkan fokus', async () => {
     const { container } = await openApp(userOf('User').id)
     fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Buat request/.test(b.textContent)))
-    const select = container.querySelector('#nr-0-kode') // tombol cari barang
+    const select = container.querySelector('#nr-0-kode')
     expect(select.getAttribute('aria-invalid')).toBeNull() // belum mencoba: tidak menandai
     fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
     await waitFor(() => expect(select.getAttribute('aria-invalid')).toBe('true'))
@@ -75,11 +75,11 @@ describe('Buat request: galat tampil di kolomnya', () => {
   it('galat jumlah muncul di kolom jumlah setelah barang dipilih, dan hilang saat diperbaiki', async () => {
     const { container } = await openApp(userOf('User').id)
     fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Buat request/.test(b.textContent)))
-    const mb = seed.M.find(m => m.buf == '1')
-    fireEvent.click(container.querySelector('#nr-0-kode'))
-    fireEvent.change(await screen.findByRole('searchbox', { name: 'Cari barang' }), { target: { value: mb.k } })
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(mb.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const cb = container.querySelector('#nr-0-kode')
+    fireEvent.focus(cb)
+    fireEvent.change(cb, { target: { value: seed.M.find(m => m.buf == '1').k } })
+    fireEvent.keyDown(cb, { key: 'Enter' }) // pilih hasil pertama
+    await waitFor(() => expect(cb.value).toMatch(seed.M.find(m => m.buf == '1').k))
     fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
     const qty = container.querySelector('#nr-0-qty')
     await waitFor(() => expect(qty.getAttribute('aria-invalid')).toBe('true'))

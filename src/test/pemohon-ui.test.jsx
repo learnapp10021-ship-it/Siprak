@@ -30,7 +30,7 @@ describe('Form request: pilihan Pemohon', () => {
   it('daftar nama pemohon langsung terlihat tanpa mengetik; yang nonaktif tidak ada; bisa dicari dan dipilih', async () => {
     const { container } = await masuk('maya.mt', false, 'Buat request')
     await waitFor(() => expect(container.querySelector('#nr-pemohon')).toBeTruthy())
-    expect(screen.getByText('wajib')).toBeTruthy()
+    expect(screen.getByText('Pemohon (wajib)')).toBeTruthy()
     const list = screen.getByRole('listbox', { name: 'Daftar pemohon' }) // terlihat tanpa fokus atau ketikan
     const nama = within(list).getAllByRole('option').map(o => o.querySelector('b').textContent)
     expect(nama).toEqual(['Agus Salim', 'Bambang Irawan', 'Cahyo Nugroho', 'Dedi Kurniawan', 'Eka Putra'])
@@ -42,36 +42,32 @@ describe('Form request: pilihan Pemohon', () => {
     expect(screen.getByText(/Dipilih:/).textContent).toMatch(/Bambang Irawan \(MT-002\)/)
   })
 
-  it('mengajukan tanpa memilih pemohon ditolak dengan pesan; setelah dipilih, ringkasan memuat nama pemohon', async () => {
+  it('mengajukan tanpa memilih pemohon ditolak dengan pesan; setelah dipilih, request tersimpan atas nama pemohon', async () => {
     const { container } = await masuk('maya.mt', false, 'Buat request')
-    // isi satu barang lengkap
-    fireEvent.click(container.querySelector('#nr-0-kode'))
-    fireEvent.change(await screen.findByRole('searchbox', { name: 'Cari barang' }), { target: { value: barang.k } })
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(barang.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // isi satu barang lengkap lewat pemilih barang
+    const cb = container.querySelector('#nr-0-kode')
+    fireEvent.focus(cb)
+    fireEvent.change(cb, { target: { value: barang.k } })
+    fireEvent.keyDown(cb, { key: 'Enter' })
+    await waitFor(() => expect(cb.value).toMatch(barang.k))
     fireEvent.change(container.querySelector('#nr-0-qty'), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
     expect(await screen.findByText('Pilih pemohon.')).toBeTruthy()
-    expect(screen.queryByRole('dialog')).toBeNull()
     // pilih pemohon dari daftar yang terlihat
     fireEvent.click(screen.getByRole('option', { name: /Cahyo Nugroho/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Ajukan ke atasan' }))
-    const dlg = await screen.findByRole('dialog')
-    expect(within(dlg).getByText('Cahyo Nugroho')).toBeTruthy()
-    fireEvent.click(within(dlg).getByRole('button', { name: /Kirim ke atasan/ }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     // request baru tampil di daftar dengan nama pemohon
     await waitFor(() => expect(screen.getAllByText(/Cahyo Nugroho/).length).toBeGreaterThan(0))
   })
 
   it('di desktop pilihan Pemohon ada di kotak Informasi request', async () => {
     const { container } = await masuk('maya.mt', true, 'Buat request')
-    await waitFor(() => expect(container.querySelector('.nd-info #nr-pemohon')).toBeTruthy())
+    await waitFor(() => expect(container.querySelector('.nrw #nr-pemohon')).toBeTruthy())
   })
 
   it('departemen tanpa daftar pemohon tidak melihat kolom Pemohon', async () => {
     const { container } = await masuk('andi.prod', false, 'Buat request')
-    await waitFor(() => expect(container.querySelector('main.v-new .nf')).toBeTruthy())
+    await waitFor(() => expect(container.querySelector('main.v-new .ln')).toBeTruthy())
     expect(container.querySelector('#nr-pemohon')).toBeNull()
   })
 })

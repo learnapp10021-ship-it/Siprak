@@ -1,3 +1,4 @@
+import './pemohon.css'
 import { useDeferredValue, useId, useMemo, useState } from 'react'
 
 const MAX = 60

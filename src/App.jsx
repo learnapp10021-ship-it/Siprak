@@ -5,6 +5,7 @@ import { Drawer, UserSheet, PicSheet, DetailSheet, HelpSheet } from './component
 import { SaveBar } from './components/SaveBar'
 import { StorageAlert } from './components/StorageAlert'
 import { badgeCounts } from './lib/notes'
+import { useVersiBaru, muatUlang } from './lib/versi'
 import { VIEWS, preloadTabs } from './views/registry'
 
 // Menu bawah (HP/tablet): MAKSIMAL 4 tombol per peran, termasuk "Lainnya". Peran dengan lebih dari 4 menu menampilkan 3 menu harian + "Lainnya"
@@ -39,6 +40,7 @@ const Ico = ({ k }) => (
 export function Shell() {
   const { db, sel, ui, setUi, me, remote, logout } = useApp()
   const { toastS, sync, saving, dismissToast } = useStatus()
+  const versiBaru = useVersiBaru()
   const tabs = TABS[me.role]
   const tab = tabs.find(t => t[0] == ui.tab) ? ui.tab : BOTTOM[me.role]?.[0] || tabs[0][0]
   const View = VIEWS[tab]
@@ -93,6 +95,12 @@ export function Shell() {
           </div>
           <button className="ham" onClick={() => setUi({ help: true, menu: false })} aria-label="Cara pakai" style={{ margin: '0 -8px 0 0', fontSize: 20, fontWeight: 700 }}>?</button>
         </header>
+        {versiBaru ? (
+          <div className="upd" role="status">
+            <span><b>Versi baru tersedia.</b> Simpan pekerjaan Anda, lalu muat ulang.</span>
+            <button type="button" className="btn" onClick={muatUlang}>Muat ulang</button>
+          </div>
+        ) : null}
         {ui.menu && <Drawer cnt={cnt} />}
         {ui.eu && <UserSheet key={ui.eu + ui.self} />}
         {ui.help && <HelpSheet />}
