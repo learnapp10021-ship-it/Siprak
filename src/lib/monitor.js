@@ -60,7 +60,11 @@ function headerKeys(r1, r2) {
 }
 const looksSub = r => (r || []).some(c => /^(request|tgl\. buat|approval sh)$/.test(norm(cellStr(c))))
 
-const empty = (err = '') => ({ rows: [], dilewati: 0, total: 0, err })
+// Hanya baris yang punya SRL yang diimpor: nomor Pra RO berbentuk SRL (4-6 digit, mis. 37333) atau sumber EAM.
+// Nomor panjang dari QAD (10 digit, mis. 2611000982) bukan SRL, jadi dilewati dan dihitung di bukanSrl.
+export const adaSrl = (pra, src) => /^\d{4,6}$/.test(String(pra || '').trim()) || norm(src) === 'eam'
+
+const empty = (err = '') => ({ rows: [], dilewati: 0, bukanSrl: 0, total: 0, err })
 
 // rows = array-of-array (baris sheet apa adanya). Mengembalikan { rows, dilewati, total, err }.
 export function parseMonitor(rows) {
@@ -86,6 +90,7 @@ export function parseMonitor(rows) {
   const out = []
   const seen = new Map()
   let dilewati = 0
+  let bukanSrl = 0
   let total = 0
   for (let i = h + (sub ? 2 : 1); i < rows.length; i++) {
     const r = rows[i] || []
@@ -95,6 +100,7 @@ export function parseMonitor(rows) {
     const pra = cellStr(get('pra'))
     const nama = cellStr(get('nama'))
     if (!pra || norm(pra) == 'no. pra ro' || !nama) { dilewati++; continue }
+    if (!adaSrl(pra, get('src'))) { bukanSrl++; continue }
     const o = {}
     for (const f of Object.keys(COL)) o[f] = DATES.has(f) ? cellDate(get(f)) : f == 'qty' ? (cellNum(get(f)) ?? '') : cellStr(get(f))
     o.qty = o.qty === '' ? '' : String(o.qty)
@@ -108,7 +114,7 @@ export function parseMonitor(rows) {
     o.pra = pra
     out.push(o)
   }
-  return { rows: out, dilewati, total, err: '' }
+  return { rows: out, dilewati, bukanSrl, total, err: '' }
 }
 
 // Baca file .xlsx/.xls/.csv -> hasil parseMonitor (sheet pertama yang memuat judul Pra RO)
@@ -127,7 +133,7 @@ export async function readMonitorFile(file) {
     r = r || x
   }
   if (!r) return empty('File kosong.')
-  if (!r.err && !r.rows.length) r.err = 'Tidak ada baris data yang bisa dikirim di file ini.'
+  if (!r.err && !r.rows.length) r.err = r.bukanSrl ? `Tidak ada baris ber-SRL di file ini (${r.bukanSrl} baris bukan SRL dilewati).` : 'Tidak ada baris data yang bisa dikirim di file ini.'
   return r
 }
 

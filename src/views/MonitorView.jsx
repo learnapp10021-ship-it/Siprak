@@ -88,9 +88,11 @@ function ImportSheet({ api, onClose, onDone }) {
               <Pill t="t-ok">{fr.p.rows.length} baris</Pill>{' '}
               <Pill t="t-info">{ringkas.pra} No. Pra RO</Pill>{' '}
               {fr.p.dilewati ? <Pill t="t-gray">{fr.p.dilewati} dilewati</Pill> : null}
+              {fr.p.bukanSrl ? <Pill t="t-gray">{fr.p.bukanSrl} bukan SRL</Pill> : null}
               <div className="mon-chips">
                 {Object.entries(ringkas.prog).map(([k, n]) => <Pill key={k} t={progTone(k)}>{k}: {n}</Pill>)}
               </div>
+              {fr.p.bukanSrl ? <div className="hint mut">Hanya baris ber-SRL yang diimpor. {fr.p.bukanSrl} baris dengan nomor Pra RO bukan SRL (mis. sumber QAD) dilewati.</div> : null}
               {ringkas.depts.length ? <div className="hint mut">Departemen RO di file: {ringkas.depts.join(', ')}</div> : null}
               {fr.p.rows.length > MAX_ROWS ? <div className="hint mut">{fr.p.rows.length} baris akan dikirim bertahap, {MAX_ROWS} baris per bagian.</div> : null}
               <label className="chk" style={{ marginTop: 10 }}>
