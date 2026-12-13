@@ -141,7 +141,7 @@ describe('menu Pengguna', () => {
     const nav = [...container.querySelectorAll('nav button')]
     const more = nav.find(b => b.classList.contains('nv-more')) || nav.find(b => /Lainnya/.test(b.textContent))
     if (more) fireEvent.click(more)
-    const usr = [...document.querySelectorAll('button')].find(b => b.textContent.trim() == 'Pengguna')
+    const usr = [...document.querySelectorAll('button')].find(b => /^Pengguna( & Pemohon)?$/.test(b.textContent.trim()))
     fireEvent.click(usr)
     await waitFor(() => expect(container.querySelector('main.v-usr')).toBeTruthy())
     return container

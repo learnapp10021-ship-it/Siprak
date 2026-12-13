@@ -45,7 +45,7 @@ export function PemohonPicker({ id, items, value, onChange, invalid, describedBy
             <span className="pml-t"><b>{p.n}</b><small>{p.id}</small></span>
             <i className="pml-c" aria-hidden="true" />
           </button>
-        )) : <div className="pml-e">{items.length ? 'Tidak ada pemohon yang cocok.' : 'Belum ada pemohon aktif. Minta Admin Dept menambahkan di menu Pemohon.'}</div>}
+        )) : <div className="pml-e">{items.length ? 'Tidak ada pemohon yang cocok.' : 'Belum ada pemohon aktif. Minta Admin Dept menambahkan di menu Pengguna & Pemohon.'}</div>}
       </div>
       {total > out.length ? <div className="pml-m">{total - out.length} nama lain tidak ditampilkan. Ketik untuk mencari.</div> : null}
       <div className="pml-s" role="status">{cur ? <>Dipilih: <b>{cur.n}</b> ({cur.id})</> : 'Belum dipilih'}</div>

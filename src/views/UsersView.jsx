@@ -1,19 +1,29 @@
-import { useDeferredValue } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { useApp } from '../store'
 import { Hd, Pill, Filters, AddBar, Empty } from '../components/ui'
 import { disp } from '../lib/utils'
 import { deptChoices } from '../config'
 import { WaFonnte } from '../components/WaFonnte'
+import { VPmh } from './PemohonView'
 
 export function VUsr() {
   const { db, me, ui, setUi } = useApp()
   const wh = me.role == 'Admin Warehouse'
+  const [tab, setTab] = useState('usr') // Admin Dept: satu menu untuk pengguna dan pemohon
   const d = wh ? ui.ud : me.dept
   const deps = deptChoices(db.U.map(u => u.dept))
   const q = useDeferredValue(ui.uq).toLowerCase()
   const l = db.U.filter(u => (!d || u.dept == d) && (!q || (u.n + u.id).toLowerCase().includes(q)))
+  const sw = !wh ? (
+    <div className="seg" role="group" aria-label="Pilih daftar">
+      <button type="button" className="chip" aria-pressed={tab == 'usr'} onClick={() => setTab('usr')}>Pengguna</button>
+      <button type="button" className="chip" aria-pressed={tab == 'pmh'} onClick={() => setTab('pmh')}>Pemohon</button>
+    </div>
+  ) : null
+  if (!wh && tab == 'pmh') return <>{sw}<VPmh /></>
   return (
     <>
+      {sw}
       <Hd t={wh ? 'Pengguna' : 'Pengguna ' + d} s={l.length + ' pengguna. Ketuk untuk mengubah.'} />
       {wh ? <WaFonnte /> : null}
       <AddBar onClick={() => setUi({ eu: 'new', self: false })}>+ Tambah pengguna</AddBar>

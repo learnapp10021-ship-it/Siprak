@@ -1,4 +1,4 @@
-// Pemohon di UI: pilihan di form request, menu Pemohon (Admin Dept), serah terima per pemohon, nama pemohon nonaktif tetap tampil.
+// Pemohon di UI: pilihan di form request, menu Pengguna & Pemohon (Admin Dept), serah terima per pemohon, nama pemohon nonaktif tetap tampil.
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 import { buildSeed } from '../data/seed'
@@ -87,7 +87,8 @@ describe('Menu Pemohon (Admin Dept)', () => {
   })
 
   it('daftar, tambah, nonaktifkan, dan impor tempel dari Excel', async () => {
-    const { container } = await masuk('yani.admin', false, 'Pemohon')
+    const { container } = await masuk('yani.admin', false, 'Pengguna')
+    fireEvent.click(await screen.findByRole('button', { name: 'Pemohon' }))
     await waitFor(() => expect(screen.getByText('Agus Salim')).toBeTruthy())
     expect(screen.getByText('Fajar Ramadhan')).toBeTruthy()
     // tambah
@@ -114,7 +115,8 @@ describe('Menu Pemohon (Admin Dept)', () => {
   })
 
   it('pemohon yang sudah dipakai request tidak punya tombol Hapus; yang belum dipakai punya', async () => {
-    await masuk('yani.admin', false, 'Pemohon')
+    await masuk('yani.admin', false, 'Pengguna')
+    fireEvent.click(await screen.findByRole('button', { name: 'Pemohon' }))
     await waitFor(() => expect(screen.getByText('Agus Salim')).toBeTruthy())
     const dipakai = screen.getByText('Agus Salim').closest('.pm-row')
     expect(within(dipakai).queryByRole('button', { name: /Hapus/ })).toBeNull()
