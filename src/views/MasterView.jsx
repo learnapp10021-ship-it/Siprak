@@ -111,7 +111,7 @@ export function ImportSheet({ onClose }) {
       <Dialog label="Impor master item">
         <h2>Impor master item</h2>
         <p className="mut" style={{ margin: '0 0 8px' }}>
-          Pilih file Excel (.xlsx, .xls, .csv) atau tempel dari Excel di kotak bawah. Baris judul dikenali otomatis, mis. <b>Part No, Description, UOM, Class, Lead Days</b> (format Stock_Sparepart):
+          Pilih file Excel (.xlsx, .xls, .csv) atau tempel dari Excel di kotak bawah. Baris judul dikenali otomatis, mis. <b>Part No, Description, UOM, Class, Lead Days, Stok, Dept</b> (format Stock_Sparepart):
           buffer dan konsinyasi diturunkan dari Class. Tanpa judul, urutan kolom: <b>Kode, Nama, Satuan, Buffer, Konsinyasi, Lead time (hari), Class</b>
           (Buffer/Konsinyasi isi 1 atau 0, boleh Ya/Tidak). Kode yang sudah ada diperbarui.
         </p>

@@ -72,7 +72,7 @@ function ApprGrid({ l }) {
           <thead>
             <tr>
               <th className="c"><input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Pilih semua yang tampil" /></th>
-              <th>Request</th><th>Peminta</th><th>Barang, kebutuhan</th><th className="n">Menunggu</th><th><span className="sr-only">Aksi</span></th>
+              <th>Request</th><th>Pemohon</th><th>Barang, kebutuhan</th><th className="n">Menunggu</th><th><span className="sr-only">Aksi</span></th>
             </tr>
           </thead>
           <tbody>
@@ -163,7 +163,7 @@ export function VTim() {
         wide ? (
           <div className="erp-grid" tabIndex={0} role="region" aria-label="Request anggota tim">
             <table className="egrid">
-              <thead><tr><th>Request</th><th>Tanggal</th><th>Peminta</th><th>Barang dan status</th><th>Status</th></tr></thead>
+              <thead><tr><th>Request</th><th>Tanggal</th><th>Pemohon</th><th>Barang dan status</th><th>Status</th></tr></thead>
               <tbody>
                 {vis.map(r => (
                   <tr key={r.id}>

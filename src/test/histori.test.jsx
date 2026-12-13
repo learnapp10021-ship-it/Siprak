@@ -227,7 +227,7 @@ describe('Navbar bawah per peran', () => {
     const nav = [...container.querySelectorAll('nav button')]
     const shown = nav.filter(b => !b.classList.contains('nv-x')).map(b => b.textContent.trim())
     expect(shown).toEqual(['Request saya', 'Buat request', 'Histori', 'Lainnya'])
-    expect(nav.filter(b => b.classList.contains('nv-x')).map(b => b.textContent.trim())).toEqual(['Stock', 'Monitoring'])
+    expect(nav.filter(b => b.classList.contains('nv-x')).map(b => b.textContent.trim())).toEqual(['Katalog', 'Monitoring'])
     expect(container.querySelector('nav .nv-more')).toBeTruthy()
     fireEvent.click(nav.find(b => b.textContent.startsWith('Histori')))
     await waitFor(() => expect(screen.getByRole('list', { name: /histori/i })).toBeTruthy())

@@ -123,6 +123,25 @@ describe('Menu Pemohon (Admin Dept)', () => {
   })
 })
 
+describe('Request lama tanpa pemohon', () => {
+  it('Admin Dept mengisi pemohon untuk request lama sekaligus; nama akun diberi tanda "pemohon belum diisi"', async () => {
+    await masuk('yani.admin', false, 'Pengguna')
+    fireEvent.click(await screen.findByRole('button', { name: 'Pemohon' }))
+    const h = await screen.findByRole('heading', { name: /Request belum ada pemohon \((\d+)\)/ })
+    const awal = +h.textContent.match(/\((\d+)\)/)[1]
+    expect(awal).toBeGreaterThan(0)
+    fireEvent.click(screen.getByLabelText(/Pilih semua/))
+    fireEvent.change(screen.getByLabelText('Pemohon untuk request terpilih'), { target: { value: 'MT-003' } })
+    fireEvent.click(screen.getByRole('button', { name: new RegExp('Isi pemohon \\(' + awal + '\\)') }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /Request belum ada pemohon/ })).toBeNull())
+  })
+
+  it('Dashboard menandai nama akun sebagai "pemohon belum diisi" untuk request lama', async () => {
+    const { container } = await masuk('agus.spv', true, 'Dashboard')
+    await waitFor(() => expect(container.textContent).toMatch(/pemohon belum diisi/))
+  })
+})
+
 describe('Serah terima per pemohon', () => {
   it('penerima dikelompokkan per pemohon, bukan per akun, dan bisa dicari dengan nama pemohon', async () => {
     await masuk('wati.wh', true, 'Serah terima')
@@ -148,5 +167,57 @@ describe('Serah terima per pemohon', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ada barang menunggu/ }))
     fireEvent.click(list.getAllByRole('option').find(o => /tidak ada barang menunggu/.test(o.textContent)))
     expect(await screen.findByText('Tidak ada barang yang menunggu diambil.')).toBeTruthy()
+  })
+})
+
+describe('Pemohon terlihat di setiap proses', () => {
+  it('Kedatangan: tiap barang menampilkan semua pemohon yang menunggunya; cari dengan nama pemohon', async () => {
+    const { container } = await masuk('wati.wh', false, 'Kedatangan')
+    await waitFor(() => expect(container.querySelector('.dtg')).toBeTruthy())
+    fireEvent.change(container.querySelectorAll('select')[0], { target: { value: 'Maintenance' } })
+    await waitFor(() => expect(container.querySelector('.dtg-pm')).toBeTruthy())
+    const teks = [...container.querySelectorAll('.dtg-pm')].map(e => e.textContent).join(' ')
+    expect(teks).toContain('Agus Salim')
+    const n = container.querySelectorAll('.dtg').length
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'agus salim' } })
+    await waitFor(() => expect(container.querySelectorAll('.dtg').length).toBeLessThan(n))
+    expect([...container.querySelectorAll('.dtg-pm')].every(e => /Agus Salim/.test(e.textContent))).toBe(true)
+  })
+
+  it('Persetujuan atasan: request atas nama pemohon menampilkan nama pemohon', async () => {
+    const r = seed.R.find(x => x.pemohon && x.st == 'Menunggu Approval')
+    if (!r) return
+    const boss = seed.U.find(u => u.id == seed.U.find(x => x.id == r.by).boss)
+    await masuk(boss.id, true, 'Persetujuan')
+    const nama = seed.PM.find(p => p.id == r.pemohon).n
+    await waitFor(() => expect(screen.getAllByText(new RegExp(nama)).length).toBeGreaterThan(0))
+  })
+
+  it('Persetujuan atasan di HP: kartu request punya baris "Pemohon" sendiri', async () => {
+    const r = seed.R.find(x => x.pemohon && x.st == 'Menunggu Approval')
+    const boss = seed.U.find(x => x.id == seed.U.find(u => u.id == r.by).boss)
+    const { container } = await masuk(boss.id, false, 'Persetujuan')
+    const nama = seed.PM.find(p => p.id == r.pemohon).n
+    await waitFor(() => expect([...container.querySelectorAll('.pmh-line')].some(e => e.textContent.includes('Pemohon') && e.textContent.includes(nama))).toBe(true))
+  })
+
+  it('Dashboard: filter periode punya pilihan Bulan ini dan Semua selain mingguan', async () => {
+    const { container } = await masuk('agus.spv', true, 'Dashboard')
+    const sel = await waitFor(() => { const e = [...container.querySelectorAll('select')].find(x => [...x.options].some(o => o.value == 'w0')); expect(e).toBeTruthy(); return e })
+    expect([...sel.options].map(o => o.value)).toEqual(['w0', 'w1', 'w4', 'm0', 'all'])
+    const rentang = () => container.querySelector('.dtop label small').textContent
+    const mingguan = rentang()
+    fireEvent.change(sel, { target: { value: 'all' } })
+    await waitFor(() => expect(rentang()).not.toBe(mingguan))
+    const [dari] = rentang().replace(/[()]/g, '').split(' sampai ')
+    expect(dari).toBeTruthy()
+    fireEvent.change(sel, { target: { value: 'm0' } })
+    await waitFor(() => expect(rentang()).toMatch(/^\(1 /))
+  })
+
+  it('Dashboard: tabel barang menunggu menampilkan kolom Pemohon dengan nama pemohon', async () => {
+    const { container } = await masuk('agus.spv', true, 'Dashboard')
+    await waitFor(() => expect(container.textContent).toMatch(/Pemohon/))
+    expect(container.textContent).toContain('Agus Salim')
   })
 })

@@ -233,7 +233,7 @@ export const actions = {
 
   // ids (opsional): barang yang tadi terlihat siap diproses. Jika salah satunya sudah ditahan atau
   // diproses orang lain, seluruh simpan ditolak agar SRL tidak berisi barang yang tidak dilihat admin.
-  simpanSrl(sel, d, { no, est, me, ids }) {
+  simpanSrl(sel, d, { no, est, ro, me, ids }) {
     const dept = me.dept
     let p = sel.poolOf(dept)
     if (!no) return { err: 'Isi nomor SRL dari ERO.' }
@@ -246,7 +246,7 @@ export const actions = {
       p = p.filter(i => ids.includes(i.id))
     }
     if (!p.length) return { err: 'Tidak ada request yang siap diproses.' }
-    d.L.push({ no, dept, est: est || '' })
+    d.L.push({ no, dept, est: est || '', ro: String(ro || '').trim() })
     const g = {}
     p.forEach(i => (g[i.kode] = g[i.kode] || []).push(i))
     Object.entries(g).forEach(([k, a]) => {
@@ -259,6 +259,14 @@ export const actions = {
       })
     })
     return { ok: `${p.length} request masuk ${no}. Menunggu validasi Admin Warehouse.` }
+  },
+
+  // No. RO boleh disusulkan atau diperbaiki kapan saja; kosong = hapus
+  setRoSrl(sel, d, { no, ro }) {
+    const l = d.L.find(x => x.no == no)
+    if (!l) return { err: 'SRL tidak ditemukan.' }
+    l.ro = String(ro || '').trim()
+    return { ok: l.ro ? `No. RO ${l.ro} disimpan di ${no}.` : `No. RO di ${no} dikosongkan.` }
   },
 
   tutup(sel, d, id, alasan) {
@@ -335,14 +343,14 @@ export const actions = {
     // Waktu stock diperbarui (ditampilkan di menu Stock). Hanya baris baru/berubah dan SATU baris penanda (baris pertama file)
     // yang diberi stempel, supaya impor ulang berisi data sama tidak menulis ribuan baris ke database (satu UPDATE per baris).
     const at = nowStr()
-    const BEDA = ['n', 'sat', 'buf', 'kons', 'lead', 'cls']
+    const BEDA = ['n', 'sat', 'buf', 'kons', 'lead', 'cls', 'stok', 'dept']
     const str = v => String(v ?? '')
     const idx = new Map(d.M.map(m => [String(m.k), m])) // pencarian O(1); d.M.find per baris lambat untuk master ribuan baris
     ok.forEach((r, i) => {
       const { err, ...row } = r
       const ex = idx.get(String(row.k))
       if (ex) {
-        if (BEDA.some(c => str(ex[c]) !== str(row[c]))) { Object.assign(ex, row, { at }); ubah++ } else { sama++; if (i === 0) ex.at = at }
+        if (BEDA.some(c => c in row && str(ex[c]) !== str(row[c]))) { Object.assign(ex, row, { at }); ubah++ } else { sama++; if (i === 0) ex.at = at }
       } else {
         const n = { ...row, at }
         d.M.push(n)
@@ -513,6 +521,27 @@ export const actions = {
       return { err: `${p.n} sudah dipakai request atau serah terima, jadi tidak bisa dihapus. Nonaktifkan saja.` }
     d.PM.splice(d.PM.indexOf(p), 1)
     return { ok: `${p.n} dihapus.` }
+  },
+  // Isi nama pemohon pada request lama (dibuat sebelum ada pilihan pemohon). Hanya yang masih kosong; yang sudah terisi tidak diubah.
+  isiPemohon(sel, d, { ids, pemohon, me }) {
+    if (!me || !me.dept) return { err: 'Akun Anda belum punya departemen.' }
+    const p = (d.PM || []).find(x => x.id == pemohon)
+    if (!p || !samaDept(p.dept, me.dept)) return { err: 'Pemohon tidak ditemukan. Pilih lagi dari daftar.' }
+    if (!pmAktif(p)) return { err: `${p.n} sudah nonaktif. Pilih pemohon lain.` }
+    const list = [...new Set(ids || [])]
+    if (!list.length) return { err: 'Pilih request yang akan diisi.' }
+    if (list.length > 500) return { err: 'Maksimal 500 request sekali isi.' }
+    let n = 0
+    for (const id of list) {
+      const r = d.R.find(x => x.id == id)
+      if (!r || r.pemohon) continue
+      const u = d.U.find(x => x.id == r.by)
+      if (!u || !samaDept(u.dept, me.dept)) continue
+      r.pemohon = p.id
+      n++
+    }
+    if (!n) return { err: 'Tidak ada request yang bisa diisi. Mungkin sudah terisi atau bukan departemen Anda.' }
+    return { ok: `${n} request diisi pemohon ${p.n}.` }
   },
   // Pengingat untuk banyak barang sekaligus (satu pesan WA ke satu penerima): satu panggilan, bukan satu per barang.
   ingatAll(sel, d, ids, by) {

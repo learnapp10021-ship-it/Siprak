@@ -18,6 +18,7 @@ const P = {
   plus: 'M12 8v8M8 12h8M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   clock: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   check: 'M8 12l3 3 5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
   users: 'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 3.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM21 20v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8',
   box: 'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8',
   file: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
@@ -32,7 +33,7 @@ const P = {
   pulse: 'M3 12h4l3-8 4 16 3-8h4',
   db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
 }
-const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', pmh: 'users', val: 'shield', dtg: 'truck', srh: 'swap', mst: 'tag', dash: 'grid', stk: 'layers', mon: 'pulse', sys: 'db' }
+const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', pmh: 'users', val: 'shield', dtg: 'truck', srh: 'swap', rem: 'bell', mst: 'tag', dash: 'grid', stk: 'layers', mon: 'pulse', sys: 'db' }
 const Ico = ({ k }) => (
   <svg className="nv-i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={k === 'more' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={P[k] || P.list} /></svg>
 )

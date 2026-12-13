@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters, AddBar, Confirm } from '../components/ui'
 import { Dialog } from '../components/Dialog'
-import { parsePemohon, parsePemohonRows, pmAktif, pmKey, samaDept } from '../lib/utils'
+import { D, parsePemohon, parsePemohonRows, pmAktif, pmKey, samaDept } from '../lib/utils'
 import { readSheets, cellStr, MAX_ROWS } from '../lib/qad'
 
 function PemohonSheet({ item, onClose }) {
@@ -117,6 +117,54 @@ export function PemohonImportSheet({ onClose }) {
   )
 }
 
+// Request lama yang dibuat sebelum ada pilihan pemohon: isi nama pemohonnya sekaligus.
+function IsiLama({ aktif }) {
+  const { db, sel, me, act } = useApp()
+  const kosong = useMemo(
+    () => db.R.filter(r => !r.pemohon && r.st != 'Draft' && samaDept(sel.user(r.by)?.dept, me.dept)).sort((a, b) => (a.tgl < b.tgl ? 1 : -1)),
+    [db.R, sel, me.dept],
+  )
+  const [pilih, setPilih] = useState(() => new Set())
+  const [pm, setPm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [vis, more] = useMore(kosong, 15)
+  if (!kosong.length) return null
+  const ada = kosong.filter(r => pilih.has(r.id)).length
+  const toggle = id => setPilih(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+  const semua = ada == kosong.length
+  const ringkas = r => {
+    const it = db.I.filter(i => i.req == r.id)
+    return it.length ? sel.mi(it[0].kode).n + (it.length > 1 ? ` dan ${it.length - 1} barang lain` : '') : 'Tanpa barang'
+  }
+  const go = async () => {
+    setBusy(true)
+    const ok = await act('isiPemohon', { ids: kosong.filter(r => pilih.has(r.id)).map(r => r.id), pemohon: pm, me })
+    setBusy(false)
+    if (ok !== false) setPilih(new Set())
+  }
+  return (
+    <section className="pm-lama" aria-label="Request belum ada pemohon">
+      <h3>Request belum ada pemohon ({kosong.length})</h3>
+      <p className="mut">Request ini dibuat sebelum ada pilihan pemohon, jadi tampil dengan nama akun bersama. Pilih request, pilih pemohon, lalu Isi pemohon.</p>
+      <label className="pm-all"><input type="checkbox" checked={semua} onChange={() => setPilih(semua ? new Set() : new Set(kosong.map(r => r.id)))} /> Pilih semua ({kosong.length})</label>
+      {vis.map(r => (
+        <label key={r.id} className="row pm-l">
+          <input type="checkbox" checked={pilih.has(r.id)} onChange={() => toggle(r.id)} />
+          <span><b>{r.id}</b> <small className="mut">{D(r.tgl)}, {r.st}</small><br /><small>{ringkas(r)}</small></span>
+        </label>
+      ))}
+      {more}
+      <div className="acts pm-go">
+        <select value={pm} onChange={e => setPm(e.target.value)} aria-label="Pemohon untuk request terpilih">
+          <option value="">Pilih pemohon</option>
+          {aktif.map(p => <option key={p.id} value={p.id}>{p.n} ({p.id})</option>)}
+        </select>
+        <button className="btn grow" disabled={!ada || !pm || busy} onClick={go}>{busy ? 'Memproses…' : `Isi pemohon (${ada})`}</button>
+      </div>
+    </section>
+  )
+}
+
 export function VPmh() {
   const { db, me, act } = useApp()
   const [q, setQ] = useState('')
@@ -169,6 +217,7 @@ export function VPmh() {
         )
       }) : <Empty>{all.length ? 'Tidak ada pemohon yang cocok.' : 'Belum ada pemohon. Tambah satu per satu atau impor dari Excel.'}</Empty>}
       {more}
+      <IsiLama aktif={all.filter(pmAktif).sort((a, b) => a.n.localeCompare(b.n, 'id'))} />
       {ed && <PemohonSheet key={ed == 'new' ? 'new' : ed.id} item={ed == 'new' ? null : ed} onClose={() => setEd(null)} />}
       {imp && <PemohonImportSheet onClose={() => setImp(false)} />}
     </>

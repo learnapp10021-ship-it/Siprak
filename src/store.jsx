@@ -9,6 +9,7 @@ import { TODAY, refreshToday } from './lib/utils'
 import { POLL_MS } from './config'
 import { incomingNotes } from './lib/notes'
 import { Login } from './components/Login'
+import { hideSplash } from './lib/splash'
 
 const Ctx = createContext(null)
 const StatusCtx = createContext(null)
@@ -25,11 +26,11 @@ const emptyLine = () => ({ kode: '', qty: '', datang: '', pakai: '', tipe: 'Loca
 export const newLine = emptyLine
 
 export const TABS = {
-  User: [['req', 'Request saya'], ['new', 'Buat request'], ['stk', 'Stock'], ['mon', 'Monitoring'], ['his', 'Histori']],
-  Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stk', 'Stock'], ['mon', 'Monitoring']],
-  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['mon', 'Monitoring'], ['stk', 'Stock'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna & Pemohon']],
-  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['mst', 'Master item'], ['mon', 'Monitoring'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna']],
-  'Spv Warehouse': [['dash', 'Dashboard'], ['stk', 'Stock'], ['mon', 'Monitoring']],
+  User: [['req', 'Request saya'], ['new', 'Buat request'], ['stk', 'Katalog'], ['mon', 'Monitoring'], ['his', 'Histori']],
+  Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stk', 'Katalog'], ['mon', 'Monitoring']],
+  'Admin Dept': [['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['mon', 'Monitoring'], ['stk', 'Katalog'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna & Pemohon']],
+  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['rem', 'Pengingat'], ['mst', 'Master item'], ['stk', 'Katalog'], ['mon', 'Monitoring'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna']],
+  'Spv Warehouse': [['dash', 'Dashboard'], ['stk', 'Katalog'], ['mon', 'Monitoring']],
 }
 
 const initialUi = {
@@ -403,6 +404,10 @@ export function AppProvider({ children, initialUi: init }) {
     () => ({ db, sel, ui: uiEff, setUi, me, act, toast, remote: REMOTE, logout }),
     [db, sel, uiEff, setUi, me, act, toast, logout]
   )
+
+  // Splash ditutup begitu ada layar yang siap dipakai: masuk, aplikasi, atau pesan galat
+  const memuat = !api.CONFIG_ERROR && ((AUTH && authed == 'checking') || (authed != 'out' && boot.state == 'loading'))
+  useEffect(() => { if (!memuat) hideSplash() }, [memuat])
 
   if (api.CONFIG_ERROR) return <Boot state="error" err={api.CONFIG_ERROR} />
   if (AUTH && authed == 'checking') return <Boot state="loading" />

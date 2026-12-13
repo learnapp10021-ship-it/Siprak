@@ -1,3 +1,4 @@
+import { hideSplash } from '../lib/splash'
 import { Component } from 'react'
 
 // Menangkap galat saat render supaya pengguna tidak melihat layar putih kosong.
@@ -10,6 +11,7 @@ export class ErrorBoundary extends Component {
   }
 
   componentDidCatch(err, info) {
+    hideSplash() // jangan sampai splash menutupi pesan galat
     console.error('NRB: galat tampilan', err, info?.componentStack)
   }
 

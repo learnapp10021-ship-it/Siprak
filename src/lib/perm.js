@@ -49,6 +49,10 @@ export const PERM = {
     return PERM.tahan(a, args, d, sel)
   },
   simpanSrl: a => (a.role === 'Admin Dept' ? '' : 'Hanya Admin Dept yang boleh membuat SRL.'),
+  setRoSrl(a, args, d) {
+    const l = d.L.find(x => x.no == (args[0] || {}).no)
+    return a.role === 'Admin Dept' && l && l.dept === a.dept ? '' : 'SRL ini bukan di departemen Anda.'
+  },
   tutup(a, args, d, sel) {
     const k = sel.KN(args[0])
     return a.role === 'Admin Dept' && k && k.dept === a.dept ? '' : 'Konsolidasi ini bukan di departemen Anda.'
@@ -67,6 +71,7 @@ export const PERM = {
   savePemohon: a => (a.role === 'Admin Dept' ? '' : 'Hanya Admin Dept yang boleh mengelola pemohon.'),
   importPemohon: a => PERM.savePemohon(a),
   hapusPemohon: a => PERM.savePemohon(a),
+  isiPemohon: a => PERM.savePemohon(a),
 }
 // Identitas pelaku selalu diambil dari server, bukan dari argumen klien
 export const BIND = {
@@ -76,6 +81,7 @@ export const BIND = {
   savePemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
   importPemohon: (a, x) => [x[0], a],
   hapusPemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
+  isiPemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
   simpanSrl: (a, x) => [Object.assign({}, x[0], { me: a })],
   datang: (a, x) => [Object.assign({}, x[0], { by: a.id })],
   datangAll: (a, x) => [x[0], a.id],

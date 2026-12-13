@@ -80,3 +80,15 @@
 #app main.v-mon .mn-card .mn-t{display:grid;justify-items:start;text-align:left;gap:2px}
 #app main.v-mon .mn-card .pill{padding:5px 12px;border-radius:999px;font-size:14px;font-weight:600}
 #app main.v-mon .mn-card .mn-x:empty{display:none}
+
+/* Tahap Pra-RO / RO / PO sebagai kartu statistik */
+#app main.v-mon .mon-tahap{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
+#app main.v-mon .mon-tahap button{display:grid;gap:6px;justify-items:center;text-align:center;padding:12px 4px 10px;border-radius:16px;background:var(--paper);border:1px solid var(--nrbl);border-bottom:4px solid var(--nrb);box-shadow:0 4px 14px var(--nrbr);color:var(--ink);font:inherit}
+#app main.v-mon .mon-tahap small{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
+#app main.v-mon .mon-tahap small .gi{color:var(--nrb)}
+#app main.v-mon .mon-tahap b{font-size:26px;line-height:1;font-weight:700;color:var(--nrb)}
+#app main.v-mon .mon-tahap button:last-child{border-bottom-color:var(--ok)}
+#app main.v-mon .mon-tahap button:last-child b{color:var(--ok)}
+#app main.v-mon .mon-tahap button[aria-pressed=true]{background:var(--nrbs);border-color:var(--nrb);border-bottom-color:var(--nrb);box-shadow:0 0 0 2px var(--nrb)}
+#app main.v-mon .mn-card .mn-r{flex-direction:row;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:360px){#app main.v-mon .mon-tahap small{font-size:12px}#app main.v-mon .mon-tahap small .gi{display:none}}

@@ -96,7 +96,7 @@ export const newTx = supa ? newTxSupa : newTxAS
 export const qad = supa ? { kedatangan: supa.uploadKedatangan, serah: supa.uploadSerah } : null
 
 // Menu Monitoring (hanya jalur Supabase): impor laporan Pra RO oleh Admin Dept dan baca daftarnya.
-export const monitor = supa ? { import: supa.monitorImport, list: supa.monitorList } : null
+export const monitor = supa ? { import: supa.monitorImport, list: supa.monitorList, dokList: supa.monitorDokList, dokSet: supa.monitorDokSet } : null
 
 // Notifikasi WhatsApp (Fonnte) saat kedatangan diimpor; pengaturannya di menu Pengguna (Admin Warehouse). Hanya jalur Supabase.
 export const wa = supa ? { get: supa.waGet, set: supa.waSet, test: supa.waTest, hasil: supa.waHasil, log: supa.waLog, kedatangan: supa.waKedatangan } : null

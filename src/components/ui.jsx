@@ -1,3 +1,4 @@
+import { CekSrl } from './CekSrl'
 import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
 import { D, TODAY, isBaru } from '../lib/utils'
@@ -122,6 +123,7 @@ export const ItemCard = memo(function ItemCard({ it }) {
         <span className="itm-main">
           <span className="between"><b>{m.n}</b><span className="itm-q">{it.qty} {m.sat}</span></span>
           <span className={`lbl ${t}`}>{l}{it.urgent == 'Urgent' ? <> &middot; <b className="itm-urg">Urgent</b></> : null}{isBaru(it.kode) ? ' · Item baru' : ''}</span>
+          {k && k.srl && !dead ? <CekSrl srl={k.srl} kode={it.kode} ringkas /> : null}
         </span>
         {hasMore ? <i className="itm-ch" aria-hidden="true" /> : null}
       </button>
@@ -172,9 +174,15 @@ export const ReqCard = memo(function ReqCard({ r, mode }) {
   return (
     <div className="row">
       <div className="between">
-        <div className="rq-id"><b>{r.id}</b> <small>{D(r.tgl)}{mode != 'own' ? ', ' + sel.pemohonName(r) : (r.pemohon ? ', ' + sel.pemohonName(r) : '')}</small></div>
+        <div className="rq-id"><b>{r.id}</b> <small>{D(r.tgl)}</small></div>
         <Pill t={stage ? stage.t : TONE[r.st]}>{stage ? stage.l : r.st}</Pill>
       </div>
+      {mode != 'own' || r.pemohon || sel.tanpaPemohon(r) ? (
+        <div className={'pmh-line' + (sel.tanpaPemohon(r) ? ' kosong' : '')}>
+          <span className="mut">Pemohon</span> <b>{sel.pemohonName(r)}</b>
+          {r.pemohon && mode != 'own' ? <small className="mut"> (akun {sel.nm(r.by)})</small> : null}
+        </div>
+      ) : null}
       {r.cat ? <small className="mut">Catatan atasan: {r.cat}</small> : null}
       {its.map(i => <ItemCard key={i.id} it={i} />)}
       {fin.length ? (

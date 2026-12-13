@@ -58,17 +58,16 @@ describe('importMaster mencatat waktu', () => {
   })
 })
 
-describe('menu Stock di aplikasi', () => {
-  it('tersedia untuk User, Atasan, Admin Dept, Spv Warehouse; Admin Warehouse memakai Master item', () => {
-    for (const r of ['User', 'Atasan', 'Admin Dept', 'Spv Warehouse']) expect(TABS[r].some(t => t[0] == 'stk'), r).toBe(true)
-    expect(TABS['Admin Warehouse'].some(t => t[0] == 'stk')).toBe(false)
+describe('menu Katalog di aplikasi', () => {
+  it('tersedia untuk semua peran', () => {
+    for (const r of ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']) expect(TABS[r].some(t => t[0] == 'stk'), r).toBe(true)
   })
 
-  it('user membuka menu Stock: daftar item, banner belum tercatat, bisa dicari', async () => {
+  it('user membuka menu Katalog: daftar item, banner belum tercatat, bisa dicari', async () => {
     localStorage.setItem('siprak.me', 'andi.prod')
     const { container } = render(<AppProvider><Shell /></AppProvider>)
     await waitFor(() => expect(container.querySelector('main.v-req')).toBeTruthy())
-    fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Stock/.test(b.textContent)))
+    fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Katalog/.test(b.textContent)))
     await waitFor(() => expect(container.querySelector('main.v-stk')).toBeTruthy())
     const seed = buildSeed()
     expect(screen.getByText(/belum tercatat/i)).toBeTruthy()
@@ -80,11 +79,11 @@ describe('menu Stock di aplikasi', () => {
     expect(container.querySelectorAll('.v-stk .urow').length).toBeGreaterThan(0)
   })
 
-  it('Admin Dept melihat tombol Impor di menu Stock dan dialog impor terbuka; user biasa tidak', async () => {
+  it('Admin Dept melihat tombol Impor di menu Katalog dan dialog impor terbuka; user biasa tidak', async () => {
     localStorage.setItem('siprak.me', 'dewi.admin')
     const { container } = render(<AppProvider><Shell /></AppProvider>)
     await waitFor(() => expect(container.querySelector('main')).toBeTruthy())
-    fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Stock/.test(b.textContent)))
+    fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Katalog/.test(b.textContent)))
     await waitFor(() => expect(container.querySelector('main.v-stk')).toBeTruthy())
     fireEvent.click(screen.getByText('Impor dari Excel'))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
@@ -121,7 +120,7 @@ describe('impor master dari file Excel', () => {
     localStorage.setItem('siprak.me', 'dewi.admin')
     const { container } = render(<AppProvider><Shell /></AppProvider>)
     await waitFor(() => expect(container.querySelector('main')).toBeTruthy())
-    fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Stock/.test(b.textContent)))
+    fireEvent.click([...container.querySelectorAll('nav button')].find(b => /Katalog/.test(b.textContent)))
     await waitFor(() => expect(container.querySelector('main.v-stk')).toBeTruthy())
     fireEvent.click(screen.getByText('Impor dari Excel'))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
