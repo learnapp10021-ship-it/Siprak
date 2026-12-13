@@ -30,7 +30,7 @@ export function usePenerima() {
       const by = sel.pemohonId(rq) // kelompok per PEMOHON, bukan per akun bersama
       const k = sel.KN(i.kon)
       const it = { i, b, m: sel.mi(i.kode), srl: k?.srl || '-', est: sel.SRLof(k?.srl)?.est || '', wait: days(sel.lastArrival(i.kon) || TODAY) }
-      if (!g.has(by)) g.set(by, { by, name: sel.toName(by), dept: sel.pmOf(by)?.dept || sel.user(rq.by)?.dept || '', items: [] })
+      if (!g.has(by)) g.set(by, { by, name: rq.pemohon ? sel.toName(by) : sel.pemohonName(rq), sapa: sel.toName(by), dept: sel.pmOf(by)?.dept || sel.user(rq.by)?.dept || '', items: [] })
       g.get(by).items.push(it)
     })
     return [...g.values()].map(p => {
@@ -105,7 +105,7 @@ function Detail({ p, onBack }) {
   }
   const wa = () => {
     const lst = p.items.slice(0, 6).map(x => '- ' + x.b + ' ' + x.m.sat + ' ' + x.m.n).join('\n')
-    const msg = 'Halo ' + p.name + ', ' + p.items.length + ' barang sudah siap diambil di Warehouse:\n' + lst + (p.items.length > 6 ? '\n...dan ' + (p.items.length - 6) + ' barang lainnya.' : '')
+    const msg = 'Halo ' + p.sapa + ', ' + p.items.length + ' barang sudah siap diambil di Warehouse:\n' + lst + (p.items.length > 6 ? '\n...dan ' + (p.items.length - 6) + ' barang lainnya.' : '')
     act('ingatAll', p.items.map(x => x.i.id), me.id)
     window.open('https://wa.me/' + hp + '?text=' + encodeURIComponent(msg), '_blank', 'noopener')
   }

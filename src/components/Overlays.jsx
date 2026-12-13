@@ -113,7 +113,7 @@ export function PicSheet() {
     <>
       <div className="scrim" onClick={close} />
       <Dialog label={'Barang ' + u.n}>
-        <h2>{u.n}</h2>
+        <h2>{pmh || !sel.tanpaPemohon({ by: u.id, pemohon: '' }) ? u.n : u.n + ' (pemohon belum diisi)'}</h2>
         <small className="mut">{u.dept}{u.boss ? ', atasan ' + sel.nm(u.boss) : ''}{sel.waPemohon(u.id) ? ', WA ' + disp(sel.waPemohon(u.id)) : ''}</small>
         <div className="between" style={{ marginTop: 10 }}>
           <Pill t="t-info">{a.length} barang belum diambil</Pill>

@@ -59,7 +59,7 @@ describe('Pengingat barang belum diambil', () => {
   it('"Ingatkan via WA" membuka WhatsApp ke nomor pemohon dan mencatat pengingat', async () => {
     await masuk('wati.wh', 'Pengingat')
     fireEvent.change(screen.getByLabelText('Cari'), { target: { value: 'rina marlina' } })
-    const kartu = (await screen.findByText('Rina Marlina')).closest('.rem-p')
+    const kartu = (await screen.findByText(/Rina Marlina/)).closest('.rem-p')
     const btn = within(kartu).queryByRole('button', { name: /Ingatkan via WA/ })
     if (!btn) return // nomor WA pemohon tidak terisi di data contoh
     fireEvent.click(btn)

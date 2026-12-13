@@ -1703,3 +1703,12 @@ b,strong{font-weight:500}
 .rem-l{margin:8px 0;padding-left:18px;font-size:14px}
 .rem-l li{margin:2px 0}
 .rem-p .acts{margin-top:8px}
+
+/* Pemohon: isi nama pada request lama */
+.pm-lama{display:grid;gap:8px;margin-top:20px}
+.pm-lama h3{margin:0}
+.pm-l{display:flex;align-items:flex-start;gap:12px;cursor:pointer}
+.pm-l input,.pm-all input{flex:none;width:22px;height:22px;min-height:0;margin:0}
+.pm-all{display:flex;align-items:center;gap:12px;min-height:44px}
+.pm-go{position:sticky;bottom:72px;background:var(--paper);padding:8px 0}
+.pm-go select{flex:1;min-width:0}

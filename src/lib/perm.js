@@ -67,6 +67,7 @@ export const PERM = {
   savePemohon: a => (a.role === 'Admin Dept' ? '' : 'Hanya Admin Dept yang boleh mengelola pemohon.'),
   importPemohon: a => PERM.savePemohon(a),
   hapusPemohon: a => PERM.savePemohon(a),
+  isiPemohon: a => PERM.savePemohon(a),
 }
 // Identitas pelaku selalu diambil dari server, bukan dari argumen klien
 export const BIND = {
@@ -76,6 +77,7 @@ export const BIND = {
   savePemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
   importPemohon: (a, x) => [x[0], a],
   hapusPemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
+  isiPemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
   simpanSrl: (a, x) => [Object.assign({}, x[0], { me: a })],
   datang: (a, x) => [Object.assign({}, x[0], { by: a.id })],
   datangAll: (a, x) => [x[0], a.id],

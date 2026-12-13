@@ -120,6 +120,24 @@ describe('Menu Pemohon (Admin Dept)', () => {
   })
 })
 
+describe('Request lama tanpa pemohon', () => {
+  it('Admin Dept mengisi pemohon untuk request lama sekaligus; nama akun diberi tanda "pemohon belum diisi"', async () => {
+    await masuk('yani.admin', false, 'Pemohon')
+    const h = await screen.findByRole('heading', { name: /Request belum ada pemohon \((\d+)\)/ })
+    const awal = +h.textContent.match(/\((\d+)\)/)[1]
+    expect(awal).toBeGreaterThan(0)
+    fireEvent.click(screen.getByLabelText(/Pilih semua/))
+    fireEvent.change(screen.getByLabelText('Pemohon untuk request terpilih'), { target: { value: 'MT-003' } })
+    fireEvent.click(screen.getByRole('button', { name: new RegExp('Isi pemohon \\(' + awal + '\\)') }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /Request belum ada pemohon/ })).toBeNull())
+  })
+
+  it('Dashboard menandai nama akun sebagai "pemohon belum diisi" untuk request lama', async () => {
+    const { container } = await masuk('agus.spv', true, 'Dashboard')
+    await waitFor(() => expect(container.textContent).toMatch(/pemohon belum diisi/))
+  })
+})
+
 describe('Serah terima per pemohon', () => {
   it('penerima dikelompokkan per pemohon, bukan per akun, dan bisa dicari dengan nama pemohon', async () => {
     await masuk('wati.wh', true, 'Serah terima')

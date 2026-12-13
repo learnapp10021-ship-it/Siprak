@@ -70,5 +70,5 @@ export const AKSI = {
   lepas: 'pelepasan tahan', simpanSrl: 'SRL', tutup: 'penutupan sisa', datang: 'kedatangan barang',
   datangAll: 'kedatangan barang', serah: 'serah terima', serahAll: 'serah terima', saveMaster: 'master item',
   importMaster: 'impor master item', isiArticle: 'article number item baru', keluarkan: 'pengeluaran barang dari SRL', validasiSrl: 'validasi SRL', ingat: 'pengingat', ingatAll: 'pengingat',
-  savePemohon: 'data pemohon', importPemohon: 'impor pemohon', hapusPemohon: 'penghapusan pemohon',
+  savePemohon: 'data pemohon', importPemohon: 'impor pemohon', hapusPemohon: 'penghapusan pemohon', isiPemohon: 'pengisian pemohon',
 }

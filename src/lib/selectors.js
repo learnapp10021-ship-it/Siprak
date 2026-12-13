@@ -1,4 +1,4 @@
-import { D, sum } from './utils'
+import { D, sum, samaDept } from './utils'
 
 // Semua turunan data (jatah, sisa, status) dihitung dari snapshot db.
 // Dipakai di render (db biasa) maupun di dalam aksi (draft immer).
@@ -39,7 +39,10 @@ export function makeSel(db, { cache = false } = {}) {
   // Pemohon sebuah request: pemohon pilihan (id di tabel pemohon); kosong = pemilik akun (request lama).
   // Nama pemohon nonaktif atau terhapus tetap dibaca dari tabelnya, jadi request lama selalu menampilkan namanya.
   const pemohonId = r => (r && (r.pemohon || r.by)) || ''
-  const pemohonName = r => (!r ? '' : r.pemohon ? pmOf(r.pemohon)?.n || r.pemohon : nm(r.by))
+  // Request lama (sebelum ada pilihan pemohon) di departemen yang sudah punya daftar pemohon: belum ada nama pemohon
+  const tanpaPemohon = r => !!r && !r.pemohon && PM.some(p => samaDept(p.dept, user(r.by)?.dept))
+  const pemohonName = r => (!r ? '' : r.pemohon ? pmOf(r.pemohon)?.n || r.pemohon : tanpaPemohon(r) ? nm(r.by) + ' (pemohon belum diisi)' : nm(r.by))
+  const pemohonSapa = r => (!r ? '' : r.pemohon ? pmOf(r.pemohon)?.n || r.pemohon : nm(r.by))
   // Penerima di serahterima.to: id pemohon, atau id akun (serah terima lama)
   // Nomor WA untuk pemohon: nomor akun yang mengajukan request atas namanya (akun bersama); id akun biasa dipakai langsung
   const waPemohon = id => { const r = (db.R || []).find(x => x.pemohon == id); return (db.HP || {})[r ? r.by : id] || '' }
@@ -172,7 +175,7 @@ export function makeSel(db, { cache = false } = {}) {
   const poolOf = d => poolAll(d).filter(i => !i.tahan)
 
   return {
-    user, nm, pmOf, pemohonId, pemohonName, toName, waPemohon, mi, KN, RQ, SRLof, live, total, datang, sisa, ord, berhak, diambil, siap,
+    user, nm, pmOf, pemohonId, pemohonName, pemohonSapa, tanpaPemohon, toName, waPemohon, mi, KN, RQ, SRLof, live, total, datang, sisa, ord, berhak, diambil, siap,
     itemsOf, takenOf, itemDone, reqEnd,
     deptOf, lastArrival, firstArrival, st, progress, antrian, poolAll, poolOf,
     reminders: itemId => RM.filter(x => x.item == itemId),

@@ -183,7 +183,7 @@ function SerahCard({ i, grouped }) {
   const [q, setQ] = useState(String(b))
   const w = days(sel.lastArrival(i.kon) || TODAY)
   const n = sel.reminders(i.id).length
-  const pname = sel.pemohonName(r)
+  const pname = sel.pemohonSapa(r)
   const hp = sel.waPemohon(sel.pemohonId(r))
   const first = pname.split(' ')[0]
   const msg = 'Halo ' + pname + ', ' + b + ' ' + m.sat + ' ' + m.n + ' sudah siap diambil di Warehouse.'
@@ -191,7 +191,7 @@ function SerahCard({ i, grouped }) {
     <div className="row">
       <div className="between"><b>{m.n}</b><span>{b} {m.sat}</span></div>
       <small className="mut">
-        {grouped ? '' : 'PIC ' + pname + ', ' + (sel.user(r.by)?.dept || '') + ', '}pakai {D(i.pakai)}. Dipesan {i.qty}.
+        {grouped ? '' : 'PIC ' + sel.pemohonName(r) + ', ' + (sel.user(r.by)?.dept || '') + ', '}pakai {D(i.pakai)}. Dipesan {i.qty}.
       </small><br />
       <Pill t={w >= 3 ? 't-warn' : 't-gray'}>Di gudang {w} hari</Pill>{' '}
       {n ? <Pill t="t-info">Diingatkan {n} kali</Pill> : null}

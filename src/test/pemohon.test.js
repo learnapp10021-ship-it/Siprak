@@ -82,7 +82,7 @@ describe('nama pemohon (selector)', () => {
     expect(r).toBeTruthy()
     expect(sel.pemohonName(r)).toBe('Fajar Ramadhan')
     expect(sel.pemohonId(r)).toBe('MT-006')
-    const tanpa = db.R.find(x => !x.pemohon)
+    const tanpa = db.R.find(x => !x.pemohon && db.U.find(u => u.id == x.by).dept == 'Produksi') // dept tanpa daftar pemohon
     expect(sel.pemohonName(tanpa)).toBe(sel.nm(tanpa.by))
     expect(sel.pemohonId(tanpa)).toBe(tanpa.by)
     expect(sel.toName('MT-001')).toBe('Agus Salim')
@@ -148,6 +148,40 @@ describe('kelola pemohon (Admin Dept)', () => {
       expect(PERM[n]({ role: 'Admin Dept', dept: 'Maintenance' })).toBe('')
     })
     expect(BIND.savePemohon('yani.admin', [{ mode: 'new', id: 'A', n: 'B', me: { id: 'palsu' } }])[0].me).not.toEqual({ id: 'palsu' })
+  })
+})
+
+describe('request lama tanpa pemohon', () => {
+  it('di departemen yang punya daftar pemohon, nama ditandai "pemohon belum diisi" (bukan nama akun polos)', () => {
+    const db = produce(db0(), d => { d.R.find(r => r.pemohon).pemohon = '' })
+    const sel = makeSel(db)
+    const r = db.R.find(x => !x.pemohon && db.U.find(u => u.id == x.by).dept == 'Maintenance')
+    expect(sel.tanpaPemohon(r)).toBe(true)
+    expect(sel.pemohonName(r)).toBe(sel.nm(r.by) + ' (pemohon belum diisi)')
+    expect(sel.pemohonSapa(r)).toBe(sel.nm(r.by)) // sapaan WA tetap nama akun
+  })
+  it('isiPemohon mengisi request kosong saja, tidak menimpa yang sudah terisi', () => {
+    let db = produce(db0(), d => { d.R.find(r => r.pemohon).pemohon = '' })
+    const kosong = db.R.filter(r => !r.pemohon && db.U.find(u => u.id == r.by).dept == 'Maintenance').map(r => r.id)
+    const terisi = db.R.find(r => r.pemohon)
+    expect(kosong.length).toBeGreaterThan(0)
+    const { r, next } = run(db, 'isiPemohon', { ids: [...kosong, terisi.id], pemohon: 'MT-004', me: adm(db) })
+    expect(r.err).toBeUndefined()
+    kosong.forEach(id => expect(next.R.find(x => x.id == id).pemohon).toBe('MT-004'))
+    expect(next.R.find(x => x.id == terisi.id).pemohon).toBe(terisi.pemohon)
+    expect(r.ok).toMatch(new RegExp(kosong.length + ' request diisi pemohon Dedi Kurniawan'))
+  })
+  it('isiPemohon menolak pemohon nonaktif/tidak dikenal, daftar kosong, dan request departemen lain', () => {
+    const db = db0()
+    expect(run(db, 'isiPemohon', { ids: ['RQ-001'], pemohon: 'MT-006', me: adm(db) }).r.err).toMatch(/nonaktif/)
+    expect(run(db, 'isiPemohon', { ids: ['RQ-001'], pemohon: 'XXX', me: adm(db) }).r.err).toMatch(/tidak ditemukan/)
+    expect(run(db, 'isiPemohon', { ids: [], pemohon: 'MT-001', me: adm(db) }).r.err).toMatch(/Pilih request/)
+    const prod = db.R.find(x => db.U.find(u => u.id == x.by).dept == 'Produksi' && !x.pemohon)
+    expect(run(db, 'isiPemohon', { ids: [prod.id], pemohon: 'MT-001', me: adm(db) }).r.err).toMatch(/Tidak ada request/)
+  })
+  it('hanya Admin Dept', () => {
+    expect(PERM.isiPemohon({ role: 'User', dept: 'Maintenance' })).toMatch(/Admin Dept/)
+    expect(PERM.isiPemohon({ role: 'Admin Dept', dept: 'Maintenance' })).toBe('')
   })
 })
 

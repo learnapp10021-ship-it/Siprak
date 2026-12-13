@@ -235,7 +235,10 @@ function makeSel(db, { cache = false } = {}) {
   // Pemohon sebuah request: pemohon pilihan (id di tabel pemohon); kosong = pemilik akun (request lama).
   // Nama pemohon nonaktif atau terhapus tetap dibaca dari tabelnya, jadi request lama selalu menampilkan namanya.
   const pemohonId = r => (r && (r.pemohon || r.by)) || ''
-  const pemohonName = r => (!r ? '' : r.pemohon ? pmOf(r.pemohon)?.n || r.pemohon : nm(r.by))
+  // Request lama (sebelum ada pilihan pemohon) di departemen yang sudah punya daftar pemohon: belum ada nama pemohon
+  const tanpaPemohon = r => !!r && !r.pemohon && PM.some(p => samaDept(p.dept, user(r.by)?.dept))
+  const pemohonName = r => (!r ? '' : r.pemohon ? pmOf(r.pemohon)?.n || r.pemohon : tanpaPemohon(r) ? nm(r.by) + ' (pemohon belum diisi)' : nm(r.by))
+  const pemohonSapa = r => (!r ? '' : r.pemohon ? pmOf(r.pemohon)?.n || r.pemohon : nm(r.by))
   // Penerima di serahterima.to: id pemohon, atau id akun (serah terima lama)
   // Nomor WA untuk pemohon: nomor akun yang mengajukan request atas namanya (akun bersama); id akun biasa dipakai langsung
   const waPemohon = id => { const r = (db.R || []).find(x => x.pemohon == id); return (db.HP || {})[r ? r.by : id] || '' }
@@ -368,7 +371,7 @@ function makeSel(db, { cache = false } = {}) {
   const poolOf = d => poolAll(d).filter(i => !i.tahan)
 
   return {
-    user, nm, pmOf, pemohonId, pemohonName, toName, waPemohon, mi, KN, RQ, SRLof, live, total, datang, sisa, ord, berhak, diambil, siap,
+    user, nm, pmOf, pemohonId, pemohonName, pemohonSapa, tanpaPemohon, toName, waPemohon, mi, KN, RQ, SRLof, live, total, datang, sisa, ord, berhak, diambil, siap,
     itemsOf, takenOf, itemDone, reqEnd,
     deptOf, lastArrival, firstArrival, st, progress, antrian, poolAll, poolOf,
     reminders: itemId => RM.filter(x => x.item == itemId),
@@ -893,6 +896,27 @@ const actions = {
     d.PM.splice(d.PM.indexOf(p), 1)
     return { ok: `${p.n} dihapus.` }
   },
+  // Isi nama pemohon pada request lama (dibuat sebelum ada pilihan pemohon). Hanya yang masih kosong; yang sudah terisi tidak diubah.
+  isiPemohon(sel, d, { ids, pemohon, me }) {
+    if (!me || !me.dept) return { err: 'Akun Anda belum punya departemen.' }
+    const p = (d.PM || []).find(x => x.id == pemohon)
+    if (!p || !samaDept(p.dept, me.dept)) return { err: 'Pemohon tidak ditemukan. Pilih lagi dari daftar.' }
+    if (!pmAktif(p)) return { err: `${p.n} sudah nonaktif. Pilih pemohon lain.` }
+    const list = [...new Set(ids || [])]
+    if (!list.length) return { err: 'Pilih request yang akan diisi.' }
+    if (list.length > 500) return { err: 'Maksimal 500 request sekali isi.' }
+    let n = 0
+    for (const id of list) {
+      const r = d.R.find(x => x.id == id)
+      if (!r || r.pemohon) continue
+      const u = d.U.find(x => x.id == r.by)
+      if (!u || !samaDept(u.dept, me.dept)) continue
+      r.pemohon = p.id
+      n++
+    }
+    if (!n) return { err: 'Tidak ada request yang bisa diisi. Mungkin sudah terisi atau bukan departemen Anda.' }
+    return { ok: `${n} request diisi pemohon ${p.n}.` }
+  },
   // Pengingat untuk banyak barang sekaligus (satu pesan WA ke satu penerima): satu panggilan, bukan satu per barang.
   ingatAll(sel, d, ids, by) {
     ;(ids || []).forEach(id => {
@@ -980,6 +1004,7 @@ const PERM = {
   savePemohon: a => (a.role === 'Admin Dept' ? '' : 'Hanya Admin Dept yang boleh mengelola pemohon.'),
   importPemohon: a => PERM.savePemohon(a),
   hapusPemohon: a => PERM.savePemohon(a),
+  isiPemohon: a => PERM.savePemohon(a),
 }
 // Identitas pelaku selalu diambil dari server, bukan dari argumen klien
 const BIND = {
@@ -989,6 +1014,7 @@ const BIND = {
   savePemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
   importPemohon: (a, x) => [x[0], a],
   hapusPemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
+  isiPemohon: (a, x) => [Object.assign({}, x[0], { me: a })],
   simpanSrl: (a, x) => [Object.assign({}, x[0], { me: a })],
   datang: (a, x) => [Object.assign({}, x[0], { by: a.id })],
   datangAll: (a, x) => [x[0], a.id],

@@ -56,7 +56,7 @@ export function VRem() {
   const ubahUlang = v => { setUlang(v); tulis('siprak.rem.ulang', v) }
   const pesan = p => {
     const lst = p.perlu.slice(0, 8).map(x => '- ' + x.b + ' ' + x.m.sat + ' ' + x.m.n + ' (' + x.wait + ' hari)').join('\n')
-    return 'Halo ' + p.name + ', ' + p.perlu.length + ' barang sudah lebih dari ' + hari + ' hari di Warehouse dan belum diambil:\n' + lst +
+    return 'Halo ' + p.sapa + ', ' + p.perlu.length + ' barang sudah lebih dari ' + hari + ' hari di Warehouse dan belum diambil:\n' + lst +
       (p.perlu.length > 8 ? '\n...dan ' + (p.perlu.length - 8) + ' barang lainnya.' : '') + '\nMohon segera diambil. Terima kasih.'
   }
   const kirim = p => {

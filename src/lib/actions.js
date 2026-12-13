@@ -514,6 +514,27 @@ export const actions = {
     d.PM.splice(d.PM.indexOf(p), 1)
     return { ok: `${p.n} dihapus.` }
   },
+  // Isi nama pemohon pada request lama (dibuat sebelum ada pilihan pemohon). Hanya yang masih kosong; yang sudah terisi tidak diubah.
+  isiPemohon(sel, d, { ids, pemohon, me }) {
+    if (!me || !me.dept) return { err: 'Akun Anda belum punya departemen.' }
+    const p = (d.PM || []).find(x => x.id == pemohon)
+    if (!p || !samaDept(p.dept, me.dept)) return { err: 'Pemohon tidak ditemukan. Pilih lagi dari daftar.' }
+    if (!pmAktif(p)) return { err: `${p.n} sudah nonaktif. Pilih pemohon lain.` }
+    const list = [...new Set(ids || [])]
+    if (!list.length) return { err: 'Pilih request yang akan diisi.' }
+    if (list.length > 500) return { err: 'Maksimal 500 request sekali isi.' }
+    let n = 0
+    for (const id of list) {
+      const r = d.R.find(x => x.id == id)
+      if (!r || r.pemohon) continue
+      const u = d.U.find(x => x.id == r.by)
+      if (!u || !samaDept(u.dept, me.dept)) continue
+      r.pemohon = p.id
+      n++
+    }
+    if (!n) return { err: 'Tidak ada request yang bisa diisi. Mungkin sudah terisi atau bukan departemen Anda.' }
+    return { ok: `${n} request diisi pemohon ${p.n}.` }
+  },
   // Pengingat untuk banyak barang sekaligus (satu pesan WA ke satu penerima): satu panggilan, bukan satu per barang.
   ingatAll(sel, d, ids, by) {
     ;(ids || []).forEach(id => {
