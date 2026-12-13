@@ -61,7 +61,6 @@ export function VReq() {
   return (
     <>
       <div className="rs-hero">
-        <span className="rs-hico" aria-hidden="true"><Gi d={GI.req} s={28} /></span>
         <div>
           <h2>Request saya</h2>
           <p className="mut">Pantau barang Anda sampai diambil</p>
@@ -72,14 +71,12 @@ export function VReq() {
           {!cat && ready.length ? (
             <section className="rs-ready" aria-label="Barang siap diambil">
               <div className="rs-rh">
-                <span className="rs-rico" aria-hidden="true"><Gi d={GI.box} s={26} /></span>
                 <h3>{ready.length} barang siap diambil di Warehouse</h3>
                 {ready.length > 3 ? <button type="button" className="lnk" onClick={() => setCat('siap')}>Lihat semua <Gi d={GI.arrow} s={16} /></button> : null}
               </div>
               <ul>
                 {ready.slice(0, 3).map(x => (
                   <li key={x.i.id}>
-                    <span className="rs-th" aria-hidden="true"><Gi d={GI.box} s={24} /></span>
                     <span className="rs-n"><b>{x.m?.n || x.i.kode}</b><small className="mut">{x.r.id}, di gudang {x.w} hari</small></span>
                     <span className="rs-q">{x.b} {x.m?.sat}</span>
                   </li>
@@ -89,9 +86,9 @@ export function VReq() {
           ) : null}
 
           <div className="rs-chips" role="group" aria-label="Saring menurut tahap">
-            <button type="button" className="chip" aria-pressed={!cat} onClick={() => setCat('')}><Gi d={GI.all} s={18} />Semua ({total.all})</button>
+            <button type="button" className="chip" aria-pressed={!cat} onClick={() => setCat('')}>Semua ({total.all})</button>
             {CAT_ORDER.filter(k => total[k] > 0).map(k => (
-              <button key={k} type="button" className="chip" aria-pressed={cat == k} onClick={() => setCat(cat == k ? '' : k)}><Gi d={GI[k]} s={18} />{CATS[k].l} ({total[k]})</button>
+              <button key={k} type="button" className="chip" aria-pressed={cat == k} onClick={() => setCat(cat == k ? '' : k)}>{CATS[k].l} ({total[k]})</button>
             ))}
           </div>
           {aktif.length > 5 ? (

@@ -114,10 +114,8 @@ function ImportSheet({ api, onClose, onDone }) {
   )
 }
 
-const PI = { 'Approval User': 'user', 'Proses Pricing': 'tag', 'Proses Buyer': 'users', 'Parsial Proses Item': 'box', 'Proses Selesai': 'ok' }
 const MonHero = ({ s }) => (
   <div className="rs-hero mn-hero">
-    <span className="rs-hico" aria-hidden="true"><Gi d="chart" s={30} /></span>
     <div><h2>Monitoring</h2>{s ? <p className="mut">{s}</p> : null}</div>
   </div>
 )
@@ -200,7 +198,7 @@ function Kartu({ g, buka, toggle, isiDok }) {
         <span className="mn-l">
           <span className="mn-t"><b>{g.pra}</b> <small className="mut">{g.src}{g.dept ? ' · ' + g.dept : ''}</small></span>
         </span>
-        <small className="mut mn-m"><Gi d="box" s={20} /><span>{g.items.length} barang · butuh {D(g.butuh)}{g.req ? ' · ' + g.req : ''}</span></small>
+        <small className="mut mn-m"><span>{g.items.length} barang · butuh {D(g.butuh)}{g.req ? ' · ' + g.req : ''}</span></small>
         <span className="mn-r">
           <Pill t={TONE[g.tahap]}>{namaTahap(g.tahap)}</Pill>
           <Pill t={progTone(g.prog)}>{g.prog || '-'}</Pill>
@@ -386,7 +384,6 @@ export function VMon({ api = monitor }) {
       <MonHero s={groups.length ? `${fmt(groups.length)} Pra RO, ${fmt(st.rows.length)} baris barang dari laporan terakhir` : (canImportMonitor(me.role) ? 'Impor laporan Pra RO untuk melihat progresnya di sini.' : 'Belum ada data. Admin Dept akan mengimpor laporan Pra RO.')} />
       {imported.at ? (
         <div className="qad-banner stok-n mn-upd" role="status">
-          <span className="mn-ui" aria-hidden="true"><Gi d="cal" s={26} /></span>
           <div>
             <b>Data diperbarui: {tglJam(imported.at)}</b> ({lalu(m)}){imported.by ? <>, oleh {imported.by}</> : null}
             {canImportMonitor(me.role) ? null : <><br />Data diimpor oleh Admin Dept.</>}
@@ -403,17 +400,17 @@ export function VMon({ api = monitor }) {
         <div className="mon-tahap" role="group" aria-label="Filter tahap">
           {[['', 'Total'], ...TAHAP].map(([k, n]) => (
             <button type="button" key={k || 'all'} aria-pressed={tf == k} onClick={() => setTf(tf == k ? '' : k)}>
-              <small>{k ? n : <><Gi d="box" s={22} />{n}</>}</small><b>{fmt(k ? nTahap[k] || 0 : groups.length)}</b>
+              <small>{n}</small><b>{fmt(k ? nTahap[k] || 0 : groups.length)}</b>
             </button>
           ))}
         </div>
       ) : null}
       {groups.length ? (
         <div className="mon-chips mn-fl" role="group" aria-label="Filter progress">
-          <button type="button" className="chip" aria-pressed={!pf} onClick={() => setPf('')}><Gi d="list" s={20} />Semua ({fmt(groups.length)})</button>
-          {nLate ? <button type="button" className="chip" aria-pressed={pf == 'late'} onClick={() => setPf(pf == 'late' ? '' : 'late')}><Gi d="cal" s={20} />Lewat tgl butuh ({fmt(nLate)})</button> : null}
-          {prog.map(([p, n]) => <button type="button" key={p} className="chip" aria-pressed={pf == p} onClick={() => setPf(pf == p ? '' : p)}><Gi d={PI[p] || 'tag'} s={20} />{p} ({fmt(n)})</button>)}
-          {nMine ? <button type="button" className="chip" aria-pressed={mine} onClick={() => setMine(v => !v)}><Gi d="user" s={20} />Milik saya ({fmt(nMine)})</button> : null}
+          <button type="button" className="chip" aria-pressed={!pf} onClick={() => setPf('')}>Semua ({fmt(groups.length)})</button>
+          {nLate ? <button type="button" className="chip" aria-pressed={pf == 'late'} onClick={() => setPf(pf == 'late' ? '' : 'late')}>Lewat tgl butuh ({fmt(nLate)})</button> : null}
+          {prog.map(([p, n]) => <button type="button" key={p} className="chip" aria-pressed={pf == p} onClick={() => setPf(pf == p ? '' : p)}>{p} ({fmt(n)})</button>)}
+          {nMine ? <button type="button" className="chip" aria-pressed={mine} onClick={() => setMine(v => !v)}>Milik saya ({fmt(nMine)})</button> : null}
         </div>
       ) : null}
       {wide ? (

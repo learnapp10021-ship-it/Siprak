@@ -20,8 +20,8 @@
   /* teks (tiga peran) & garis */
   --ink:#111827;--mut:#4B5565;--faint:#646E82;--line:#E3E6EC;--bd:#CDD2DB;
   /* aksi */
-  --brand:#2E6DA4;--onb:#fff;--soft:#EAF1F8;--ring:rgba(46,109,164,.35);--accent:#2E6DA4;
-  --fill:#2E6DA4;--fillh:#255B8A;--focus:#2E6DA4;
+  --brand:#005BAC;--onb:#fff;--soft:#E8F1FA;--ring:rgba(0,91,172,.35);--accent:#005BAC;
+  --fill:#005BAC;--fillh:#00487F;--focus:#005BAC;
   /* status: hanya hijau/kuning/merah yang berwarna; sisanya netral */
   --info:#4B5565;--infobg:#ECEFF4;
   --ok:#16794A;--okbg:#E7F3EC;
@@ -46,7 +46,7 @@
   --bg:#0B0D14;--paper:#11141C;--raised:#1A1E28;
   --ink:#EEF0F5;--mut:#A3A9B8;--faint:#8A92A5;--line:#212633;--bd:#323A4D;
   --brand:#7FB2E5;--onb:#0B0D14;--soft:#18222F;--ring:rgba(127,178,229,.4);--accent:#7FB2E5;
-  --fill:#2E6DA4;--fillh:#3A7DB8;--focus:#7FB2E5;
+  --fill:#005BAC;--fillh:#1A6FBC;--focus:#7FB2E5;
   --info:#A3A9B8;--infobg:#1A1E28;
   --ok:#4CC38A;--okbg:#0F2A1E;
   --warn:#F2B84B;--warnbg:#2E2410;
@@ -60,7 +60,7 @@
   --bg:#0B0D14;--paper:#11141C;--raised:#1A1E28;
   --ink:#EEF0F5;--mut:#A3A9B8;--faint:#8A92A5;--line:#212633;--bd:#323A4D;
   --brand:#7FB2E5;--onb:#0B0D14;--soft:#18222F;--ring:rgba(127,178,229,.4);--accent:#7FB2E5;
-  --fill:#2E6DA4;--fillh:#3A7DB8;--focus:#7FB2E5;
+  --fill:#005BAC;--fillh:#1A6FBC;--focus:#7FB2E5;
   --info:#A3A9B8;--infobg:#1A1E28;
   --ok:#4CC38A;--okbg:#0F2A1E;
   --warn:#F2B84B;--warnbg:#2E2410;
@@ -1416,7 +1416,7 @@ b,strong{font-weight:500}
   :root{--sh1:0 1px 2px rgba(17,24,39,.05);--sh2:0 8px 24px rgba(17,24,39,.08)}
   html{scroll-behavior:smooth}
   *{scrollbar-width:thin;scrollbar-color:#C4CBD6 transparent}
-  ::selection{background:rgba(46,109,164,.22)}
+  ::selection{background:rgba(0,91,172,.22)}
   body{font-size:14px;line-height:1.55;letter-spacing:0}
 
   /* header: lebih ramping, tanpa garis oranye, tombol menu disembunyikan karena menu samping selalu terlihat */
@@ -1466,7 +1466,7 @@ b,strong{font-weight:500}
   #app select,#app input:not([type=checkbox]):not([type=radio]),#app textarea{min-height:40px;border-radius:8px;border:1px solid var(--bd);background:var(--paper);
     transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
   #app textarea{min-height:72px}
-  #app select:focus,#app input:focus,#app textarea:focus{outline:2px solid transparent;border-color:var(--brand);box-shadow:0 0 0 3px rgba(46,109,164,.18)}
+  #app select:focus,#app input:focus,#app textarea:focus{outline:2px solid transparent;border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,91,172,.18)}
   #app label{font-size:13px;color:#2A3446}
 
   /* daftar */
@@ -1554,7 +1554,7 @@ b,strong{font-weight:500}
   #app .rg td input:not([type=checkbox]):hover,#app .rg td select:hover{border-color:var(--bd);background:var(--paper)}
 }
 @media (min-width:1024px){
-  #app .rg td input:not([type=checkbox]):focus,#app .rg td select:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(46,109,164,.18)}
+  #app .rg td input:not([type=checkbox]):focus,#app .rg td select:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(0,91,172,.18)}
 }
 
 /* ==========================================================================
