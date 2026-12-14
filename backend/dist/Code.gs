@@ -739,16 +739,20 @@ const actions = {
     const at = nowStr()
     const BEDA = ['n', 'sat', 'buf', 'kons', 'lead', 'cls', 'stok', 'dept']
     const str = v => String(v ?? '')
-    const idx = new Map(d.M.map(m => [String(m.k), m])) // pencarian O(1); d.M.find per baris lambat untuk master ribuan baris
+    // Kunci pembanding sama dengan pembersihan impor (spasi dipangkas, huruf besar, spasi dalam jadi '-'), sehingga item lama yang
+    // tersimpan dengan format berbeda (mis. 'abc 7') tetap dikenali dan diperbarui, bukan dibuatkan duplikat 'ABC-7'.
+    const nk = k => String(k ?? '').trim().toUpperCase().replace(/\s+/g, '-')
+    const idx = new Map(d.M.map(m => [nk(m.k), m])) // pencarian O(1); d.M.find per baris lambat untuk master ribuan baris
     ok.forEach((r, i) => {
       const { err, ...row } = r
-      const ex = idx.get(String(row.k))
+      const ex = idx.get(nk(row.k))
+      if (ex) delete row.k // kode item lama dipertahankan apa adanya (kunci database tidak diganti)
       if (ex) {
         if (BEDA.some(c => c in row && str(ex[c]) !== str(row[c]))) { Object.assign(ex, row, { at }); ubah++ } else { sama++; if (i === 0) ex.at = at }
       } else {
         const n = { ...row, at }
         d.M.push(n)
-        idx.set(String(row.k), d.M[d.M.length - 1])
+        idx.set(nk(row.k), d.M[d.M.length - 1])
         baru++
       }
     })
