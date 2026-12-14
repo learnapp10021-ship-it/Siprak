@@ -4,6 +4,7 @@ import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { newLine } from '../store'
 import { D, TODAY, addDays } from '../lib/utils'
 import { PemohonPicker } from '../components/PemohonPicker'
+import { StokPill, StokCek, StokMini } from '../components/StokInfo'
 import './nrw.css'
 
 const FIELDS = ['kode', 'nama', 'um', 'qty', 'datang', 'pakai']
@@ -40,6 +41,7 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
               </div>
             </section>
           ) : null}
+          <StokMini M={db.M} />
           {rows.map(({ x, e, m }, i) => {
             const id = k => `nr-${i}-${k}`
             const E = tried ? e : {}
@@ -82,6 +84,7 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
                   </div>
                   {m ? (
                     <div className="c12 chips">
+                      <StokPill m={m} />
                       <Pill t="t-info">{m.buf == '1' ? 'Buffer' : 'Non buffer'}</Pill>
                       <Pill t="t-vio">{m.kons == '1' ? 'Konsinyasi' : 'Non konsinyasi'}</Pill>
                       {m.cls ? <Pill t="t-gray">{m.cls}</Pill> : null}
@@ -92,6 +95,7 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
                     <label htmlFor={id('qty')}>Jumlah</label>
                     <input id={id('qty')} type="number" min="0" step="any" inputMode="decimal" value={x.qty} onChange={ev => set(i, 'qty', ev.target.value)} {...bad(E.qty, id('qty') + '-e')} />
                     <Err id={id('qty') + '-e'} m={E.qty} />
+                    <StokCek m={m} qty={x.qty} />
                   </div>
                   <div className="fld c3">
                     <label htmlFor={x.baru ? id('um') : undefined}>Satuan (UM)</label>

@@ -60,3 +60,8 @@
 .nrp{padding:16px 20px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh1)}
 .nrp.bad{border-color:var(--bad)}
 .nrp .fld{display:grid;gap:8px}
+
+/* Stok di form request */
+.ipk-s{font-weight:500}.ipk-s.ok{color:var(--ok)}.ipk-s.bad{color:var(--bad)}
+.stok-mini{margin:0 0 8px;font-size:13px;line-height:18px}.stok-mini b{font-weight:500;color:var(--ink)}
+.hint.stok-w{display:block;margin-top:4px;color:var(--warn);font-size:12px;line-height:16px}

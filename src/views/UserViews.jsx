@@ -6,6 +6,7 @@ import { useOwnRequests } from '../lib/useOwnRequests'
 import { NewWide } from './NewRequestWide'
 import { ItemPicker } from '../components/ItemPicker'
 import { PemohonPicker } from '../components/PemohonPicker'
+import { StokPill, StokCek, StokMini } from '../components/StokInfo'
 import { useMedia } from '../lib/useMedia'
 import { CATS, CAT_ORDER, bySiapFirst, itemCat, reqSummary } from '../lib/reqStage'
 import { D, TODAY, addDays, days, samaDept, pmAktif } from '../lib/utils'
@@ -210,6 +211,7 @@ export function VNew() {
           {!pm.need ? <p className="mut">Belum ada nama pemohon untuk departemen {me.dept}. Admin Dept menambahkannya di menu Pengguna & Pemohon. Sementara, request tercatat atas nama akun Anda.</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pengguna & Pemohon.</p> : null}
         </div>
       </div>
+      <StokMini M={db.M} />
       {f.map((x, i) => {
         const m = !x.baru && x.kode && sel.mi(x.kode)
         const min = x.baru ? TODAY : m ? addDays(TODAY, +m.lead) : TODAY
@@ -269,6 +271,7 @@ export function VNew() {
                   </div>
                   {m && (
                     <div className="chips">
+                      <StokPill m={m} />
                       <Pill t="t-info">{m.buf == '1' ? 'Buffer' : 'Non buffer'}</Pill>
                       <Pill t="t-vio">{m.kons == '1' ? 'Konsinyasi' : 'Non konsinyasi'}</Pill>
                       {m.cls ? <Pill t="t-gray">{m.cls}</Pill> : null}
@@ -286,6 +289,7 @@ export function VNew() {
               <label>Jumlah{m ? ' (' + m.sat + ')' : x.baru && x.um ? ' (' + x.um + ')' : ''}
                 <input id={id('qty')} type="number" min="0" step="any" inputMode="decimal" value={x.qty} onChange={e => set(i, 'qty', e.target.value)} {...bad(E.qty, id('qty') + '-e')} />
                 <Err id={id('qty') + '-e'} m={E.qty} />
+                <StokCek m={m} qty={x.qty} />
               </label>
               <label>Tanggal butuh
                 <input id={id('datang')} type="date" min={min} value={x.datang} onChange={e => set(i, 'datang', e.target.value)} {...bad(E.datang, id('datang') + '-e')} />

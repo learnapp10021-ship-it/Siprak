@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useId, useMemo, useState } from 'react'
 import { indexFor, searchItems, segments } from '../lib/itemSearch'
+import { adaStok, stokTeks } from './StokInfo'
 
 const MAX = 40 // jumlah hasil yang ditampilkan; master bisa ribuan item
 const Hl = ({ text, q }) => segments(text, q).map((s, i) => (s.hit ? <mark key={i}>{s.t}</mark> : s.t))
@@ -52,7 +53,7 @@ export function ItemPicker({ id, items, value, onChange, invalid, describedBy, l
           {out.length ? out.map((m, n) => (
             <div key={m.k} id={`${lid}-${n}`} role="option" aria-selected={n == hi} className={'ipk-o' + (n == hi ? ' on' : '')} onMouseEnter={() => setHi(n)} onClick={() => pick(m)}>
               <b><Hl text={m.n} q={dq} /></b>
-              <small className="mut"><Hl text={m.k} q={dq} />, {m.sat}{m.buf == '1' ? ', Buffer' : ''}{m.kons == '1' ? ', Konsinyasi' : ''}</small>
+              <small className="mut"><Hl text={m.k} q={dq} />, {m.sat}{m.buf == '1' ? ', Buffer' : ''}{m.kons == '1' ? ', Konsinyasi' : ''}{adaStok(m) ? <>, <span className={'ipk-s ' + (+m.stok > 0 ? 'ok' : 'bad')}>{stokTeks(m)}</span></> : null}</small>
             </div>
           )) : (
             <div className="ipk-e">
