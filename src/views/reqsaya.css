@@ -3,51 +3,51 @@
 #app main .gi{flex:none;display:block}
 
 #app main .rs-hero{display:block;padding:16px 0 16px}
-#app main .rs-hero h2{font-size:24px;line-height:32px;font-weight:500;margin:0 0 4px;color:var(--ink)}
-#app main .rs-hero p{margin:0;font-size:14px;line-height:20px}
+#app main .rs-hero h2{font-size:18px;line-height:32px;font-weight:500;margin:0 0 4px;color:var(--ink)}
+#app main .rs-hero p{margin:0;font-size:13px;line-height:20px}
 #app main .rs-hico{display:none}
 
 /* Barang siap diambil: satu-satunya blok berwarna di halaman */
 #app main .rs-ready{padding:0;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:0 0 16px}
 #app main .rs-rh{display:flex;align-items:center;gap:12px;padding:16px;margin:0;background:var(--fill);color:#fff}
 #app main .rs-rico{display:none}
-#app main .rs-ready h3{flex:1;min-width:0;margin:0;font-size:16px;line-height:24px;font-weight:500;color:#fff}
-#app main .rs-ready .lnk{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 12px;font:inherit;font-size:14px;font-weight:500;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:8px;text-decoration:none;cursor:pointer}
+#app main .rs-ready h3{flex:1;min-width:0;margin:0;font-size:14px;line-height:24px;font-weight:500;color:#fff}
+#app main .rs-ready .lnk{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 12px;font:inherit;font-size:13px;font-weight:500;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:8px;text-decoration:none;cursor:pointer}
 #app main .rs-ready .lnk:active{background:rgba(255,255,255,.12)}
 #app main .rs-ready ul{list-style:none;padding:0 16px;margin:0}
 #app main .rs-ready li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 #app main .rs-ready li:first-child{border-top:0}
 #app main .rs-th{display:none}
 #app main .rs-n{display:grid;flex:1;min-width:0;gap:4px}
-#app main .rs-n b{font-size:16px;line-height:24px;font-weight:500;color:var(--ink);white-space:normal}
-#app main .rs-n small{font-size:14px;line-height:20px}
-#app main .rs-q{flex:none;white-space:nowrap;padding:0;background:none;color:var(--ink);font-weight:500;font-size:16px;font-variant-numeric:tabular-nums}
+#app main .rs-n b{font-size:14px;line-height:24px;font-weight:500;color:var(--ink);white-space:normal}
+#app main .rs-n small{font-size:13px;line-height:20px}
+#app main .rs-q{flex:none;white-space:nowrap;padding:0;background:none;color:var(--ink);font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
 
 /* Filter tahap */
 #app main .rs-chips{display:flex;flex-wrap:nowrap;gap:8px;margin:0 -16px 12px;padding:0 16px 4px;overflow-x:auto;scrollbar-width:none}
 #app main .rs-chips::-webkit-scrollbar{display:none}
-#app main .rs-chips .chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--bd);border-radius:8px;background:var(--paper);color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap}
+#app main .rs-chips .chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--bd);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap}
 #app main .rs-chips .chip .gi{display:none}
 #app main .rs-chips .chip[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
 
 /* Pencarian */
 #app main .rs-sw{position:relative;margin:0 0 8px}
 #app main .rs-sw .gi{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
-#app main .rs-sw .rs-q-in{width:100%;max-width:none;min-height:48px;margin:0;padding:0 16px 0 44px;font-size:16px;border:1px solid var(--bd);border-radius:8px;background:var(--paper)}
+#app main .rs-sw .rs-q-in{width:100%;max-width:none;min-height:48px;margin:0;padding:0 16px 0 44px;font-size:14px;border:1px solid var(--bd);border-radius:8px;background:var(--paper)}
 #app main .rs-sw .rs-q-in:focus{border-color:var(--brand);outline:0;box-shadow:0 0 0 3px var(--ring)}
-#app main .rs-cnt{margin:8px 0 12px;font-size:14px}#app main .rs-cnt:empty{display:none}
+#app main .rs-cnt{margin:8px 0 12px;font-size:13px}#app main .rs-cnt:empty{display:none}
 
 /* Kartu request */
 #app main.v-req .row{padding:16px 16px 8px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 #app main.v-req .row>.between:first-child{align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
-#app main.v-req .rq-id b{display:block;font-size:20px;line-height:24px;font-weight:500;color:var(--ink)}
-#app main.v-req .rq-id small{font-size:14px;line-height:20px;color:var(--mut)}
+#app main.v-req .rq-id b{display:block;font-size:17px;line-height:24px;font-weight:500;color:var(--ink)}
+#app main.v-req .rq-id small{font-size:13px;line-height:20px;color:var(--mut)}
 #app main.v-req .row .item{margin:0;padding:0;border:0;border-radius:0;background:none;border-bottom:1px solid var(--line)}
 #app main.v-req .row .item:last-of-type{border-bottom:0}
 #app main.v-req .itm-top{padding:16px 0;gap:16px;align-items:center}
-#app main.v-req .itm-main b{font-size:16px;line-height:24px;font-weight:500;color:var(--ink)}
-#app main.v-req .itm-q{font-size:16px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
-#app main.v-req .itm-main .lbl{font-size:14px;line-height:20px}
+#app main.v-req .itm-main b{font-size:14px;line-height:24px;font-weight:500;color:var(--ink)}
+#app main.v-req .itm-q{font-size:14px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+#app main.v-req .itm-main .lbl{font-size:13px;line-height:20px}
 #app main.v-req .itm-top:active:not(:disabled){background:var(--soft)}
 #app main.v-req .acts{padding:4px 0 12px}
 

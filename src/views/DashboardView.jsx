@@ -163,7 +163,7 @@ export function VDash() {
 
   return (
     <>
-      <Hd t="Dashboard Warehouse" s="Monitoring untuk OPR. Pilih periode mingguan, bulanan, atau semua. Pengingat dilakukan Admin Warehouse." />
+      <Hd t="Dashboard Warehouse" s="Posisi barang di gudang dan kinerja per periode. Pengingat oleh Admin Warehouse." />
       <div className="dstat" style={{ gridColumn: '1/-1' }}>
         <span className={'live' + (net.ok ? '' : ' off')} role="status"><i aria-hidden="true" />{net.ok ? 'Tersinkron ' + jam(net.at) : 'Terputus, data per ' + jam(net.at)}</span>
         <small className="mut">Diperbarui otomatis tiap {Math.round(POLL_MS / 1000)} detik</small>

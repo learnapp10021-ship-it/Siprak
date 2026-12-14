@@ -4,6 +4,7 @@ import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import './styles.css'
 import './nrb.css'
+import './enterprise.css'
 import { applyTema, getTema } from './lib/theme'
 
 applyTema(getTema())

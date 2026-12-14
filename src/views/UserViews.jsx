@@ -64,7 +64,7 @@ export function VReq() {
       <div className="rs-hero">
         <div>
           <h2>Request saya</h2>
-          <p className="mut">Pantau barang Anda sampai diambil</p>
+          <p className="mut">Status barang sampai diambil</p>
         </div>
       </div>
       {aktif.length ? (
@@ -202,7 +202,7 @@ export function VNew() {
 
   return (
     <>
-      <Hd t="Buat request" s="Satu request bisa berisi beberapa barang" />
+      <Hd t="Buat request" s="Satu request, satu atau beberapa barang" />
       <div className={'row' + (pm.err ? ' bad' : '')}>
         <div className="f">
           <label htmlFor="nr-pemohon">{pm.need ? 'Pemohon (wajib)' : 'Pemohon'}</label>

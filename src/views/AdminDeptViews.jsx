@@ -96,7 +96,7 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst
                   <td className={i.datang < TODAY && !i.tahan ? 'bad' : ''}>{D(i.datang)}</td>
                   <td className="n">{w} hr</td>
                   <td>
-                    {i.tahan ? <span className="t-warn">Ditahan: {i.alasan}</span> : null}
+                    {i.tahan ? <span className="t-warn" title={i.alasan}>Ditahan: {i.alasan}</span> : null}
                     {!i.tahan && i.alasan ? <span className="t-warn" title={i.alasan}>{i.alasan}</span> : null}
                     {!i.tahan && !i.alasan ? (i.datang < TODAY ? <span className="t-bad">Terlewat</span> : 'Siap') : null}
                   </td>
@@ -159,7 +159,7 @@ export function VPool() {
   }
   return (
     <>
-      <Hd t={'Pool ' + d} s="Request disetujui yang belum dibuat di ERO. Paling mendesak di atas." />
+      <Hd t={'Pool ' + d} s="Request disetujui yang belum dibuat ERO. Urut paling mendesak." />
       {done && (
         <div className="pool-done" role="status">
           <span><b>{done.no} tersimpan.</b> {done.n} request menunggu validasi Admin Warehouse.</span>

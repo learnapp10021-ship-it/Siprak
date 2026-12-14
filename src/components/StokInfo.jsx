@@ -26,7 +26,7 @@ export function StokMini({ M }) {
   const at = stokTerakhir(M)
   return (
     <p className="stok-mini mut" role="status">
-      {at ? <>Stock diperbarui: <b>{tglJam(at)}</b> ({lalu(minsAgo(at))}).</> : 'Waktu stock diperbarui belum tercatat.'} Angka stok tampil di tiap barang.
+      {at ? <>Stock diperbarui: <b>{tglJam(at)}</b> ({lalu(minsAgo(at))}).</> : 'Waktu update stock belum tercatat.'} Stok tampil di tiap barang.
     </p>
   )
 }

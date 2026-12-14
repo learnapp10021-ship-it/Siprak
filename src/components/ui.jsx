@@ -5,7 +5,7 @@ import { D, TODAY, isBaru } from '../lib/utils'
 import { reqStage, reqSummary } from '../lib/reqStage'
 import { deptChoices } from '../config'
 
-export const Pill = ({ t, children }) => <span className={`pill ${t}`}>{children}</span>
+export const Pill = ({ t, children }) => <span className={`pill ${t}`} title={typeof children == 'string' && children.length > 28 ? children : undefined}>{children}</span>
 export const Hd = ({ t, s }) => (
   <div className="hd">
     <h2>{t}</h2>
@@ -395,7 +395,7 @@ export function SrlPicker({ list, cur, idx, prev, next, go, f, set, depts, lateN
           <>
             <label>Cari SRL
               <input
-                type="search" value={f.q} placeholder="No. SRL, departemen, atau nama barang. Enter = buka" enterKeyHint="go"
+                type="search" value={f.q} placeholder="No. SRL, dept, atau barang" enterKeyHint="go"
                 autoFocus={typeof window != 'undefined' && window.innerWidth >= 1024}
                 onChange={e => set({ q: e.target.value })}
                 onKeyDown={e => {

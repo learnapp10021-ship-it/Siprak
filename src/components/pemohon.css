@@ -16,7 +16,7 @@
 .pml-t small{color:var(--nf-mut);font-size:12px}
 .pml-c{flex:none;width:20px;height:20px;border:2px solid var(--nf-line);border-radius:50%}
 .pml-o.on .pml-c{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 5px,transparent 6px)}
-.pml-e,.pml-m{padding:12px 16px;color:var(--nf-mut);font-size:13px}
+.pml-e,.pml-m{padding:12px 16px;color:var(--nf-mut);font-size:12px}
 .pml-m{padding:0}
-.pml-s{font-size:13px;color:var(--nf-mut)}
+.pml-s{font-size:12px;color:var(--nf-mut)}
 .pml-s b{color:inherit;font-weight:500}

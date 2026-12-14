@@ -28,7 +28,7 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
   const add = () => setUi(st => ({ draft: [...st.draft, newLine()] }))
   return (
     <>
-      <Hd t="Buat request" s="Satu request bisa berisi beberapa barang. Isi tiap barang, lalu ajukan ke atasan" />
+      <Hd t="Buat request" s="Isi barang, lalu ajukan ke atasan" />
       <div className="nrw">
         <div className="nrw-main">
           {pm ? (
@@ -54,7 +54,7 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
                   <span className="nrc-no" aria-hidden="true">{i + 1}</span>
                   <div className="nrc-t">
                     <b>{m ? m.n : x.baru ? x.nama || 'Item baru' : 'Barang belum dipilih'}</b>
-                    <small className="mut">{m ? m.k : x.baru ? 'Kode sementara dibuat otomatis' : 'Cari barang di bawah'}</small>
+                    <small className="mut">{m ? m.k : x.baru ? 'Kode sementara dibuat otomatis' : 'Pilih barang'}</small>
                   </div>
                   <span className={'nrc-st ' + (full ? 'ok' : tried ? 'bad' : '')}>{full ? 'Lengkap' : 'Belum lengkap'}</span>
                   <div className="nrc-x">

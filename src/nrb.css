@@ -29,47 +29,47 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="smoke"]){--nrb:var(--fill);--nrb2:var(--fillh);--nrbs:var(--soft);--nrbl:var(--bd)}}
 
 /* ---------- 2. Tipografi dasar ---------- */
-body{font-size:15px;line-height:1.45}
-small,.mut{font-size:13px}
-h2,.hd h2{font-size:18px;font-weight:600;letter-spacing:0;line-height:1.3}
+body{font-size:13px;line-height:1.45}
+small,.mut{font-size:12px}
+h2,.hd h2{font-size:16px;font-weight:600;letter-spacing:0;line-height:1.3}
 
 /* ---------- 3. Header bersih (mengikuti tema lewat token) ---------- */
 #app header{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(0,91,172,.05);
   min-height:46px;padding:3px 12px;gap:8px}
-#app header h1{font-size:15px;line-height:1.2;font-weight:700;letter-spacing:.01em;color:var(--brand)}
+#app header h1{font-size:13px;line-height:1.2;font-weight:700;letter-spacing:.01em;color:var(--brand)}
 #app header small,#app header small.mut{color:var(--mut)!important;font-size:12px;line-height:1.25;margin-top:0;opacity:1!important}
 #app header .ham{color:var(--ink);width:36px;height:36px;min-height:0;margin-left:-6px}
 #app header .ham[aria-label="Cara pakai"]{width:28px;height:28px;min-height:0;margin:0!important;border:1.5px solid var(--bd);border-radius:50%;
-  font-size:15px!important;font-weight:600!important;color:var(--brand);background:var(--paper)}
+  font-size:13px!important;font-weight:600!important;color:var(--brand);background:var(--paper)}
 #app header .ham:hover{background:var(--soft)}
 #app header .ham:active{background:var(--nrbl)}
 #app header select{background:var(--paper);color:var(--ink);border:1px solid var(--bd);min-height:34px;border-radius:var(--r)}
 #app header label{color:var(--mut)}
-#app .demo-tag{background:var(--nrbs);color:var(--brand);border:1px solid var(--nrbl);border-radius:6px;padding:0 6px;font-size:11px;letter-spacing:.04em}
+#app .demo-tag{background:var(--nrbs);color:var(--brand);border:1px solid var(--nrbl);border-radius:6px;padding:0 6px;font-size:11.5px;letter-spacing:.04em}
 
 /* kontrol header desktop (tema, profil, keluar) mengikuti token, bukan putih di atas gelap */
 #app header .hd-tema{color:var(--ink)}
 #app header .tsw{border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
-#app header .tsw button{color:var(--ink);min-height:32px;font-size:13px;font-weight:500}
+#app header .tsw button{color:var(--ink);min-height:32px;font-size:12px;font-weight:500}
 #app header .tsw button+button{border-left:1px solid var(--bd)}
 #app header .tsw button[aria-pressed=true]{background:var(--soft);color:var(--brand);font-weight:600}
 #app header .hd-dsk{border-left:1px solid var(--line);padding-left:12px}
-#app header .hd-btn{color:var(--ink);background:var(--paper);border:1px solid var(--bd);border-radius:var(--r);min-height:34px;font-size:13px;font-weight:500}
+#app header .hd-btn{color:var(--ink);background:var(--paper);border:1px solid var(--bd);border-radius:var(--r);min-height:34px;font-size:12px;font-weight:500}
 @media(hover:hover){#app header .hd-btn:hover{background:var(--soft);border-color:var(--brand);color:var(--brand)}}
 
 /* ---------- 4. Judul halaman & seksi ---------- */
 #app main{padding:0 12px 16px}
 #app .hd{margin:8px 0 4px;padding:0}
-#app .hd h2,#app main .hd h2{margin:0;font-size:17px;font-weight:600;line-height:1.25;letter-spacing:0}
-#app .hd p,#app .hd .mut,#app main .hd p{margin:1px 0 0;font-size:12.5px;line-height:1.35}
+#app .hd h2,#app main .hd h2{margin:0;font-size:15px;font-weight:600;line-height:1.25;letter-spacing:0}
+#app .hd p,#app .hd .mut,#app main .hd p{margin:1px 0 0;font-size:12px;line-height:1.35}
 
 /* Judul halaman tanpa banner: heading kecil + subtitle tepat di bawahnya (Monitoring, Request saya, dll.) */
 #app main .rs-hero.rs-hero,#app main.v-mon .mn-hero{display:block;padding:0;margin:8px 0 4px;background:none;border:0;border-radius:0;box-shadow:none}
 #app main .rs-hico.rs-hico,#app main.v-mon .rs-hico{display:none}
-#app main .rs-hero.rs-hero h2,#app main.v-mon .mn-hero h2{font-size:17px;line-height:1.25;font-weight:600;letter-spacing:0;margin:0}
-#app main .rs-hero.rs-hero p,#app main.v-mon .mn-hero p{margin:1px 0 0;font-size:12.5px;line-height:1.35}
+#app main .rs-hero.rs-hero h2,#app main.v-mon .mn-hero h2{font-size:15px;line-height:1.25;font-weight:600;letter-spacing:0;margin:0}
+#app main .rs-hero.rs-hero p,#app main.v-mon .mn-hero p{margin:1px 0 0;font-size:12px;line-height:1.35}
 #app main .rs-hero.rs-hero+*,#app main.v-mon .mn-hero+*{margin-top:6px}
-#app main h3,#app .srl-t,#app .sec{font-size:13px;font-weight:600;color:var(--ink);margin:14px 0 6px;letter-spacing:0;text-transform:none}
+#app main h3,#app .srl-t,#app .sec{font-size:12px;font-weight:600;color:var(--ink);margin:14px 0 6px;letter-spacing:0;text-transform:none}
 
 /* ---------- 5. Kartu ---------- */
 #app .row,#app .kpi,#app .tw,#app .trend,#app .empty,#app .eropanel,#app .his-row{
@@ -79,18 +79,18 @@ h2,.hd h2{font-size:18px;font-weight:600;letter-spacing:0;line-height:1.3}
 
 /* ---------- 6. Kontrol & tombol ---------- */
 #app .btn,#app select,#app input:not([type=checkbox]):not([type=radio]),#app textarea{border-radius:var(--r)}
-#app .btn{font-weight:600;font-size:14px;letter-spacing:0;min-height:44px;padding:0 16px}
+#app .btn{font-weight:600;font-size:13px;letter-spacing:0;min-height:44px;padding:0 16px}
 #app .btn:not(.alt):not(.ghost):not(.bad){background:var(--fill);border-color:var(--fill);color:var(--onb)}
 @media(hover:hover){#app .btn:not(.alt):not(.ghost):not(.bad):hover{background:var(--fillh);border-color:var(--fillh)}}
 #app .btn.alt{background:var(--paper);border:1px solid var(--brand);color:var(--brand)}
-#app .btn.sm,#app .btn.s{min-height:36px;padding:0 12px;font-size:13px}
-#app label>span,#app label>b,#app .lbl{font-size:13px;font-weight:500;color:var(--mut)}
-#app input:not([type=checkbox]):not([type=radio]),#app select,#app textarea{font-size:15px;border:1px solid var(--bd);background:var(--paper);color:var(--ink)}
+#app .btn.sm,#app .btn.s{min-height:36px;padding:0 12px;font-size:12px}
+#app label>span,#app label>b,#app .lbl{font-size:12px;font-weight:500;color:var(--mut)}
+#app input:not([type=checkbox]):not([type=radio]),#app select,#app textarea{font-size:13px;border:1px solid var(--bd);background:var(--paper);color:var(--ink)}
 #app input:focus-visible,#app select:focus-visible,#app textarea:focus-visible,
 #app .btn:focus-visible,#app .chip:focus-visible,#app nav button:focus-visible{outline:2px solid var(--focus);outline-offset:1px;box-shadow:0 0 0 4px var(--ring)}
 
 /* ---------- 7. Chip & pil ---------- */
-#app .chip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--paper);color:var(--ink);font-size:13px;font-weight:500}
+#app .chip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--paper);color:var(--ink);font-size:12px;font-weight:500}
 #app .chip[aria-pressed=true],#app .chip.on,#app .chip[aria-current=true]{background:var(--fill);border-color:var(--fill);color:var(--onb);box-shadow:none}
 #app .chips{gap:6px}
 #app .pill{border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;line-height:1.5}
@@ -98,8 +98,8 @@ h2,.hd h2{font-size:18px;font-weight:600;letter-spacing:0;line-height:1.3}
 /* ---------- 8. KPI: dua kolom, ringkas, lencana ikon halus ---------- */
 #app .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
 #app .kpi{padding:10px 12px;display:flex;flex-direction:column;gap:0}
-#app .kpi>small:first-child{font-size:12.5px;line-height:1.3;min-height:0;color:var(--mut);font-weight:500}
-#app .kpi b{font-size:22px;font-weight:700;line-height:1.2;margin:2px 0 0;color:var(--ink);font-variant-numeric:tabular-nums}
+#app .kpi>small:first-child{font-size:12px;line-height:1.3;min-height:0;color:var(--mut);font-weight:500}
+#app .kpi b{font-size:18px;font-weight:700;line-height:1.2;margin:2px 0 0;color:var(--ink);font-variant-numeric:tabular-nums}
 #app .kpi small:last-child:not(:first-child){font-size:12px;line-height:1.3;color:var(--mut)}
 #app .kpi.kbtn.on,#app .kpi.kbtn[aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand),var(--sh1);background:var(--nrbs)}
 @media(min-width:700px){#app .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
@@ -126,12 +126,12 @@ h2,.hd h2{font-size:18px;font-weight:600;letter-spacing:0;line-height:1.3}
 /* ---------- 9. Daftar bentuk kartu (tabel .cards) di HP & tablet: 3 kolom ringkas ---------- */
 @media(max-width:1023px){
   #app .tbl.cards tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:10px 12px;margin:0 0 8px;border-radius:var(--r2);box-shadow:var(--sh1)}
-  #app .tbl.cards td,#app .tbl.cards tr:last-child td{font-size:13.5px;line-height:1.35;padding:0;border:0;background:none}
+  #app .tbl.cards td,#app .tbl.cards tr:last-child td{font-size:13px;line-height:1.35;padding:0;border:0;background:none}
   #app .tbl.cards td.ttl{padding:0}
   #app .tbl.cards td[data-l]::before{font-size:11.5px;margin-bottom:0;letter-spacing:.01em}
-  #app .tbl.cards td.ttl{grid-column:1/-1;font-size:14.5px;font-weight:600}
+  #app .tbl.cards td.ttl{grid-column:1/-1;font-size:13px;font-weight:600}
   #app .tbl.cards td.ttl.h{grid-column:1/3}
-  #app .tbl.cards td.hd{grid-column:3;grid-row:1;justify-self:end;font-size:13px}
+  #app .tbl.cards td.hd{grid-column:3;grid-row:1;justify-self:end;font-size:12px}
   #app .tbl.cards td.isi{grid-column:1/-1}
   #app .tbl.cards td.wide{grid-column:span 2}
   #app .tw.tw-c{border:0;background:none;box-shadow:none;overflow:visible}
@@ -146,33 +146,33 @@ h2,.hd h2{font-size:18px;font-weight:600;letter-spacing:0;line-height:1.3}
 @media(max-width:699px){
   #app main .grid.dfil,#app main .grid.dfil:has(>label>input[type=search]){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
   #app main .grid.dfil>label:nth-child(2){grid-column:1/-1;order:3}
-  #app .grid.dfil select,#app .grid.dfil input{min-height:40px;font-size:14px}
+  #app .grid.dfil select,#app .grid.dfil input{min-height:40px;font-size:13px}
   #app .grid.dtop{gap:8px}
 }
 
 /* ---------- 9c. Blok barang (Semua request, Tim saya, Request saya): cincin kecil, baris rapat ---------- */
 #app .rg{width:40px;height:40px;flex:0 0 40px}
 #app .rg svg{width:40px;height:40px}
-#app .rg>span{font-size:11px;font-weight:600}
+#app .rg>span{font-size:11.5px;font-weight:600}
 #app .itm-top{gap:10px;padding:8px 0}
 #app .itm-main .between{gap:8px}
-#app .itm-main .between>b{font-size:14.5px;font-weight:600}
-#app .itm-q{font-size:13px}
-#app .itm-main .lbl{font-size:12.5px;margin-top:0}
+#app .itm-main .between>b{font-size:13px;font-weight:600}
+#app .itm-q{font-size:12px}
+#app .itm-main .lbl{font-size:12px;margin-top:0}
 #app main .row .item,#app main .row .item.itm{padding-top:2px;padding-bottom:2px}
 #app .itm-steps{margin-top:8px}
 #app .itm-steps li{font-size:11.5px}
 #app .itm-facts{margin-top:8px;padding-top:8px;gap:6px 12px}
 #app .itm-facts dt{font-size:12px}
-#app .itm-facts dd{font-size:13.5px}
+#app .itm-facts dd{font-size:13px}
 
 /* ---------- 9d. Pemberitahuan, banner, teks bantu ---------- */
-#app .qad-banner,#app .stok-n,#app .upd,#app .note,#app .info{padding:8px 12px;font-size:13px;font-weight:500;line-height:1.4;border-radius:var(--r);margin:8px 0 0}
+#app .qad-banner,#app .stok-n,#app .upd,#app .note,#app .info{padding:8px 12px;font-size:12px;font-weight:500;line-height:1.4;border-radius:var(--r);margin:8px 0 0}
 #app .qad-banner.stok-n{background:var(--nrbs);color:var(--ink);border:1px solid var(--nrbl)}
 
 /* ---------- 10. Tabel desktop ---------- */
-#app .tbl th,#app .egrid thead th{background:var(--nrbs);color:var(--mut);font-size:12.5px;font-weight:600}
-#app .tbl td,#app .egrid td{font-size:13.5px;padding-top:8px;padding-bottom:8px}
+#app .tbl th,#app .egrid thead th{background:var(--nrbs);color:var(--mut);font-size:12px;font-weight:600}
+#app .tbl td,#app .egrid td{font-size:13px;padding-top:8px;padding-bottom:8px}
 @media(hover:hover){#app .tbl tbody tr:hover td,#app .egrid tbody tr:hover td{background:var(--nrbs)}}
 
 /* ---------- 11. Navigasi bawah (HP & tablet) ---------- */
@@ -187,17 +187,17 @@ h2,.hd h2{font-size:18px;font-weight:600;letter-spacing:0;line-height:1.3}
 
 /* ---------- 12. Sheet, dialog, toast ---------- */
 #app .sheet,.sheet{border-radius:18px 18px 0 0}
-#app .sheet h3,.sheet h3{font-size:15px;font-weight:600;margin:14px 0 4px}
+#app .sheet h3,.sheet h3{font-size:13px;font-weight:600;margin:14px 0 4px}
 
 /* Menu samping (Lainnya): ringkas, rapi, Keluar menempel di bawah */
 .drawer,#app .drawer{display:flex;flex-direction:column;width:min(280px,84vw);border-radius:0 16px 16px 0;padding-bottom:env(safe-area-inset-bottom,0px)}
 .drawer .dh,#app .drawer .dh{background:var(--nrb);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 12px;gap:1px;flex:none}
-.drawer .dh b{font-size:15px;font-weight:600;line-height:1.3}
-.drawer .dh small,#app .drawer .dh small{font-size:12.5px;line-height:1.3;color:#DCE9F7!important;opacity:1!important}
-.drawer .mi,#app .drawer .mi{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:8px 16px 8px 13px;font-size:14.5px;font-weight:500;border-left:3px solid transparent;flex:none}
+.drawer .dh b{font-size:13px;font-weight:600;line-height:1.3}
+.drawer .dh small,#app .drawer .dh small{font-size:12px;line-height:1.3;color:#DCE9F7!important;opacity:1!important}
+.drawer .mi,#app .drawer .mi{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:8px 16px 8px 13px;font-size:13px;font-weight:500;border-left:3px solid transparent;flex:none}
 .drawer .mi[aria-current=true]{border-left-color:var(--brand);background:var(--soft);color:var(--brand);font-weight:600}
-.drawer .mi-tema,#app .drawer .mi-tema{padding:8px 16px;margin-top:6px;border-top:1px solid var(--line);font-size:14.5px;min-height:0;flex:none}
-.drawer .mi-tema .tsw button{min-height:30px;font-size:12.5px;padding:3px 9px}
+.drawer .mi-tema,#app .drawer .mi-tema{padding:8px 16px;margin-top:6px;border-top:1px solid var(--line);font-size:13px;min-height:0;flex:none}
+.drawer .mi-tema .tsw button{min-height:30px;font-size:12px;padding:3px 9px}
 .drawer .mi-out,#app .drawer .mi-out{margin-top:auto;border-top:1px solid var(--line);padding:12px 16px;min-height:44px;flex:none}
 
 /* ---------- 12b. Warna seragam: hover, kepala tabel, login (semua mengikuti token tema) ---------- */
@@ -210,12 +210,12 @@ h2,.hd h2{font-size:18px;font-weight:600;letter-spacing:0;line-height:1.3}
 .login{background:var(--bg);color:var(--ink);font-family:inherit}
 .login-t{color:var(--ink);font-weight:600}
 .login-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh2)}
-.login-in{color:var(--ink);background:var(--paper);border:1px solid var(--bd);border-radius:var(--r);box-shadow:none;font-size:16px}
+.login-in{color:var(--ink);background:var(--paper);border:1px solid var(--bd);border-radius:var(--r);box-shadow:none;font-size:14px}
 .login-in::placeholder{color:var(--mut)}
 .login-in:focus{border-color:var(--focus);box-shadow:0 0 0 4px var(--ring)}
-.login-btn{background:var(--fill);border:1px solid var(--fill);color:var(--onb,#fff);border-radius:var(--r);font-size:16px;font-weight:600}
+.login-btn{background:var(--fill);border:1px solid var(--fill);color:var(--onb,#fff);border-radius:var(--r);font-size:14px;font-weight:600}
 @media(hover:hover){.login-btn:hover{background:var(--fillh)}}
-.login-err{background:var(--badbg);border:1px solid var(--bad);color:var(--bad);border-radius:var(--r);font-size:14px}
+.login-err{background:var(--badbg);border:1px solid var(--bad);color:var(--bad);border-radius:var(--r);font-size:13px}
 .login-retry{color:var(--bad);background:var(--paper);border:1px solid var(--bad);border-radius:var(--r)}
 @media(hover:hover){.login-retry:hover{background:var(--badbg)}}
 
@@ -226,7 +226,7 @@ h2,.hd h2{font-size:18px;font-weight:600;letter-spacing:0;line-height:1.3}
   #app nav button:hover:not([aria-current=true]){background:var(--soft);color:var(--ink)}
   #app header{padding:0 20px;min-height:48px}
   #app .btn{min-height:36px;padding:0 14px}
-  #app input:not([type=checkbox]):not([type=radio]),#app select{min-height:36px;font-size:14px}
+  #app input:not([type=checkbox]):not([type=radio]),#app select{min-height:36px;font-size:13px}
   #app main{padding:4px 24px 24px}
-  #app .kpi b{font-size:22px}
+  #app .kpi b{font-size:18px}
 }

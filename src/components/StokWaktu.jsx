@@ -7,7 +7,7 @@ export const STOK_BARU_MENIT = 6 * 60
 export function StokWaktu({ M, mode = 'lihat' }) {
   const at = stokTerakhir(M)
   if (!at) {
-    return <div className="qad-banner stok-n" role="status">Waktu stock diperbarui belum tercatat. Akan tercatat otomatis setelah impor stock berikutnya.</div>
+    return <div className="qad-banner stok-n" role="status">Waktu update stock belum tercatat. Terisi setelah impor stock berikutnya.</div>
   }
   const m = minsAgo(at)
   const baru = m <= STOK_BARU_MENIT
