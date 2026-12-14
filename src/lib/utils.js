@@ -1,3 +1,7 @@
+// Kunci pencocokan SRL <-> laporan Pra RO. Hanya perapian yang tidak bisa mengubah arti: spasi, huruf besar, awalan "SRL"
+export const kunciSrl = v => String(v ?? '').trim().toUpperCase().replace(/\s+/g, '').replace(/^SRL[-.:]?(?=\d+$)/, '')
+export const kunciKode = v => String(v ?? '').trim().toUpperCase()
+
 // Parser tabel teks "a|b|c" -> array objek
 export const T = (s, k) =>
   s.trim().split('\n').map(l => Object.fromEntries(l.split('|').map((v, i) => [k[i], v])))

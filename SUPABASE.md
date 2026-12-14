@@ -196,3 +196,23 @@ on conflict do nothing;
 Diuji di PostgreSQL 16 lokal: hak akses (User biasa dan klien langsung ditolak), snapshot, jeda 1 jam, pemangkasan 7 hari / 14 snapshot, dan berhenti saat penuh. Belum diuji ke Supabase asli; pg_cron tidak tersedia di lingkungan uji.
 
 Catatan: database produksi sudah punya fungsi `arsip_ambil`, `arsip_hapus`, `arsip_final` dan tabel arsip yang definisinya tidak ada di repo ini. Pemindahan data lama ke spreadsheet belum dibuat; perlu dilihat dulu apa yang dilakukan fungsi-fungsi itu.
+
+## Monitoring: trace selisih laporan Pra RO dengan sistem
+
+Kunci pencocokan: **No. Pra RO = No. SRL**, lalu kode barang (barang tanpa kode dicocokkan lewat nama item baru).
+
+- Daftar Monitoring hanya menampilkan Pra RO yang punya request di sistem.
+- Admin Dept melihat panel **Perlu tindakan**:
+
+| Selisih | Tindak lanjut |
+|---|---|
+| Barang/jumlah ada di laporan, tidak di sistem | **Catat barang**: pilih pemohon + alasan. Langsung masuk SRL tanpa approval, catatan request diawali `Susulan Pra RO` |
+| No. Pra RO tanpa SRL di sistem | Isi alasan |
+| Barang di sistem (belum datang semua) tidak ada di laporan | Isi alasan |
+| Jumlah sistem lebih besar dari laporan | Isi alasan (diminta lagi bila angkanya berubah) |
+
+Selisih yang belum selesai hanya diberi peringatan; impor tetap bisa dilakukan.
+
+Cakupan: SRL departemen Admin Dept yang melihat; "Pra RO tanpa SRL" hanya baris yang diimpor departemen itu. Laporan yang belum memuat suatu SRL tidak menghasilkan selisih untuk SRL itu.
+
+**Jalankan `supabase/migrasi-monitoring-alasan.sql`** di SQL Editor (sekali; aman diulang). Alasan disimpan di `monitor_alasan` (riwayat di `monitor_alasan_log`), terpisah dari hasil impor. Tulis hanya lewat `nrb_monitor_alasan` (Admin Dept); baca juga hanya Admin Dept. Diuji di PostgreSQL 16 lokal, belum di Supabase asli. Tanpa migrasi ini, daftar Monitoring dan tombol **Catat barang** tetap jalan, hanya **Isi alasan** yang menampilkan "Database belum diperbarui".

@@ -183,7 +183,7 @@ export const ReqCard = memo(function ReqCard({ r, mode }) {
           {r.pemohon && mode != 'own' ? <small className="mut"> (akun {sel.nm(r.by)})</small> : null}
         </div>
       ) : null}
-      {r.cat ? <small className="mut">Catatan atasan: {r.cat}</small> : null}
+      {r.cat ? <small className="mut">{r.cat.startsWith('Susulan Pra RO ') ? '' : 'Catatan atasan: '}{r.cat}</small> : null}
       {its.map(i => <ItemCard key={i.id} it={i} />)}
       {fin.length ? (
         <div className="fin">

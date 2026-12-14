@@ -31,7 +31,7 @@ const HisRow = memo(function HisRow({ h }) {
       </button>
       {open && (
         <div id={id} className="his-det">
-          {r.cat ? <small className="mut">Catatan atasan: {r.cat}</small> : null}
+          {r.cat ? <small className="mut">{r.cat.startsWith('Susulan Pra RO ') ? '' : 'Catatan atasan: '}{r.cat}</small> : null}
           {sel.itemsOf(r.id).map(i => <ItemCard key={i.id} it={i} />)}
         </div>
       )}

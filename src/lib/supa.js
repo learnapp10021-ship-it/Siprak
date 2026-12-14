@@ -197,6 +197,25 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     return data
   }
 
+  // Alasan selisih Pra RO vs sistem (panel "Perlu tindakan"). Baca: hanya Admin Dept (RLS). Tulis: rpc, hanya Admin Dept.
+  async function monitorAlasanList() {
+    const { data, error } = await client.from('monitor_alasan').select('*').order('seq', { ascending: true })
+    if (error) {
+      if (['42P01', 'PGRST205'].includes(error.code)) return []
+      throw errOf(error, 'monitor_alasan')
+    }
+    return (data || []).map(({ seq, ...r }) => r)
+  }
+  async function monitorAlasanSet({ key, pra = '', kode = '', nama = '', alasan = '' }) {
+    const { data, error } = await client.rpc('nrb_monitor_alasan', { p_key: key, p_pra: pra, p_kode: kode, p_nama: nama, p_alasan: alasan })
+    if (error) {
+      throw new Error(/nrb_monitor_alasan|schema cache|does not exist/i.test(error.message)
+        ? 'Database belum diperbarui. Jalankan supabase/migrasi-monitoring-alasan.sql di Supabase > SQL Editor.'
+        : error.message)
+    }
+    return data
+  }
+
   // ---------- baca ----------
   async function fetchTable(k) {
     const { t } = TABLES[k]
@@ -537,5 +556,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     }
   }
 
-  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, monitorAlasanList, monitorAlasanSet, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
 }

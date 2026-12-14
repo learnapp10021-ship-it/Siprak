@@ -1,4 +1,4 @@
-import { D, TODAY, addDays, nowStr, sum, wa, nextId, minsAgo, cleanMaster, isBaru, cleanPemohon, pmAktif, pmKey, samaDept } from './utils'
+import { D, TODAY, addDays, nowStr, sum, wa, nextId, minsAgo, cleanMaster, isBaru, cleanPemohon, pmAktif, pmKey, samaDept, kunciSrl, kunciKode } from './utils'
 
 // Setiap aksi: (sel, d, ...args) => { err } | { ok } | undefined
 // `d` adalah draft immer / salinan data (boleh dimutasi), `sel` selector atas data yang sama.
@@ -259,6 +259,61 @@ export const actions = {
       })
     })
     return { ok: `${p.length} request masuk ${no}. Menunggu validasi Admin Warehouse.` }
+  },
+
+  // Barang yang ada di laporan Pra RO tetapi belum tercatat: Admin Dept memilih pemiliknya dan mengisi alasan.
+  // Barangnya sudah ada di ERO, jadi langsung masuk SRL tanpa persetujuan ulang, dengan jejak di catatan request.
+  // `ada` = jumlah kode ini di SRL menurut layar pengisi; bila sudah berubah, ditolak supaya tidak tercatat ganda.
+  susulan(sel, d, { srl, kode, nama, um, qty, ada, pemilik, alasan, me }) {
+    const l = d.L.find(x => kunciSrl(x.no) == kunciSrl(srl) && x.dept == me.dept)
+    if (!l) return { err: 'SRL ini tidak ada di departemen Anda.' }
+    const n = Number(qty)
+    if (!(n > 0)) return { err: 'Isi jumlah barang.' }
+    const why = String(alasan || '').trim()
+    if (!why) return { err: 'Isi alasan kenapa barang ini belum tercatat.' }
+    if (why.length > 200) return { err: 'Alasan maksimal 200 huruf.' }
+    // Pemilik: nama pemohon bila departemen punya daftarnya; bila tidak, akun User
+    const pmDept = (d.PM || []).filter(p => samaDept(p.dept, me.dept))
+    const users = d.U.filter(u => u.role == 'User' && u.dept == me.dept && !u.off)
+    let by = ''
+    let pemohon = ''
+    if (pmDept.length) {
+      const p = pmDept.find(x => x.id == pemilik && pmAktif(x))
+      if (!p) return { err: 'Pilih pemohon.' }
+      pemohon = p.id
+      const lalu = [...d.R].reverse().find(r => r.pemohon == p.id)
+      by = (lalu && lalu.by) || (users[0] && users[0].id) || ''
+    } else by = users.find(u => u.id == pemilik)?.id || ''
+    if (!by) return { err: 'Pilih pemilik request (akun User departemen Anda).' }
+
+    // Tanpa kode di laporan: pakai item baru bernama sama bila sudah ada, supaya pengecekan ganda tetap berlaku
+    let k0 = kunciKode(kode) || kunciKode(d.M.find(x => isBaru(x.k) && kunciKode(x.n) == kunciKode(nama))?.k)
+    const kons = d.K.filter(k => kunciSrl(k.srl) == kunciSrl(l.no) && k.tahap != 'Dikeluarkan' && kunciKode(k.kode) == k0)
+    const punya = sum(kons, k => sel.total(k))
+    if (punya !== Number(ada || 0)) return { err: 'Data SRL ini sudah berubah (mungkin sudah dicatat admin lain). Periksa daftar terbaru.' }
+
+    let m = k0 ? d.M.find(x => kunciKode(x.k) == k0) : null
+    if (!m) {
+      const nm = String(nama || '').trim()
+      if (!nm) return { err: 'Nama barang kosong di laporan.' }
+      if (k0) d.M.push((m = { k: k0, n: nm, sat: String(um || '').trim() || 'Pcs', buf: '0', kons: '0', lead: '0', cls: '', spek: '' }))
+      else {
+        const baru = kodeBaru(d, { nama: nm, um: String(um || '').trim() || 'Pcs', spek: '' })
+        m = d.M.find(x => x.k == baru)
+      }
+    }
+    k0 = m.k
+
+    const rid = nextId(d.R, 'RQ-')
+    d.R.push({ id: rid, by, pemohon, tgl: TODAY, st: 'Disetujui', cat: `Susulan Pra RO ${l.no}: ${why} (dicatat ${me.n}, ${D(TODAY)})`, at: nowStr() })
+    let k = kons.find(x => x.tahap == 'Sudah di ERO')
+    if (!k) d.K.push((k = { id: nextId(d.K, 'KON-'), dept: me.dept, by: me.id, kode: k0, tahap: 'Sudah di ERO', srl: l.no, ero: '0', tutup: '0', alasan: '' }))
+    k.ero = String(+k.ero + n)
+    d.I.push({
+      id: nextId(d.I, 'ITM-'), req: rid, kode: k.kode, qty: String(n), datang: TODAY, pakai: '', status: 'Sudah di ERO', appr: nowStr(), kon: k.id,
+      tahan: '', alasan: '', tipe: 'Local', urgent: 'Non Urgent', spek: '', mesin: '', ket: '',
+    })
+    return { ok: `${m.n} tercatat sebagai ${rid} di ${l.no}.` }
   },
 
   // No. RO boleh disusulkan atau diperbaiki kapan saja; kosong = hapus

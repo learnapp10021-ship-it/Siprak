@@ -70,3 +70,9 @@
 #app main.v-mon .mn-card .mn-d .gi{width:14px;height:14px;transition:transform .2s}
 #app main.v-mon .mn-card [aria-expanded=true] .mn-d .gi{transform:rotate(90deg)}
 #app main.v-mon .mn-card .mon-items{margin:0;padding:0 12px 8px 16px;border-top:1px solid var(--line)}
+
+/* Panel "Perlu tindakan": selisih laporan Pra RO dengan sistem */
+#app main.v-mon .mn-sel{padding:4px 12px}
+#app main.v-mon .mn-sel h3{margin:12px 0 4px;font-size:15px;line-height:20px}
+#app main.v-mon .mn-sel .mon-it .lnk{margin-top:4px}
+#app main.v-mon .mn-sel .btn{margin:8px 0}

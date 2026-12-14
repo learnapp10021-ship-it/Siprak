@@ -6,6 +6,7 @@ import path from 'node:path'
 import { TABS } from '../store'
 
 // Ganti api.monitor dengan tiruan (mode uji tidak terhubung ke Supabase)
+vi.mock('../data/seed', async orig => (await import('./seedSrl')).srlSeed(['a', 'b', 'c', '37333', '37309', '37001'])(orig))
 const fake = vi.hoisted(() => ({ db: [], calls: [], fail: '' }))
 vi.mock('../lib/api', async orig => {
   const m = await orig()

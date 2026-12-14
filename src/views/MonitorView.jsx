@@ -7,7 +7,9 @@ import { Gi } from '../components/Gi'
 import './monitor.css'
 import { muatMonitor } from '../components/CekSrl'
 import { useMedia } from '../lib/useMedia'
-import { D, TODAY, addDays, days, tglJam, lalu, minsAgo } from '../lib/utils'
+import { Selisih } from '../components/Selisih'
+import { selisih, srlDiSistem } from '../lib/selisih'
+import { D, TODAY, addDays, days, tglJam, lalu, minsAgo, kunciSrl } from '../lib/utils'
 import { MAX_ROWS, PROGRESS, SELESAI, SORTS, WAKTU, TAHAP, namaTahap, gabungDok, canImportMonitor, kelompok, katakunci, keCsv, pengurut, progTone, readMonitorFile, rantai, saring, siapkan, terakhir } from '../lib/monitor'
 
 const isSelesai = p => String(p || '').toLowerCase() == SELESAI.toLowerCase()
@@ -284,9 +286,9 @@ function unduh(groups) {
 // Menu Monitoring: semua peran melihat daftar Pra RO hasil impor laporan (dikelompokkan per No. Pra RO); hanya Admin Dept yang mengimpor.
 // Dibuat untuk ribuan baris: pencarian multi-kata, filter, urutan, halaman (desktop: tabel; HP: kartu), unduh hasil saringan.
 export function VMon({ api = monitor }) {
-  const { me, toast } = useApp()
+  const { me, toast, db, sel } = useApp()
   const wide = useMedia('(min-width:1024px)')
-  const [st, setSt] = useState({ k: api ? 'load' : 'off', rows: [], err: '' })
+  const [st, setSt] = useState({ k: api ? 'load' : 'off', rows: [], alasan: [], err: '' })
   const [imp, setImp] = useState(false)
   const [dok, setDok] = useState(null) // { g, x } barang yang sedang diisi No. RO / PO
   const [tf, setTf] = useState('') // '' | 'PRA_RO' | 'RO' | 'PO'
@@ -308,17 +310,22 @@ export function VMon({ api = monitor }) {
     if (!api) return
     setSt(s => ({ ...s, k: 'load' }))
     try {
-      const [list, manual] = await Promise.all([api.list(), api.dokList ? api.dokList() : []])
+      // Alasan selisih hanya dibaca Admin Dept; gagal membacanya tidak boleh menghalangi daftar Monitoring
+      const bacaAlasan = canImportMonitor(me.role) && api.alasanList ? api.alasanList().catch(() => []) : []
+      const [list, manual, alasan] = await Promise.all([api.list(), api.dokList ? api.dokList() : [], bacaAlasan])
       const rows = gabungDok(list, manual)
-      if (alive.current) setSt({ k: 'ok', rows, err: '' })
+      if (alive.current) setSt({ k: 'ok', rows, alasan, err: '' })
     } catch (e) {
-      if (alive.current) setSt(s => ({ k: 'err', rows: s.rows, err: pesanGalat(e) }))
+      if (alive.current) setSt(s => ({ k: 'err', rows: s.rows, alasan: s.alasan, err: pesanGalat(e) }))
     }
-  }, [api])
+  }, [api, me.role])
   useEffect(() => { load() }, [load])
 
   // Persiapan berat hanya sekali per data (kelompok + teks pencarian); mengetik/mengganti filter hanya menyaring
-  const groups = useMemo(() => siapkan(kelompok(st.rows)), [st.rows])
+  // Hanya Pra RO yang punya request (SRL) di sistem yang tampil; yang tidak punya muncul di panel "Perlu tindakan" (Admin Dept)
+  const ada = useMemo(() => srlDiSistem(db), [db])
+  const groups = useMemo(() => siapkan(kelompok(st.rows)).filter(g => ada.has(kunciSrl(g.pra))), [st.rows, ada])
+  const sd = useMemo(() => (canImportMonitor(me.role) ? selisih({ rows: st.rows, db, sel, me, alasan: st.alasan }) : null), [st.rows, st.alasan, db, sel, me])
   const key = useDeferredValue(q)
   const depts = useMemo(() => [...new Set(groups.map(g => g.dept).filter(Boolean))].sort(), [groups])
   const srcs = useMemo(() => [...new Set(groups.map(g => g.src).filter(Boolean))].sort(), [groups])
@@ -399,6 +406,7 @@ export function VMon({ api = monitor }) {
         {l.length ? <button className="btn alt" onClick={() => { try { unduh(l) } catch { toast('Gagal membuat file unduhan.', true) } }}>Unduh hasil (CSV)<Gi d="down" s={20} /></button> : null}
       </div>
       {st.k == 'err' ? <div className="login-err" role="alert">{st.err}</div> : null}
+      {sd ? <Selisih data={sd} api={api} onDone={() => { load(); muatMonitor(true) }} /> : null}
       {groups.length ? (
         <div className="mon-tahap" role="group" aria-label="Filter tahap">
           {[['', 'Total'], ...TAHAP].map(([k, n]) => (

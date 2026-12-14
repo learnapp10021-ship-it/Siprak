@@ -1,10 +1,7 @@
 // Pencocokan SRL dengan hasil impor Monitoring. Dua kunci harus sama persis: No. SRL = No. Pra RO DAN kode barang = Kode Item.
 import { adaSrl, rankProgress, terakhir } from './monitor'
-import { isBaru } from './utils'
-
-// Hanya perapian yang tidak bisa mengubah arti: spasi, huruf besar, dan awalan "SRL"
-export const kunciSrl = v => String(v ?? '').trim().toUpperCase().replace(/\s+/g, '').replace(/^SRL[-.:]?(?=\d+$)/, '')
-export const kunciKode = v => String(v ?? '').trim().toUpperCase()
+import { isBaru, kunciSrl, kunciKode } from './utils'
+export { kunciSrl, kunciKode }
 
 export function indeksMonitor(rows) {
   const m = new Map() // No. SRL -> kode -> baris laporan

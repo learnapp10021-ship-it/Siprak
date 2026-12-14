@@ -4,6 +4,7 @@ import { render, screen, waitFor, cleanup, fireEvent, within } from '@testing-li
 import { TABS } from '../store'
 import { buildSeed } from '../data/seed'
 
+vi.mock('../data/seed', async orig => (await import('./seedSrl')).srlSeed([...Array.from({ length: 400 }, (_, i) => String(1000 + i))])(orig))
 const fake = vi.hoisted(() => ({ db: [] }))
 vi.mock('../lib/api', async orig => {
   const m = await orig()
