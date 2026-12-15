@@ -39,7 +39,7 @@ h2,.hd h2{font-size:16px;font-weight:600;letter-spacing:0;line-height:1.3}
 #app header h1{font-size:13px;line-height:1.2;font-weight:700;letter-spacing:.01em;color:var(--brand)}
 #app header small,#app header small.mut{color:var(--mut)!important;font-size:12px;line-height:1.25;margin-top:0;opacity:1!important}
 #app header .ham{color:var(--ink);width:36px;height:36px;min-height:0;margin-left:-6px}
-#app header .ham[aria-label="Cara pakai"]{width:28px;height:28px;min-height:0;margin:0!important;border:1.5px solid var(--bd);border-radius:50%;
+#app header .ham[aria-label="Cara pakai"]{width:34px;height:34px;min-height:0;margin:0!important;border:1.5px solid var(--bd);border-radius:50%;
   font-size:13px!important;font-weight:600!important;color:var(--brand);background:var(--paper)}
 #app header .ham:hover{background:var(--soft)}
 #app header .ham:active{background:var(--nrbl)}
@@ -123,8 +123,8 @@ h2,.hd h2{font-size:16px;font-weight:600;letter-spacing:0;line-height:1.3}
   #app .kpis:has(.kbtn) .kpi.kbtn::after{display:block}
 }
 
-/* ---------- 9. Daftar bentuk kartu (tabel .cards) di HP & tablet: 3 kolom ringkas ---------- */
-@media(max-width:1023px){
+/* ---------- 9. Daftar bentuk kartu (tabel .cards) di HP: 3 kolom ringkas. Di tablet tetap tabel biasa ---------- */
+@media(max-width:699px){
   #app .tbl.cards tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:10px 12px;margin:0 0 8px;border-radius:var(--r2);box-shadow:var(--sh1)}
   #app .tbl.cards td,#app .tbl.cards tr:last-child td{font-size:13px;line-height:1.35;padding:0;border:0;background:none}
   #app .tbl.cards td.ttl{padding:0}
@@ -135,11 +135,6 @@ h2,.hd h2{font-size:16px;font-weight:600;letter-spacing:0;line-height:1.3}
   #app .tbl.cards td.isi{grid-column:1/-1}
   #app .tbl.cards td.wide{grid-column:span 2}
   #app .tw.tw-c{border:0;background:none;box-shadow:none;overflow:visible}
-}
-@media(min-width:700px) and (max-width:1023px){
-  #app .tbl.cards tr{grid-template-columns:repeat(4,minmax(0,1fr))}
-  #app .tbl.cards td.ttl.h{grid-column:1/4}
-  #app .tbl.cards td.hd{grid-column:4}
 }
 
 /* ---------- 9b. Filter Dashboard: dua kolom, pencarian selebar baris ---------- */
@@ -229,4 +224,11 @@ h2,.hd h2{font-size:16px;font-weight:600;letter-spacing:0;line-height:1.3}
   #app input:not([type=checkbox]):not([type=radio]),#app select{min-height:36px;font-size:13px}
   #app main{padding:4px 24px 24px}
   #app .kpi b{font-size:18px}
+}
+
+/* Layar sentuh: area ketuk minimal 36px (lantai; tetap ringkas). Di akhir file dan !important karena CSS halaman dimuat belakangan */
+@media(pointer:coarse){
+  #app .chip,#app main .chip,#app main .dnav button{min-height:36px!important}
+  #app header .ham[aria-label="Cara pakai"]{width:36px!important;height:36px!important}
+  .drawer .mi-tema .tsw button,#app header .tsw button{min-height:36px!important}
 }
