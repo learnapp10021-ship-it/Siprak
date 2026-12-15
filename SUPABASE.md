@@ -216,3 +216,8 @@ Selisih yang belum selesai hanya diberi peringatan; impor tetap bisa dilakukan.
 Cakupan: SRL departemen Admin Dept yang melihat; "Pra RO tanpa SRL" hanya baris yang diimpor departemen itu. Laporan yang belum memuat suatu SRL tidak menghasilkan selisih untuk SRL itu.
 
 **Jalankan `supabase/migrasi-monitoring-alasan.sql`** di SQL Editor (sekali; aman diulang). Alasan disimpan di `monitor_alasan` (riwayat di `monitor_alasan_log`), terpisah dari hasil impor. Tulis hanya lewat `nrb_monitor_alasan` (Admin Dept); baca juga hanya Admin Dept. Diuji di PostgreSQL 16 lokal, belum di Supabase asli. Tanpa migrasi ini, daftar Monitoring dan tombol **Catat barang** tetap jalan, hanya **Isi alasan** yang menampilkan "Database belum diperbarui".
+
+## QA relasi database, skala, dan keberlanjutan
+
+Laporan, angka, dan rencana bertahap: `docs/QA-relasi-database.md`. Berkas SQL: `supabase/qa-relasi.sql` (cek integritas, hanya baca), `supabase/ekspor-skema.sql` (ekspor struktur produksi ke repo),
+`supabase/usulan-indeks.sql` (usulan tahap 1), `supabase/usulan-relasi-deferred.sql` (rancangan tahap 3, belum dipakai). Uji: `npm run qa:db`.
