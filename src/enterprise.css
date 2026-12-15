@@ -152,3 +152,9 @@
   :root #app main.v-usr>.hd{grid-row:2}
   :root #app main.v-usr>.flt,:root #app main.v-usr>.acts,:root #app main.v-usr>.addbar{grid-row:3;margin-bottom:10px}
 }
+
+/* Kotak centang proporsional untuk mouse; tetap besar di layar sentuh */
+@media(pointer:fine){
+  :root #app input[type=checkbox],:root #app input[type=radio]{width:16px;height:16px;min-height:0}
+  :root #app .chk{gap:8px;min-height:var(--ctl)}
+}
