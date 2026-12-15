@@ -28,7 +28,7 @@ vi.mock('../lib/api', async orig => {
   }
 })
 
-const { AppProvider, useStatus } = await import('../store')
+const { AppProvider, useStatus, useApp } = await import('../store')
 const { Shell } = await import('../App')
 const { WaFonnte } = await import('../components/WaFonnte')
 const { QadConnected } = await import('../components/QadUpload')
@@ -245,5 +245,96 @@ describe('migrasi SQL WhatsApp', () => {
   it('fungsi pengirim internal tidak bisa dipanggil klien', () => {
     expect(sql).toMatch(/'nrb_wa_kirim\(text, text, text\)'/)
     expect(sql).toMatch(/revoke all on function public\.%s from public, anon, authenticated/)
+  })
+})
+
+describe('pemicu setelah kedatangan dicatat manual (Admin Warehouse)', () => {
+  let ctl
+  function Probe() {
+    const { toastS } = useStatus()
+    const a = useApp()
+    ctl = a
+    return <div data-testid="toast">{toastS.show ? toastS.text : ''}</div>
+  }
+  const buka = async () => {
+    localStorage.setItem('siprak.me', 'wati.wh')
+    const r = render(<AppProvider><Shell /><Probe /></AppProvider>)
+    await waitFor(() => expect(r.container.querySelector('nav button')).toBeTruthy())
+    fireEvent.click([...r.container.querySelectorAll('nav button')].find(b => b.textContent.includes('Kedatangan')))
+    await waitFor(() => expect(r.container.querySelector('.dtg')).toBeTruthy())
+    return r
+  }
+  const kon = () => ctl.db.K.find(k => k.tahap == 'Sudah di ERO' && ctl.sel.sisa(k) > 0)
+  const panggilan = () => fake.calls.filter(c => c[0] == 'kedatangan').length
+  const kirimOk = { ok: true, kirim: 1, penerima: 2, gagal: 0, tanpa_penerima: [] }
+
+  it('mencatat kedatangan satu barang lewat tombol memicu WhatsApp sekali, lalu toast ringkasan tampil', async () => {
+    fake.kirim = kirimOk
+    const { container } = await buka()
+    expect(panggilan()).toBe(0)
+    const kartu = container.querySelector('.dtg')
+    fireEvent.click([...kartu.querySelectorAll('button')].find(b => /Semua sisa/.test(b.textContent)))
+    fireEvent.click([...kartu.querySelectorAll('button')].find(b => /^Catat .* datang$/.test(b.textContent.trim())))
+    await waitFor(() => expect(panggilan()).toBe(1))
+    await waitFor(() => expect(screen.getByTestId('toast').textContent).toMatch(/Notifikasi WhatsApp dikirim ke 2 admin dept \(1 dept\)/), { timeout: 5000 })
+  })
+
+  it('catat semua datang sesuai jumlah (per SRL) juga memicu WhatsApp', async () => {
+    fake.kirim = kirimOk
+    await buka()
+    const k = kon()
+    expect(await ctl.act('datangAll', k.srl, ctl.me.id)).toBe(true)
+    await waitFor(() => expect(panggilan()).toBe(1))
+  })
+
+  it('pencatatan ditolak (melebihi sisa) tidak memicu WhatsApp', async () => {
+    fake.kirim = kirimOk
+    await buka()
+    const k = kon()
+    expect(await ctl.act('datang', { id: k.id, q: 999999, l: 0, cat: '', by: ctl.me.id })).toBe(false)
+    await new Promise(r => setTimeout(r, 100))
+    expect(panggilan()).toBe(0)
+  })
+
+  it('notifikasi dinonaktifkan di server: tidak ada toast WhatsApp, data tetap tercatat', async () => {
+    fake.kirim = { ok: true, dilewati: 'nonaktif' }
+    await buka()
+    const k = kon()
+    const sebelum = ctl.db.KD.length
+    expect(await ctl.act('datang', { id: k.id, q: 1, l: 0, cat: '', by: ctl.me.id })).toBe(true)
+    await waitFor(() => expect(panggilan()).toBe(1))
+    await new Promise(r => setTimeout(r, 2200))
+    expect(screen.getByTestId('toast').textContent).not.toMatch(/WhatsApp/)
+    expect(ctl.db.KD.length).toBe(sebelum + 1)
+  })
+
+  it('server WhatsApp error: kedatangan tetap tersimpan dan Admin Warehouse diberi tahu', async () => {
+    fake.fail = 'pg_net down'
+    await buka()
+    const k = kon()
+    const sebelum = ctl.db.KD.length
+    expect(await ctl.act('datang', { id: k.id, q: 1, l: 0, cat: '', by: ctl.me.id })).toBe(true)
+    await waitFor(() => expect(screen.getByTestId('toast').textContent).toMatch(/Kedatangan tersimpan, tetapi notifikasi WhatsApp gagal: pg_net down/), { timeout: 5000 })
+    expect(ctl.db.KD.length).toBe(sebelum + 1)
+  })
+
+  it('migrasi WhatsApp belum dijalankan: tidak ada galat yang mengganggu', async () => {
+    fake.fail = 'Could not find the function public.nrb_wa_kedatangan in the schema cache'
+    await buka()
+    const k = kon()
+    expect(await ctl.act('datang', { id: k.id, q: 1, l: 0, cat: '', by: ctl.me.id })).toBe(true)
+    await waitFor(() => expect(panggilan()).toBe(1))
+    await new Promise(r => setTimeout(r, 2200))
+    expect(screen.getByTestId('toast').textContent).not.toMatch(/gagal/)
+  })
+
+  it('dua pencatatan beruntun: setiap pencatatan memanggil server, yang menjamin tidak ada pesan ganda', async () => {
+    fake.kirim = kirimOk
+    await buka()
+    const k = kon()
+    await ctl.act('datang', { id: k.id, q: 1, l: 0, cat: '', by: ctl.me.id })
+    await ctl.act('datang', { id: k.id, q: 1, l: 0, cat: '', by: ctl.me.id }) // sama persis dalam menit yang sama: ditolak sebagai ganda
+    await new Promise(r => setTimeout(r, 100))
+    expect(panggilan()).toBe(1) // yang ditolak tidak memicu
   })
 })

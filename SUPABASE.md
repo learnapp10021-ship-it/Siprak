@@ -150,7 +150,7 @@ Belum diuji ke database Supabase asli (server pengembang tidak menjangkaunya): s
 
 ## Notifikasi WhatsApp (Fonnte) saat kedatangan diimpor
 
-Saat Admin Warehouse menekan **Simpan** pada unggahan kedatangan QAD, aplikasi meminta server mengirim WhatsApp ke **Admin Dept** di tiap departemen: satu pesan per departemen berisi barang yang baru datang (maks. 15 baris, sisanya "dan N item lainnya"). Departemen ditentukan dari konsolidasi barang itu (`konsolidasi.dept`); penerima adalah semua Admin Dept **aktif** di departemen itu yang nomor WA-nya terisi (`users.hp`, diisi lewat menu Pengguna).
+Saat Admin Warehouse menekan **Simpan** pada unggahan kedatangan QAD, **atau mencatat kedatangan manual** (tombol *Catat datang* per barang dan *Semua datang sesuai jumlah* per SRL), aplikasi meminta server mengirim WhatsApp ke **Admin Dept** di tiap departemen: satu pesan per departemen berisi barang yang baru datang (maks. 15 baris, sisanya "dan N item lainnya"). Departemen ditentukan dari konsolidasi barang itu (`konsolidasi.dept`); penerima adalah semua Admin Dept **aktif** di departemen itu yang nomor WA-nya terisi (`users.hp`, diisi lewat menu Pengguna).
 
 **Jalankan `supabase/migrasi-wa-fonnte.sql`** di SQL Editor (sekali; aman diulang). Ia membuat tabel `wa_cfg` (token + pengaturan) dan `wa_log`, serta fungsi `nrb_wa_*`. Perlu ekstensi **pg_net** (Database > Extensions; biasanya sudah aktif). Sebelum migrasi dijalankan, unggahan kedatangan tetap normal tanpa notifikasi.
 
@@ -167,7 +167,7 @@ Keamanan dan perilaku:
 - Bila semua pengiriman gagal (mis. pg_net mati), penanda tidak maju dan akan dicoba lagi pada unggahan berikutnya. Departemen tanpa Admin Dept ber-nomor dicatat di riwayat dan diberitahukan lewat toast.
 - Kegagalan notifikasi tidak membatalkan unggahan kedatangan (data sudah tersimpan lebih dulu).
 - Pengiriman bersifat asinkron: "terkirim" berarti **Fonnte menerima pesan**; pengiriman akhir ke WhatsApp tergantung status device Fonnte.
-- Pesan dikirim hanya bila unggahan kedatangan lewat tombol Simpan di aplikasi. Pencatatan kedatangan manual satu per satu tidak memicu WhatsApp.
+- Pesan dikirim setelah unggahan kedatangan disimpan di aplikasi **dan** setelah pencatatan kedatangan manual berhasil. Pencatatan yang ditolak (mis. melebihi sisa) tidak memicu apa pun. Server hanya mengirim baris kedatangan yang belum pernah diberitahukan, jadi memanggilnya berkali-kali tidak membuat pesan ganda. Catatan: mencatat barang satu per satu berarti satu pesan per pencatatan; untuk banyak barang sekaligus pakai *Semua datang sesuai jumlah* (satu pesan per departemen). Pencatatan yang dilakukan lewat jalur lain (mis. langsung ke database) tidak memicu pesan; barisnya ikut terkirim pada pemicu berikutnya.
 - Fungsi SQL diuji pada PostgreSQL 16 lokal (tiruan `auth.jwt()` dan `pg_net`); pengiriman ke Fonnte sungguhan belum diuji. Gunakan **Kirim pesan uji** setelah mengisi token.
 
 ## Penyimpanan database dan backup
