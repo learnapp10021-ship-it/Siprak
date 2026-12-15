@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useApp, useStatus } from '../store'
 import { qad, wa } from '../lib/api'
-import { ringkasKirim } from '../lib/wa'
+import { kirimNotifKedatangan } from '../lib/wa'
 import { readQadFile, statusOf } from '../lib/qad'
 import { Pill, useMore } from './ui'
 
@@ -180,14 +180,7 @@ export function QadConnected({ kind, notify = wa, upload }) {
   const onSaved = async () => {
     refresh()
     if (kind != 'kedatangan' || !notify) return
-    try {
-      const m = ringkasKirim(await notify.kedatangan())
-      if (m) toast(m.teks, m.galat ? true : undefined)
-    } catch (e) {
-      // Migrasi WhatsApp belum dijalankan = fitur belum dipakai: jangan ganggu Admin Warehouse dengan galat
-      if (/nrb_wa_kedatangan|schema cache|does not exist/i.test(String((e && e.message) || e))) return
-      toast('Kedatangan tersimpan, tetapi notifikasi WhatsApp gagal: ' + (e.message || e), true)
-    }
+    await kirimNotifKedatangan(notify, toast)
   }
   return <QadUpload kind={kind} upload={upload} onSaved={onSaved} />
 }
