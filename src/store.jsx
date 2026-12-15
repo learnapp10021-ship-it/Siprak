@@ -8,8 +8,12 @@ import { outbox } from './lib/outbox'
 import { TODAY, refreshToday } from './lib/utils'
 import { POLL_MS } from './config'
 import { incomingNotes } from './lib/notes'
+import { kirimNotifKedatangan } from './lib/wa'
 import { Login } from './components/Login'
 import { hideSplash } from './lib/splash'
+
+// Aksi pencatatan kedatangan manual yang memicu notifikasi WhatsApp
+const NOTIF_DATANG = new Set(['datang', 'datangAll'])
 
 const Ctx = createContext(null)
 const StatusCtx = createContext(null)
@@ -353,6 +357,11 @@ export function AppProvider({ children, initialUi: init }) {
         if (REMOTE) outbox.put(entry)
         return runLoop(entry)
       }).finally(() => inflight.current.delete(fp))
+        .then(ok => {
+          // Pencatatan kedatangan manual: kabari Admin Dept lewat WhatsApp (sama seperti impor QAD). Tidak menunggu dan tidak memblokir.
+          if (ok && NOTIF_DATANG.has(name) && api.wa) kirimNotifKedatangan(api.wa, toast, { tunda: 1800 })
+          return ok
+        })
       inflight.current.set(fp, p)
       return p
     },
