@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import logo from '../assets/logo-dbc.png'
+import nrbMark from '../assets/nrb-mark.svg'
 
 const ORDER = ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']
 
@@ -78,6 +79,7 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
 
   return (
     <div className="login">
+      <img className="login-mark" src={nrbMark} width="58" height="56" alt="" decoding="async" />
       <h1 className="login-t">NRB</h1>
       <p className="login-sub">Nota Request Barang</p>
       <form className="login-card" onSubmit={submit} noValidate>

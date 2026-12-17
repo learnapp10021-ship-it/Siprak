@@ -1718,3 +1718,8 @@ b,strong{font-weight:500}
 /* Status SRL dari hasil impor Monitoring */
 .cek{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;margin-top:4px;text-align:left}
 .cek small{flex-basis:100%}.cek small:empty{display:none}
+
+/* Logo NRB (simbol rumah). Di header: kotak putih kecil supaya biru tua tetap terbaca di atas warna header. */
+.brand-mark{display:inline-block;box-sizing:border-box;width:26px;height:26px;padding:4px;margin:-2px 8px 0 0;vertical-align:middle;border-radius:7px;background:#fff}
+.login-mark{display:block;width:58px;height:auto;margin:0 auto 12px}
+@media (max-height:520px){.login-mark{width:44px;margin-bottom:6px}}
