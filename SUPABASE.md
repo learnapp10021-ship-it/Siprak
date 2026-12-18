@@ -221,3 +221,19 @@ Cakupan: SRL departemen Admin Dept yang melihat; "Pra RO tanpa SRL" hanya baris 
 
 Laporan, angka, dan rencana bertahap: `docs/QA-relasi-database.md`. Berkas SQL: `supabase/qa-relasi.sql` (cek integritas, hanya baca), `supabase/ekspor-skema.sql` (ekspor struktur produksi ke repo),
 `supabase/usulan-indeks.sql` (usulan tahap 1), `supabase/usulan-relasi-deferred.sql` (rancangan tahap 3, belum dipakai). Uji: `npm run qa:db`.
+
+### Padanan penuh aturan rules.gs: `supabase/qa-relasi-aturan.sql`
+
+Melengkapi `qa-relasi.sql` di atas. `qa-relasi.sql` kuat di sisi operasional dan struktur (indeks, FK, RLS, ukuran, kunci ganda, tx tertunda, nama lama), tetapi hanya memuat sebagian aturan `rules.gs`. `qa-relasi-aturan.sql` memuat **seluruh** aturan `rules.gs` (`REL` dan `vLinks_`). Pada data uji yang sama dengan enam kerusakan khusus (atasan = diri sendiri, pemohon request kosong, kedatangan sebelum SRL divalidasi, serah terima untuk barang yang belum di ERO, flag master bukan 0/1, nama pengguna kosong), `qa-relasi.sql` melaporkan 0 temuan dan `qa-relasi-aturan.sql` menangkap keenamnya. Jalankan keduanya.
+
+**Cara pakai:** jalankan di SQL Editor (baca saja). **0 baris = bersih.** Tiap baris hasil = satu aturan yang dilanggar (`ERROR` atau `PERINGATAN`), jumlah baris, dan contoh kunci (maks. 5). Cakupan: kolom wajib/format/enum, 16 relasi antartabel, status barang vs tahap SRL, dept SRL vs konsolidasi, datang + ditutup <= total request, serah terima <= qty dan <= yang sudah datang, serta nomor SRL ganda setelah dirapikan.
+
+**Bukti setara dengan rule engine:** `backend/test/qa-relasi-sql.mjs` memuat data seed yang sama ke PostgreSQL, menyuntikkan 1-3 kerusakan acak per percobaan (kosong, relasi putus, enum/tanggal/angka salah, baris dihapus, status tak konsisten, kedatangan/serah terima berlebih, atasan salah, dll.), lalu membandingkan baris yang ditandai `rules.gs` dan SQL ini. Hasil: seed bersih = 0 baris di keduanya; 1.300 data rusak acak (beberapa seed) menandai baris yang sama persis. Menjalankan ulang (butuh PostgreSQL dan psql lokal):
+
+```
+PGHOST=/tmp/pgs PGPORT=55432 PGUSER=postgres PGDATABASE=qa npx vite-node backend/test/qa-relasi-sql.mjs 300 1
+```
+
+Fuzz backend (`SEEDS=1,...,20 OPS=800 node backend/test/fuzz.mjs`) kini juga menjalankan aksi `susulan` (Catat barang susulan Pra RO): 16.000 operasi acak lulus tanpa pelanggaran. Pemeriksa penolakan di fuzz diperbaiki: penolakan boleh mengubah data hanya bila memulihkan transaksi yang ditinggalkan sebelumnya, dan semua tx menggantung harus sudah pulih sesudahnya.
+
+**Yang tidak dapat dibuktikan dari repo:** isi tabel produksi, dan apakah fungsi `nrb_apply` di database menolak data yang melanggar aturan (definisinya tidak ada di repo). Hasil kedua SQL pada data nyata perlu dijalankan dan dibaca langsung.

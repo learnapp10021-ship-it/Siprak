@@ -115,6 +115,14 @@ for (const seed of SEEDS) {
     any(3, () => ({ name: 'validasiSrl', me: u.id, args: [pick(val.length ? val : K).srl] }))
     any(2, () => ({ name: 'keluarkan', me: u.id, args: [{ ids: [pick(I.filter(i => i.status === 'Validasi Warehouse').length ? I.filter(i => i.status === 'Validasi Warehouse') : I).id], alasan: 'tak sesuai', by: 'PALSU' }] }))
     any(7, () => { const k = pick(aktif.length ? aktif : K); const s = sel.sisa(k); return { name: 'datang', me: u.id, args: [{ id: k.id, q: chance(.15) ? s + 1 + Math.floor(rnd() * 5) : Math.max(0, Math.floor(rnd() * (s + 1))), l: chance(.1) ? 2 : 0, cat: 'ket', by: 'PALSU' }] } })
+    // Barang susulan Pra RO (Admin Dept): `ada` yang sengaja salah kadang-kadang harus ditolak tanpa mengubah data
+    any(3, () => {
+      const l = pick(S.L), m = pick(S.M)
+      const ada = K.filter(k => k.srl === l.no && k.tahap !== 'Dikeluarkan' && k.kode === m.k).reduce((a, k) => a + sel.total(k), 0)
+      const adm = act.filter(x => x.role === 'Admin Dept' && x.dept === l.dept)
+      const pem = act.filter(x => x.role === 'User' && x.dept === l.dept)
+      return { name: 'susulan', me: (chance(.9) && adm.length ? pick(adm) : u).id, args: [{ srl: chance(.1) ? 'SRL-TAK-ADA' : l.no, kode: chance(.15) ? '' : m.k, nama: m.n, um: m.sat, qty: String(chance(.05) ? 0 : 1 + Math.floor(rnd() * 9)), ada: chance(.1) ? ada + 1 : ada, pemilik: (pem.length ? pick(pem) : u).id, alasan: chance(.05) ? '' : 'form kertas' }] }
+    })
     any(2, () => ({ name: 'datangAll', me: u.id, args: [pick(aktif.length ? aktif : K).srl] }))
     any(4, () => { const it = pick(I.filter(i => sel.siap(i) > 0).length ? I.filter(i => sel.siap(i) > 0) : I); const mx = Math.max(1, sel.siap(it)); return { name: 'serah', me: u.id, args: [it.id, chance(.15) ? mx + 3 : 1 + Math.floor(rnd() * mx)] } })
     any(2, () => ({ name: 'serahAll', me: u.id, args: [ids(I.filter(i => sel.siap(i) > 0)).slice(0, 4)] }))
@@ -126,7 +134,7 @@ for (const seed of SEEDS) {
     return choices[0][1]()
   }
 
-  let accepted = 0, rejected = 0, injected = 0, replays = 0, orphaned = 0, recovered = 0
+  let susulanOk = 0, accepted = 0, rejected = 0, injected = 0, replays = 0, orphaned = 0, recovered = 0
   const abandoned = []
   for (let op = 1; op <= OPS; op++) {
     totalOps++
@@ -134,7 +142,7 @@ for (const seed of SEEDS) {
     let body
     try { body = gen(S) } catch (e) { continue } // pembangkit gagal pada keadaan langka: lewati
     body.tx = TX()
-    const before = dataHash(); const beforeS = perSheet()
+    const before = dataHash(); const beforeS = perSheet(); const pendBefore = rows('Tx').filter(t => t.status === 'PENDING').map(t => t.tx)
     const mode = rnd()
     if (mode < 0.06) { // suntikan: tulis hilang / putus di tengah
       injected++
@@ -154,6 +162,7 @@ for (const seed of SEEDS) {
     const r1 = post(body)
     if (r1.ok) {
       accepted++
+      if (body.name === 'susulan') susulanOk++
       if (!r1.verified) fail(op, 'ok tanpa verified')
       if (chance(.25)) { // kirim ulang tx yang sama: harus replay, data tidak berubah
         const h = dataHash(); const r2 = post(body); replays++
@@ -162,7 +171,12 @@ for (const seed of SEEDS) {
       }
     } else {
       rejected++
-      if (r1.rejected && dataHash() !== before) fail(op, `penolakan mengubah data (${body.name}): ${r1.err}`)
+      // Penolakan tidak boleh mengubah data, KECUALI memulihkan transaksi yang ditinggalkan sebelumnya (pemulihan memang dijalankan
+      // oleh transaksi berikutnya, ditolak atau tidak). Dalam kasus itu semua tx yang menggantung harus sudah pulih sesudahnya.
+      if (r1.rejected && dataHash() !== before && pendBefore.length) {
+        const masihGantung = pendBefore.filter(t => rows('Tx').some(x => x.tx === t && x.status === 'PENDING'))
+        if (masihGantung.length) fail(op, `penolakan mengubah data tetapi tx ${masihGantung.join(',')} masih PENDING (${body.name})`)
+      } else if (r1.rejected && dataHash() !== before) { const now = perSheet(); const ch = Object.keys(now).filter(n => now[n] !== beforeS[n]); fail(op, `penolakan mengubah data (${body.name}, sheet: ${ch.join(',') || '?'}, tx menggantung sebelumnya: ${pendBefore.join(',') || 'tidak ada'}): ${r1.err}`) }
       if (!r1.rejected && !r1.retry && !r1.busy) fail(op, `respons tidak dikenal: ${JSON.stringify(r1).slice(0, 80)}`)
     }
     if (chance(.02)) { env.cache.clear() }
@@ -174,7 +188,7 @@ for (const seed of SEEDS) {
     check(op, op % 40 === 0)
   }
   check(OPS, true)
-  console.log(`seed ${String(seed).padEnd(3)} ops=${OPS} diterima=${accepted} ditolak=${rejected} suntik-gagal=${injected} replay=${replays} yatim=${orphaned}/pulih=${recovered}  tabel: request=${rows('Request').length} item=${rows('Item').length} SRL=${rows('SRL').length} kedatangan=${rows('Kedatangan').length} serah=${rows('SerahTerima').length} tx=${rows('Tx').length}`)
+  console.log(`seed ${String(seed).padEnd(3)} susulan-diterima=${susulanOk} ops=${OPS} diterima=${accepted} ditolak=${rejected} suntik-gagal=${injected} replay=${replays} yatim=${orphaned}/pulih=${recovered}  tabel: request=${rows('Request').length} item=${rows('Item').length} SRL=${rows('SRL').length} kedatangan=${rows('Kedatangan').length} serah=${rows('SerahTerima').length} tx=${rows('Tx').length}`)
 }
 console.log(`\nTotal operasi: ${totalOps}, pelanggaran aturan: ${totalFail}`)
 fails.forEach(f => console.log('  ✗', f))
