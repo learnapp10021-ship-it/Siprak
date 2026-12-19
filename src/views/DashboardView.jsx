@@ -38,6 +38,13 @@ function Trend({ kd, sr, ps: p0, pe }) {
   const mx = Math.max(1, ...rows.flatMap(r => [r.a, r.h]))
   const H = 110
   const cur = hi != null ? rows[hi] : null
+  if (rows.every(r => !r.a && !r.h)) // periode tanpa aktivitas: cukup satu baris, bukan grafik kosong setinggi 270px
+    return (
+      <div className="trend trend-kosong" style={{ gridColumn: '1/-1' }}>
+        <b>Tiba dan diserahkan per hari</b>
+        <small className="mut">Belum ada barang tiba atau diserahkan pada periode ini.</small>
+      </div>
+    )
   return (
     <div className="trend" style={{ gridColumn: '1/-1' }}>
       <div className="trend-h">
@@ -135,7 +142,7 @@ export function VDash() {
   const { ps, pe, inP, w, kd, sr, rmP, pkP, slP, slT, ot, deps, adm } = m
   const qq = dqs.trim().toLowerCase()
   const lw = w
-    .filter(x => (f == 'late' ? x.w >= 3 : f == 'none' ? !x.rm.length : f == 'a0' ? x.w < 3 : f == 'a1' ? x.w >= 3 && x.w < 7 : f == 'a2' ? x.w >= 7 : true))
+    .filter(x => (f == 'late' ? x.w >= 3 : f == 'urgent' ? x.i.urgent == 'Urgent' : f == 'import' ? x.i.tipe == 'Import' : f == 'none' ? !x.rm.length : f == 'a0' ? x.w < 3 : f == 'a1' ? x.w >= 3 && x.w < 7 : f == 'a2' ? x.w >= 7 : true))
     .filter(x => !fd || x.d == fd)
     .filter(x => !qq || (x.m.n + ' ' + x.i.id + ' ' + x.by + ' ' + x.d).toLowerCase().includes(qq))
     .sort((x, y) => so.dir * SORT[so.k](x, y))
@@ -154,6 +161,8 @@ export function VDash() {
   const [lwV, lwMore] = useMore(lw)
   const [picV, picMore] = useMore(pics)
   const [slV, slMore] = useMore(slT)
+  const nUrg = w.filter(x => x.i.urgent == 'Urgent').length
+  const nImp = w.filter(x => x.i.tipe == 'Import').length
   const a0 = w.filter(x => x.w < 3).length
   const a1 = w.filter(x => x.w >= 3 && x.w < 7).length
   const a2 = w.filter(x => x.w >= 7).length
@@ -204,7 +213,7 @@ export function VDash() {
         <KpiBtn l="Belum diambil" v={w.length} s="barang di gudang" on={f == ''} onClick={() => setUi({ df: '' })} />
         <KpiBtn l="Menunggu 3 hari atau lebih" v={a1 + a2} s={a2 + ' di antaranya 7 hari atau lebih'} on={f == 'late'} onClick={() => setUi({ df: 'late' })} />
         <KpiBtn l="Belum pernah diingatkan" v={w.filter(x => !x.rm.length).length} s={'dari ' + w.length + ' barang'} on={f == 'none'} onClick={() => setUi({ df: 'none' })} />
-        <Kpi l="PIC belum mengambil" v={new Set(w.map(x => x.u)).size} s="orang peminta" />
+        <Kpi l="Pemohon belum mengambil" v={new Set(w.map(x => x.u)).size} s="orang pemohon" />
       </div>
       <div style={{ gridColumn: '1/-1', marginTop: 10 }}>
         <div className="agb" role="group" aria-label="Lama barang di gudang. Ketuk bagian untuk menyaring tabel">
@@ -254,6 +263,8 @@ export function VDash() {
             <option value="">Semua</option>
             <option value="late">Menunggu 3 hari atau lebih</option>
             <option value="none">Belum pernah diingatkan</option>
+            <option value="urgent">Urgent ({nUrg})</option>
+            <option value="import">Import ({nImp})</option>
             <option value="a0">Kurang dari 3 hari</option>
             <option value="a1">3 sampai 6 hari</option>
             <option value="a2">7 hari atau lebih</option>
@@ -294,7 +305,7 @@ export function VDash() {
                 const open = () => setUi({ di: x.i.id })
                 return (
                   <tr key={x.i.id} className="clk" onClick={open} onKeyDown={rowKey(open)} tabIndex={0} role="button">
-                    <td className="ttl h">{x.m.n} <small className="mut">{x.i.id}</small></td>
+                    <td className="ttl h">{x.m.n} <small className="mut">{x.i.id}</small>{x.i.urgent == 'Urgent' ? <> <Pill t="t-bad">Urgent</Pill></> : null}{x.i.tipe == 'Import' ? <> <small className="mut">Import</small></> : null}</td>
                     <td data-l="Qty">{x.b} {x.m.sat}</td>
                     <td data-l="Pemohon">{x.by}<br /><small className="mut">{x.d}</small></td>
                     <td data-l="Datang">{D(x.a)}</td>
