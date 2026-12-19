@@ -1,6 +1,7 @@
 {
   "name": "NRB — Nota Request Barang",
   "short_name": "NRB",
+  "description": "Nota Request Barang: ajukan, setujui, dan pantau request barang sampai diterima.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",

@@ -7,6 +7,7 @@ import { StorageAlert } from './components/StorageAlert'
 import nrbMark from './assets/nrb-mark.svg'
 import { badgeCounts } from './lib/notes'
 import { useVersiBaru, muatUlang } from './lib/versi'
+import { useThemeColor } from './lib/themeColor'
 import { VIEWS, preloadTabs } from './views/registry'
 
 // Menu bawah (HP/tablet): MAKSIMAL 4 tombol per peran, termasuk "Lainnya". Peran dengan lebih dari 4 menu menampilkan 3 menu harian + "Lainnya"
@@ -43,6 +44,7 @@ export function Shell() {
   const { db, sel, ui, setUi, me, remote, logout } = useApp()
   const { toastS, sync, saving, dismissToast } = useStatus()
   const versiBaru = useVersiBaru()
+  useThemeColor()
   const tabs = TABS[me.role]
   const tab = tabs.find(t => t[0] == ui.tab) ? ui.tab : BOTTOM[me.role]?.[0] || tabs[0][0]
   const View = VIEWS[tab]

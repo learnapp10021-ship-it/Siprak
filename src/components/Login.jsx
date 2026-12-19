@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import logo from '../assets/logo-dbc.png'
 import nrbMark from '../assets/nrb-mark.svg'
+import { useThemeColor } from '../lib/themeColor'
 
 const ORDER = ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']
 
@@ -12,6 +13,7 @@ const groupByRole = users =>
 // Masuk. Jalur database (signIn + loadUsers): pilih nama dari daftar pengguna aktif, lalu PIN angka.
 // Jalur lokal (onPick): pilih pengguna saja, hanya untuk pengembangan.
 export function Login({ users = [], onPick, signIn, loadUsers }) {
+  useThemeColor()
   const [uid, setUid] = useState('')
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
