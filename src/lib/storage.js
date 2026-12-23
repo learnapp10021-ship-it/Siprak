@@ -56,6 +56,31 @@ export async function buildBackup(tables) {
   return XLSX.write(wb, { type: 'array', bookType: 'xlsx' })
 }
 
+// Template Excel impor pemohon: sheet "Pemohon" (judul ID, Nama) dan sheet "Petunjuk" (dilewati saat impor).
+export async function buildTemplatePemohon() {
+  const XLSX = await import('xlsx')
+  const wb = XLSX.utils.book_new()
+  const ws = XLSX.utils.aoa_to_sheet([['ID', 'Nama']])
+  ws['!cols'] = [{ wch: 18 }, { wch: 36 }]
+  XLSX.utils.book_append_sheet(wb, ws, 'Pemohon')
+  const info = [
+    ['Petunjuk impor pemohon'],
+    ['1. Isi sheet "Pemohon" mulai baris 2: satu pemohon per baris. Jangan ubah judul kolom (ID, Nama).'],
+    ['2. ID unik per orang, maksimal 30 karakter (mis. NIK atau MT-007). Nama maksimal 80 huruf. Bila ID angka berawalan 0, format kolom ID sebagai Teks dulu.'],
+    ['3. ID yang sudah ada: namanya diperbarui dan pemohon diaktifkan kembali bila nonaktif.'],
+    ['4. ID tidak boleh sama dengan ID akun pengguna.'],
+    ['5. Maksimal 3000 baris sekali impor. Simpan sebagai .xlsx lalu pilih di menu Pemohon > Impor.'],
+    [''],
+    ['Contoh isi:'],
+    ['MT-007', 'Gunawan Setiadi'],
+    ['MT-008', 'Hendri Saputra'],
+  ]
+  const wi = XLSX.utils.aoa_to_sheet(info)
+  wi['!cols'] = [{ wch: 100 }, { wch: 24 }]
+  XLSX.utils.book_append_sheet(wb, wi, 'Petunjuk')
+  return XLSX.write(wb, { type: 'array', bookType: 'xlsx' })
+}
+
 export function downloadBytes(bytes, name) {
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   const a = document.createElement('a')

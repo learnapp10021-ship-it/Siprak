@@ -4,6 +4,7 @@ import { Hd, Empty, Pill, useMore, Filters, AddBar, Confirm } from '../component
 import { Dialog } from '../components/Dialog'
 import { D, parsePemohon, parsePemohonRows, pmAktif, pmKey, samaDept } from '../lib/utils'
 import { readSheets, cellStr, MAX_ROWS } from '../lib/qad'
+import { buildTemplatePemohon, downloadBytes } from '../lib/storage'
 
 function PemohonSheet({ item, onClose }) {
   const { act, me } = useApp()
@@ -59,6 +60,7 @@ export function PemohonImportSheet({ onClose }) {
       const sheets = await readSheets(f)
       let pick = null
       for (const sh of sheets) {
+        if (/^petunjuk$/i.test(sh.name)) continue // sheet petunjuk dari template
         const r = parsePemohonRows(sh.rows.map(x => x.map(cellStr)))
         if (r.some(x => !x.err)) { pick = { name: f.name, rows: r }; break }
         if (r.length && !pick) pick = { name: f.name, rows: r }
@@ -93,6 +95,7 @@ export function PemohonImportSheet({ onClose }) {
             {fr ? 'Pilih file lain' : 'Pilih file Excel'}
             <input className="qad-file" type="file" accept=".xlsx,.xls,.csv" onChange={onFile} disabled={busy} />
           </label>
+          <button type="button" className="btn alt" disabled={busy} onClick={async () => downloadBytes(await buildTemplatePemohon(), 'template-impor-pemohon.xlsx')}>Unduh template Excel</button>
           {fr ? <p className="qad-name">{fr.name}, {fr.rows.length} baris terbaca. <button type="button" className="chip" onClick={() => { setFr(null); setFe('') }}>Pakai tempel teks</button></p> : null}
           {fe ? <div className="login-err" role="alert">{fe}</div> : null}
           {!fr ? <textarea rows="7" value={t} onChange={e => setT(e.target.value)} placeholder={'atau tempel di sini:\nMT-007\tGunawan Setiadi\nMT-008\tHendri Saputra'} aria-label="Data pemohon" /> : null}

@@ -86,6 +86,16 @@ describe('ambang dan format', () => {
   })
 })
 
+describe('template impor pemohon', () => {
+  it('sheet Pemohon berjudul ID, Nama (kosong, terbaca parser tanpa baris) dan ada sheet Petunjuk', async () => {
+    const XLSX = await import('xlsx')
+    const wb = XLSX.read(await S.buildTemplatePemohon(), { type: 'array' })
+    expect(wb.SheetNames).toEqual(['Pemohon', 'Petunjuk'])
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets.Pemohon, { header: 1, blankrows: false })
+    expect(rows).toEqual([['ID', 'Nama']])
+  })
+})
+
 describe('hak akses menu', () => {
   it('hanya admin yang punya menu Penyimpanan', () => {
     for (const r of ['Admin Warehouse', 'Admin Dept']) expect(TABS[r].some(t => t[0] == 'sys')).toBe(true)
