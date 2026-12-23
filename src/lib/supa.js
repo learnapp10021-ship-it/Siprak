@@ -15,6 +15,7 @@ import { makeSel } from './selectors'
 import { actions } from './actions'
 import { createMasterCache } from './masterCache'
 import { PERM, BIND } from './perm'
+import { cleanMaster } from './utils'
 
 export const TABLES = {
   U: { t: 'users', key: 'id' },
@@ -497,6 +498,24 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
       return { ...r, snap: { ver: ver ?? Date.now(), ...snap } }
     } catch { return r }
   }
+  // Impor master item/stock: satu panggilan set-based di server (nrb_import_master), bukan satu permintaan per baris.
+  // null = fungsi belum ada di database (migrasi belum dijalankan): pemanggil memakai jalur lama.
+  async function importMasterCepat(args) {
+    const rows = args && args[0]
+    if (!Array.isArray(rows) || rows.length > 3000) return { ok: false, rejected: true, err: 'Impor maksimal 3000 baris sekali jalan.' }
+    const ok = rows.filter(r => r && !r.err).map(cleanMaster).filter(r => !r.err)
+    const skip = rows.length - ok.length
+    if (!ok.length) return { ok: false, rejected: true, err: 'Tidak ada baris yang valid.' }
+    if (typeof client.rpc !== 'function') return null
+    const { data, error } = await client.rpc('nrb_import_master', { p_rows: ok.map(({ err, ...r }) => r) })
+    if (error) {
+      if (/nrb_import_master|schema cache|does not exist|Could not find/i.test(error.message || '')) return null
+      return { ok: false, rejected: true, err: error.message || 'Impor gagal.' }
+    }
+    const x = data || {}
+    const msg = `${x.baru || 0} item baru, ${x.ubah || 0} item diperbarui.` + (x.sama ? ` ${x.sama} item tidak berubah.` : '') + (skip ? ` ${skip} baris tidak valid dilewati.` : '')
+    return withSnap({ ok: true, verified: true, msg })
+  }
   const retry = (err, extra) => ({ ok: false, retry: true, err, ...extra })
 
   async function write({ tx, name, args }) {
@@ -505,6 +524,11 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     try {
       const s = await session()
       if (!s) return { ok: false, rejected: true, err: 'Sesi berakhir. Silakan masuk lagi.' }
+
+      if (name === 'importMaster') {
+        const fast = await importMasterCepat(args)
+        if (fast) return fast
+      }
 
       let prior = await getTx(tx)
       if (prior && prior.status === 'OK') return withSnap({ ok: true, verified: true, replay: true, msg: prior.msg && prior.msg[0] !== '{' ? prior.msg : '' })
