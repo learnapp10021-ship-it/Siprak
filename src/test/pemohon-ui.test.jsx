@@ -99,6 +99,11 @@ describe('Menu Pemohon (Admin Dept)', () => {
     fireEvent.change(namaBox, { target: { value: 'Rudi Hartono' } })
     fireEvent.click(within(dlg).getByRole('button', { name: 'Simpan' }))
     await waitFor(() => expect(screen.getByText('Rudi Hartono')).toBeTruthy())
+    // dialog tambah tetap terbuka dengan isian kosong untuk pemohon berikutnya
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(within(screen.getByRole('dialog')).getAllByRole('textbox').map(x => x.value)).toEqual(['', ''])
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Selesai' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     // nonaktifkan
     const baris = screen.getByText('Rudi Hartono').closest('.pm-row')
     fireEvent.click(within(baris).getByRole('button', { name: 'Nonaktifkan' }))

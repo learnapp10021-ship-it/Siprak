@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters, AddBar, Confirm } from '../components/ui'
 import { Dialog } from '../components/Dialog'
@@ -11,12 +11,18 @@ function PemohonSheet({ item, onClose }) {
   const nw = !item
   const [id, setId] = useState(item ? item.id : '')
   const [n, setN] = useState(item ? item.n : '')
+  const idRef = useRef(null)
   const save = async () => {
     const ok = nw
       ? await act('savePemohon', { mode: 'new', id, n, me })
       : await act('savePemohon', { mode: 'edit', id: item.id, n, me })
-    if (ok) onClose()
+    if (!ok) return
+    if (nw) { // tambah: dialog tetap terbuka supaya bisa langsung input pemohon berikutnya
+      setId(''); setN('')
+      idRef.current && idRef.current.focus()
+    } else onClose()
   }
+  const enter = e => { if (e.key === 'Enter') { e.preventDefault(); save() } }
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -24,10 +30,10 @@ function PemohonSheet({ item, onClose }) {
         <h2>{nw ? 'Tambah pemohon' : 'Ubah pemohon'}</h2>
         <div className="f">
           <label>ID pemohon
-            <input value={id} disabled={!nw} onChange={e => setId(e.target.value)} placeholder="Contoh: MT-007 atau NIK" autoCapitalize="characters" maxLength={30} />
+            <input ref={idRef} autoFocus={nw} onKeyDown={enter} value={id} disabled={!nw} onChange={e => setId(e.target.value)} placeholder="Contoh: MT-007 atau NIK" autoCapitalize="characters" maxLength={30} />
           </label>
           <label>Nama pemohon
-            <input value={n} onChange={e => setN(e.target.value)} placeholder="Nama lengkap" maxLength={80} />
+            <input onKeyDown={enter} value={n} onChange={e => setN(e.target.value)} placeholder="Nama lengkap" maxLength={80} />
           </label>
           {!nw ? <p className="hint mut">ID tidak bisa diubah karena dipakai di request dan serah terima. Yang bisa diubah hanya nama.</p> : null}
         </div>
@@ -113,7 +119,7 @@ export function PemohonImportSheet({ onClose }) {
           <button className="btn grow" disabled={!good.length || busy} onClick={go}>
             {busy ? 'Memproses…' : good.length ? `Impor ${good.length} pemohon` : 'Impor'}
           </button>
-          <button className="btn alt" onClick={onClose}>Batal</button>
+          <button className="btn alt" onClick={onClose}>{nw ? 'Selesai' : 'Batal'}</button>
         </div>
       </Dialog>
     </>
