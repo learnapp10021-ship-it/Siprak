@@ -51,10 +51,10 @@ describe('berkas logo dan ikon', () => {
       expect(fs.existsSync(root('public/' + f))).toBe(true)
     }
   })
-  it('logo DBC perusahaan tidak dihapus dari layar login dan layar muat', () => {
+  it('logo DBC tetap ada di layar muat (tidak lagi di bawah form login)', () => {
     expect(fs.existsSync(root('src/assets/logo-dbc.png'))).toBe(true)
     expect(fs.readFileSync(root('index.html'), 'utf8')).toContain('logo-dbc.png')
-    expect(fs.readFileSync(root('src/components/Login.jsx'), 'utf8')).toContain('logo-dbc.png')
+    expect(fs.readFileSync(root('src/components/Login.jsx'), 'utf8')).not.toContain('logo-dbc.png')
   })
 })
 
@@ -62,13 +62,13 @@ describe('penempatan logo', () => {
   beforeEach(() => { window.scrollTo = () => {}; localStorage.clear() })
   afterEach(cleanup)
 
-  it('layar login: simbol NRB di atas judul, logo DBC tetap ada, teks NRB tetap terbaca', async () => {
+  it('layar login: simbol NRB di atas judul, tanpa logo DBC di bawah form, teks NRB tetap terbaca', async () => {
     const { container } = render(<Login signIn={async () => ({ ok: true })} loadUsers={async () => []} />)
     const mark = container.querySelector('img.login-mark')
     expect(mark).toBeTruthy()
     expect(mark.getAttribute('alt')).toBe('') // dekoratif: judul NRB di bawahnya sudah menjelaskan
     expect(screen.getByRole('heading', { name: 'NRB' })).toBeTruthy()
-    expect(screen.getByAltText('DBC, Inspired to Exceed')).toBeTruthy()
+    expect(screen.queryByAltText('DBC, Inspired to Exceed')).toBeNull()
     // urutan: simbol dulu, baru judul
     expect(mark.compareDocumentPosition(container.querySelector('h1.login-t')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

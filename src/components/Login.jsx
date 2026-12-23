@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import logo from '../assets/logo-dbc.png'
 import nrbMark from '../assets/nrb-mark.svg'
 import { useThemeColor } from '../lib/themeColor'
 
@@ -100,7 +99,6 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
           />
         )}
         <button type="submit" className="login-btn" disabled={busy || (signIn && (list === null || !!loadErr))}>{busy ? 'Memeriksa…' : 'Login'}</button>
-        <img className="login-logo" src={logo} width="334" height="167" decoding="async" alt="DBC, Inspired to Exceed" />
       </form>
     </div>
   )

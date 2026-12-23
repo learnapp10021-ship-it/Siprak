@@ -432,7 +432,6 @@ nav button[aria-current=true]{color:var(--brand);border-top-color:var(--brand)}
 @media (hover:hover){
 .login-btn:hover{background:#286090}
 }
-.login-logo{display:block;width:min(250px,72%);height:auto;margin:24px auto 4px}
 .login-err{margin:0 0 16px;padding:10px 12px;border:1px solid #ebccd1;background:#f2dede;color:#a94442;border-radius:4px;font-size:13px}
 .login-note{margin:14px 0 0;text-align:center;font-size:12px;color:#777}
 
@@ -598,7 +597,6 @@ nav button[aria-current=true]{color:var(--brand);border-top-color:var(--brand)}
   .login-card{max-width:340px;padding:22px 22px 16px}
   .login-in{height:40px;min-height:40px;font-size:14px;margin-bottom:14px}
   .login-btn{height:40px;min-height:40px;font-size:14px}
-  .login-logo{width:160px;margin:16px auto 2px}
   .login-note{margin-top:10px;font-size:12px}
   .login-err{margin-bottom:12px;padding:8px 10px;font-size:13px}
 }
