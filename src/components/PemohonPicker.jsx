@@ -45,6 +45,7 @@ export function PemohonPicker({ id, items, value, onChange, invalid, describedBy
   }
   return (
     <div className={'pml' + (invalid ? ' bad' : '')}>
+      <div className="pml-box">
       <input
         id={id} type="search" autoComplete="off" aria-label={`Cari ${label.toLowerCase()}`}
         aria-invalid={invalid ? 'true' : undefined} aria-describedby={describedBy}
@@ -61,6 +62,7 @@ export function PemohonPicker({ id, items, value, onChange, invalid, describedBy
             <i className="pml-c" aria-hidden="true" />
           </button>
         )) : <div className="pml-e">{items.length ? 'Tidak ada pemohon yang cocok.' : 'Belum ada pemohon aktif. Minta Admin Dept menambahkan di menu Pengguna & Pemohon.'}</div>}
+      </div>
       </div>
       {total > out.length ? <div className="pml-m">{total - out.length} nama lain tidak ditampilkan. Ketik untuk mencari.</div> : null}
       <div className={'pml-s' + (cur ? ' ok' : '')} role="status">{cur ? <>Dipilih: <b>{cur.n}</b> ({cur.id})</> : 'Belum dipilih'}</div>
