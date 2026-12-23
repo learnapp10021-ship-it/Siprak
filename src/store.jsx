@@ -63,7 +63,9 @@ const readCache = () => {
   } catch { return null }
 }
 const writeCache = (db, ver) => {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ db, ver })) } catch { /* kuota penuh: abaikan */ }
+  // ST (stok) tidak ikut disimpan agar kuota localStorage cukup; terisi lagi pada sinkronisasi pertama.
+  const { ST, ...inti } = db
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ db: inti, ver })) } catch { /* kuota penuh: abaikan */ }
 }
 
 // Layar muat awal: menjelaskan apa yang terjadi, dan memberi petunjuk bila lambat atau gagal.

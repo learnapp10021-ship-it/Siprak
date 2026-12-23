@@ -74,6 +74,8 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
   // Cache master di perangkat (IndexedDB). masterCache: null = nonaktif (tes); tidak diisi = bawaan per proyek.
   const mcache = masterCache === undefined ? createMasterCache(String((client && client.supabaseUrl) || 'default'), { need: DEFAULT_COLS.M }) : masterCache
   let memMaster = null // { mver, rows } baris master mentah terakhir (seq ikut) yang diketahui sesuai mver itu
+  let memStok = null // { sver, rows } isi tabel stok terakhir
+  let loadedSver = null
   let loadedVer = null // meta.ver pada pemuatan terakhir; dipakai sync() untuk menjawab { same: true } tanpa unduhan
   // ---------- sesi ----------
   async function session() {
@@ -233,11 +235,11 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     return rows
   }
 
-  // Baca satu baris meta: { ver, mver }. ver naik tiap ada perubahan di tabel mana pun, mver hanya saat master berubah.
+  // Baca satu baris meta: { ver, mver, sver }. sver naik saat tabel stok berubah (tidak menaikkan ver). ver naik tiap ada perubahan di tabel mana pun, mver hanya saat master berubah.
   // Selalu dibaca SEBELUM tabel lain: bila data berubah di tengah pembacaan, versi yang tercatat lebih lama dari datanya,
   // sehingga siklus berikutnya memuat ulang (tidak pernah "versi baru, data lama").
   async function readMeta() {
-    const { data, error } = await client.from('meta').select('ver,mver').eq('id', 1).limit(1)
+    const { data, error } = await client.from('meta').select('*').eq('id', 1).limit(1)
     // tabel meta belum ada (database lama): null = mode lama. Galat lain (jaringan, izin) dilempar agar tidak mencampur versi.
     if (error) {
       if (['42P01', 'PGRST205', 'PGRST116'].includes(error.code)) return null
@@ -247,7 +249,8 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     if (!m) return null
     const ver = Number(m.ver)
     const mver = Number(m.mver)
-    return Number.isFinite(ver) && Number.isFinite(mver) ? { ver, mver } : null
+    const sver = m.sver == null ? null : Number(m.sver) // database lama belum punya sver
+    return Number.isFinite(ver) && Number.isFinite(mver) ? { ver, mver, sver } : null
   }
 
   // Baris master mentah: dari memori / cache perangkat bila mver sama, selain itu unduh penuh lalu simpan ke cache.
@@ -269,12 +272,28 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     return rows
   }
 
+  // Tabel stok diisi dari luar aplikasi (rpc stok_impor), hanya dibaca di sini. Diunduh ulang hanya bila sver berubah.
+  // Gagal dibaca tidak boleh menghalangi aplikasi: pakai data terakhir (atau kosong) dan coba lagi di pemuatan berikutnya.
+  async function getStok(meta) {
+    const sv = meta ? meta.sver : null
+    if (sv != null && memStok && memStok.sver === sv) return memStok.rows
+    const rows = []
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await client.from('stok').select('k,stok,smin,smax,at').order('k', { ascending: true }).range(from, from + PAGE - 1)
+      if (error) return memStok ? memStok.rows : []
+      rows.push(...(data || []))
+      if (!data || data.length < PAGE) break
+    }
+    memStok = { sver: sv, rows }
+    return rows
+  }
+
   // Mengembalikan { snap (bentuk sama dengan snapshot Apps Script, tanpa ver), raw, cols, ver, mver }.
   // Tabel selain master selalu dibaca ulang; master hanya bila mver berubah (atau fresh).
   async function readAll({ fresh = false, meta } = {}) {
     const m = meta === undefined ? await readMeta() : meta
     const others = KEYS.filter(k => k !== 'M')
-    const [master, ...parts] = await Promise.all([getMaster(m, fresh), ...others.map(fetchTable)])
+    const [master, stok, ...parts] = await Promise.all([getMaster(m, fresh), getStok(m), ...others.map(fetchTable)])
     const byKey = { M: master }
     others.forEach((k, i) => { byKey[k] = parts[i] })
     const snap = { HP: {} }
@@ -296,7 +315,11 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
         return x
       })
     })
-    if (m) loadedVer = m.ver
+    if (stok.length) snap.ST = stok
+    if (m) {
+      loadedVer = m.ver
+      loadedSver = m.sver
+    }
     return { snap, raw, cols, ver: m ? m.ver : null, mver: m ? m.mver : null }
   }
 
@@ -312,7 +335,7 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     try {
       const meta = await readMeta()
       if (meta) {
-        if (since && since === meta.ver && loadedVer === meta.ver) return { ok: true, same: true }
+        if (since && since === meta.ver && loadedVer === meta.ver && loadedSver === meta.sver) return { ok: true, same: true }
         const { snap } = await readAll({ meta })
         return { ok: true, snap: { ver: meta.ver, ...snap } }
       }

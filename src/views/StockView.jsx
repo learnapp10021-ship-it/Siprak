@@ -3,7 +3,7 @@ import { useApp, newLine } from '../store'
 import { Hd, Empty, Pill, useMore, Filters } from '../components/ui'
 import { StokWaktu } from '../components/StokWaktu'
 import { ImportSheet } from './MasterView'
-import { isBaru, addDays, TODAY } from '../lib/utils'
+import { isBaru, addDays, TODAY, gabungStok } from '../lib/utils'
 import { useMedia } from '../lib/useMedia'
 
 const adaStok = m => String(m.stok ?? '') !== ''
@@ -20,7 +20,8 @@ export function VStk() {
   const [sisa, setSisa] = useState('') // '' | 'ada' | 'habis'
   const key = useDeferredValue(q).trim().toLowerCase()
   // Item sementara (NEW-xxxx, belum ada article number) bukan stock
-  const all = useMemo(() => db.M.filter(m => !isBaru(m.k)), [db.M])
+  const master = useMemo(() => gabungStok(db.M, db.ST), [db.M, db.ST])
+  const all = useMemo(() => master.filter(m => !isBaru(m.k)), [master])
   const kelas = useMemo(() => [...new Set(all.map(m => m.cls).filter(Boolean))].sort(), [all])
   const depts = useMemo(() => [...new Set(all.map(m => m.dept).filter(Boolean))].sort(), [all])
   const l = useMemo(() => {
@@ -40,7 +41,7 @@ export function VStk() {
   return (
     <>
       <Hd t="Katalog Sparepart" s={(l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' item stock dari master'} />
-      <StokWaktu M={db.M} mode={me.role == 'Admin Dept' ? 'impor' : 'lihat'} />
+      <StokWaktu M={master} mode={me.role == 'Admin Dept' ? 'impor' : 'lihat'} />
       {me.role == 'Admin Dept' ? (
         <div className="acts" style={{ gridColumn: '1/-1' }}>
           <button className="btn alt" onClick={() => setImp(true)}>Impor dari Excel</button>

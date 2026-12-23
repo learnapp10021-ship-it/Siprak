@@ -3,7 +3,7 @@ import { useApp } from '../store'
 import { Hd, Empty, Pill, useMore, Filters, AddBar } from '../components/ui'
 import { Dialog } from '../components/Dialog'
 import { StokWaktu } from '../components/StokWaktu'
-import { cleanMaster, parseMaster, parseMasterRows, isBaru, bufDariClass } from '../lib/utils'
+import { cleanMaster, parseMaster, parseMasterRows, isBaru, bufDariClass, gabungStok } from '../lib/utils'
 import { readSheets, cellStr, MAX_ROWS } from '../lib/qad'
 
 const NEW = { k: '', n: '', sat: '', buf: '0', kons: '0', lead: '3', cls: '' }
@@ -115,7 +115,7 @@ export function ImportSheet({ onClose }) {
           buffer dan konsinyasi diturunkan dari Class. Tanpa judul, urutan kolom: <b>Kode, Nama, Satuan, Buffer, Konsinyasi, Lead time (hari), Class</b>
           (Buffer/Konsinyasi isi 1 atau 0, boleh Ya/Tidak). Kode yang sudah ada diperbarui.
         </p>
-        <StokWaktu M={db.M} mode="impor" />
+        <StokWaktu M={gabungStok(db.M, db.ST)} mode="impor" />
         <div className="f">
           <label className="btn alt qad-pick" aria-disabled={busy ? 'true' : undefined}>
             {fr ? 'Pilih file lain' : 'Pilih file Excel'}
@@ -165,7 +165,7 @@ export function VMst() {
   return (
     <>
       <Hd t="Master item" s={db.M.length + ' item. Ketuk untuk mengubah. Kode tidak bisa diubah karena dipakai di request.'} />
-      <StokWaktu M={db.M} />
+      <StokWaktu M={gabungStok(db.M, db.ST)} />
       <AddBar onClick={() => setEd('new')}>+ Tambah item</AddBar>
       <Filters q={q} setQ={setQ} placeholder="Cari kode atau nama barang" active={sat ? 1 : 0}>
         <label>Satuan

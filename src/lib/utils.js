@@ -56,6 +56,20 @@ export const lalu = m => {
 // Waktu impor stock terakhir = stempel `at` terbaru di master (diisi hanya oleh importMaster)
 export const stokTerakhir = M => M.reduce((a, m) => { const t = String(m.at || '').replace(' ', 'T'); return t > a ? t : a }, '')
 
+// Gabungkan tabel stok (db.ST) ke baris master untuk ditampilkan. Bila master juga punya stok (impor lewat aplikasi),
+// yang stempel waktunya lebih baru yang dipakai. Hasilnya hanya untuk tampilan, tidak ditulis balik.
+export const gabungStok = (M, ST) => {
+  if (!ST || !ST.length) return M
+  const by = new Map(ST.map(s => [s.k, s]))
+  const waktu = x => String(x || '').replace(' ', 'T')
+  return M.map(m => {
+    const s = by.get(m.k)
+    if (!s || String(s.stok ?? '') === '') return m
+    if (String(m.stok ?? '') !== '' && waktu(m.at) > waktu(s.at)) return m
+    return { ...m, stok: String(s.stok), at: waktu(s.at) > waktu(m.at) ? s.at : m.at }
+  })
+}
+
 // "2026-11" -> "Nov 2026"
 export const monthLabel = ym => (ym ? BLN[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4) : '')
 
