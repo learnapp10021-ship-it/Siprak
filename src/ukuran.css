@@ -31,3 +31,6 @@
 
 .login-uk{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;font-size:var(--fs-sm,13px);color:var(--nf-mut,#667)}
 .login-uk .usw{margin-right:0}
+
+.cfm-g{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cfm-g .cfm-no{min-width:72px}

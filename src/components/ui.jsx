@@ -41,24 +41,18 @@ export const Empty = ({ children }) => <div className="empty">{children}</div>
 export const Srl = ({ children, ...p }) => <div className="srl" {...p}>{children}</div>
 
 // Tombol dua ketukan: ketukan pertama minta konfirmasi, kedua menjalankan.
+// Aksi yang tidak bisa dibatalkan: klik pertama memunculkan pilihan jelas "Yakin? Ya, lanjutkan" dan "Tidak".
+// Tanpa batas waktu (tidak hilang sendiri), Esc = Tidak, dan fokus pindah ke "Tidak" agar salah ketuk tidak menjalankan aksi.
 export function Confirm({ onConfirm, className = 'btn bad', children }) {
   const [armed, setArmed] = useState(false)
-  const t = useRef()
-  useEffect(() => () => clearTimeout(t.current), [])
-  const click = () => {
-    if (!armed) {
-      setArmed(true)
-      t.current = setTimeout(() => setArmed(false), 4000)
-      return
-    }
-    clearTimeout(t.current)
-    setArmed(false)
-    onConfirm()
-  }
+  const no = useRef()
+  useEffect(() => { if (armed && no.current) no.current.focus() }, [armed])
+  if (!armed) return <button className={className} onClick={() => setArmed(true)}>{children}</button>
   return (
-    <button className={className + (armed ? ' cfm' : '')} onClick={click}>
-      {armed ? 'Yakin? Ketuk lagi' : children}
-    </button>
+    <span className="cfm-g" role="group" aria-label="Konfirmasi" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setArmed(false) } }}>
+      <button className={className + ' cfm'} onClick={() => { setArmed(false); onConfirm() }}>Yakin? Ya, lanjutkan</button>
+      <button ref={no} type="button" className="btn alt cfm-no" onClick={() => setArmed(false)}>Tidak</button>
+    </span>
   )
 }
 

@@ -144,7 +144,8 @@ export function AppProvider({ children, initialUi: init }) {
     const kind = k === true || k === 'err' ? 'err' : k === 'info' ? 'info' : 'ok'
     clearTimeout(timer.current)
     setToastS({ text, kind, bad: kind == 'err', show: true })
-    const ms = kind == 'err' ? 8000 : kind == 'info' ? 6000 : 3600
+    // Cukup lama untuk dibaca pelan (pengguna berusia): dasar + tambahan menurut panjang teks; ketuk untuk menutup lebih awal
+    const ms = (kind == 'err' ? 12000 : kind == 'info' ? 9000 : 5000) + Math.min(String(text || '').length, 200) * 40
     timer.current = setTimeout(() => setToastS(t => ({ ...t, show: false })), ms)
   }, [])
   const dismissToast = useCallback(() => {

@@ -47,7 +47,7 @@ describe('Serah terima per penerima', () => {
     const btn = await screen.findByRole('button', { name: /^Serahkan \d+ barang ke / })
     expect(btn.textContent).toContain(nama.split(' ')[0])
     fireEvent.click(btn) // ketukan pertama: minta konfirmasi
-    fireEvent.click(await screen.findByRole('button', { name: /Yakin\? Ketuk lagi/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Yakin\? Ya, lanjutkan/ }))
     await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Daftar penerima' })).getAllByRole('option').length).toBe(n0 - 1), { timeout: 3000 })
     expect(within(screen.getByRole('listbox', { name: 'Daftar penerima' })).queryByText(nama)).toBeNull()
   })
