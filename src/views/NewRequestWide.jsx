@@ -10,6 +10,18 @@ import './nrw.css'
 const FIELDS = ['kode', 'nama', 'um', 'qty', 'datang', 'pakai']
 const Err = ({ id, m }) => (m ? <span className="hint" id={id} aria-hidden="true">{m}</span> : null)
 const bad = (m, id) => (m ? { 'aria-invalid': 'true', 'aria-describedby': id } : {})
+// Pilihan tanggal cepat (satu klik) di bawah kolom tanggal; tanggal tetap bisa diketik/dipilih manual.
+const Cepat = ({ opts, value, onPick, label }) => (
+  <div className="qd" role="group" aria-label={label}>
+    {opts.map(([t, v]) => <button type="button" key={t} aria-pressed={value === v} onClick={() => onPick(v)}>{t}</button>)}
+  </div>
+)
+// Enter di kolom isian pindah ke kolom berikutnya (seperti mengisi formulir AppSheet); Ctrl+Enter mengajukan.
+const lanjut = (idBerikut, e) => {
+  if (e.key !== 'Enter' || e.ctrlKey || e.metaKey) return
+  const n = document.getElementById(idBerikut)
+  if (n) { e.preventDefault(); n.focus() }
+}
 const Seg = ({ label, value, opts, onChange }) => (
   <div className="fld">
     <span className="fld-l">{label}</span>
@@ -25,11 +37,16 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
   const rows = f.map(x => ({ x, e: lineErrors(sel, x), m: !x.baru && x.kode ? sel.mi(x.kode) : null }))
   const lengkap = rows.filter(r => !Object.keys(r.e).length).length
   const msgs = tried ? rows.flatMap((r, i) => FIELDS.concat(['tipe', 'urgent', 'spek', 'mesin', 'ket']).filter(k => r.e[k]).map(k => `Baris ${i + 1}: ${r.e[k]}`)) : []
-  const add = () => setUi(st => ({ draft: [...st.draft, newLine()] }))
+  const add = () => {
+    const baru = f.length
+    setUi(st => ({ draft: [...st.draft, newLine()] }))
+    setTimeout(() => { const el = document.getElementById(`nr-${baru}-kode`); if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }) } }, 60)
+  }
+  const kunci = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save('Menunggu Approval') } }
   return (
     <>
       <Hd t="Buat request" s="Isi barang, lalu ajukan ke atasan" />
-      <div className="nrw">
+      <div className="nrw" onKeyDown={kunci}>
         <div className="nrw-main">
           {pm ? (
             <section className={'nrp' + (pm.err ? ' bad' : '')} aria-label="Pemohon">
@@ -72,7 +89,7 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
                   ) : (
                     <div className="fld c8">
                       <label htmlFor={id('kode')}>Barang</label>
-                      <ItemPicker id={id('kode')} label={`Barang, baris ${i + 1}`} items={db.M} value={x.kode} onChange={v => set(i, 'kode', v)} invalid={!!E.kode} describedBy={E.kode ? id('kode') + '-e' : undefined} />
+                      <ItemPicker id={id('kode')} label={`Barang, baris ${i + 1}`} items={db.M} value={x.kode} onChange={v => set(i, 'kode', v)} onPicked={() => setTimeout(() => document.getElementById(id('qty'))?.focus(), 30)} invalid={!!E.kode} describedBy={E.kode ? id('kode') + '-e' : undefined} />
                       <Err id={id('kode') + '-e'} m={E.kode} />
                     </div>
                   )}
@@ -93,7 +110,7 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
                   ) : null}
                   <div className="fld c3">
                     <label htmlFor={id('qty')}>Jumlah</label>
-                    <input id={id('qty')} type="number" min="0" step="any" inputMode="decimal" value={x.qty} onChange={ev => set(i, 'qty', ev.target.value)} {...bad(E.qty, id('qty') + '-e')} />
+                    <input id={id('qty')} type="number" min="0" step="any" inputMode="decimal" value={x.qty} onChange={ev => set(i, 'qty', ev.target.value)} onKeyDown={ev => lanjut(id('datang'), ev)} {...bad(E.qty, id('qty') + '-e')} />
                     <Err id={id('qty') + '-e'} m={E.qty} />
                     <StokCek m={m} qty={x.qty} />
                   </div>
@@ -108,13 +125,16 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
                   </div>
                   <div className="fld c3">
                     <label htmlFor={id('datang')}>Tanggal butuh</label>
-                    <input id={id('datang')} type="date" min={TODAY} value={x.datang} onChange={ev => set(i, 'datang', ev.target.value)} {...bad(E.datang, id('datang') + '-e')} />
+                    <input id={id('datang')} type="date" min={TODAY} value={x.datang} onChange={ev => set(i, 'datang', ev.target.value)} onKeyDown={ev => lanjut(id('pakai'), ev)} {...bad(E.datang, id('datang') + '-e')} />
+                    <Cepat label="Pilih tanggal butuh cepat" value={x.datang} onPick={v => set(i, 'datang', v)}
+                      opts={[...(m && +m.lead > 0 ? [['Lead time', min]] : []), ['+3 hari', addDays(TODAY, 3)], ['+1 mgg', addDays(TODAY, 7)], ['+2 mgg', addDays(TODAY, 14)]]} />
                     {(m || x.baru) && !E.datang ? (x.datang && x.datang < min ? <span className="hint" style={{ color: 'var(--warn, #9a6700)' }}>Lebih cepat dari lead time normal ({m ? m.lead : 0} hari, sekitar {D(min)}). Tetap bisa diajukan, kedatangan bisa terlambat.</span> : <span className="hint mut">Lead time normal sekitar {D(min)}, tanggal bisa diubah</span>) : null}
                     <Err id={id('datang') + '-e'} m={E.datang} />
                   </div>
                   <div className="fld c3">
                     <label htmlFor={id('pakai')}>Tanggal pakai {nonBuf ? '(wajib)' : '(opsional)'}</label>
-                    <input id={id('pakai')} type="date" value={x.pakai} onChange={ev => set(i, 'pakai', ev.target.value)} {...bad(E.pakai, id('pakai') + '-e')} />
+                    <input id={id('pakai')} type="date" value={x.pakai} onChange={ev => set(i, 'pakai', ev.target.value)} onKeyDown={ev => lanjut(id('mesin'), ev)} {...bad(E.pakai, id('pakai') + '-e')} />
+                    {x.datang ? <Cepat label="Pilih tanggal pakai cepat" value={x.pakai} onPick={v => set(i, 'pakai', v)} opts={[['Sama dgn butuh', x.datang], ['+1 mgg', addDays(x.datang, 7)]]} /> : null}
                     <Err id={id('pakai') + '-e'} m={E.pakai} />
                   </div>
                   <Seg label="Type" value={x.tipe || 'Local'} opts={TIPE} onChange={v => set(i, 'tipe', v)} />
@@ -167,6 +187,7 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
           <div className="nrw-act" role="group" aria-label="Simpan request">
             <button className="btn" onClick={() => save('Menunggu Approval')}>Ajukan ke atasan</button>
             <button className="btn alt" onClick={() => save('Draft')}>Simpan draft</button>
+            <small className="mut nrw-kbd">Pintasan: Enter = kolom berikutnya, Ctrl+Enter = ajukan</small>
           </div>
         </aside>
       </div>

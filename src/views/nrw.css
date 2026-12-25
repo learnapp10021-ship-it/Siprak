@@ -65,3 +65,10 @@
 .ipk-s{font-weight:500}.ipk-s.ok{color:var(--ok)}.ipk-s.bad{color:var(--bad)}
 .stok-mini{margin:0 0 8px;font-size:12px;line-height:18px}.stok-mini b{font-weight:500;color:var(--ink)}
 .hint.stok-w{display:block;margin-top:4px;color:var(--warn);font-size:12px;line-height:16px}
+
+/* Isian cepat: pilihan tanggal satu klik */
+.qd{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#app main .qd button{display:inline-flex;align-items:center;width:auto;min-height:26px;padding:2px 9px;margin:0;border:1px solid var(--nf-line);border-radius:999px;background:var(--paper);color:inherit;font:inherit;font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap}
+#app main .qd button:hover{border-color:var(--accent)}
+#app main .qd button[aria-pressed=true]{border-color:var(--accent);background:var(--nf-soft);font-weight:500}
+.nrw-kbd{display:block;text-align:center;margin-top:8px;font-size:12px}
