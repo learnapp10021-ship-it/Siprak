@@ -5,9 +5,12 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import './styles.css'
 import './nrb.css'
 import './enterprise.css'
+import './ukuran.css'
 import { applyTema, getTema } from './lib/theme'
+import { applyUkuran, getUkuran } from './lib/ukuran'
 
 applyTema(getTema())
+applyUkuran(getUkuran())
 
 // Pilih fokus input angka saat diklik (perilaku sama dengan versi HTML)
 document.addEventListener('focusin', e => {

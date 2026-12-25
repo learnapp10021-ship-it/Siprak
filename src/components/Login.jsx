@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import nrbMark from '../assets/nrb-mark.svg'
 import { useThemeColor } from '../lib/themeColor'
+import { UkuranSwitch } from './UkuranSwitch'
 
 const ORDER = ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']
 
@@ -100,6 +101,7 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
         )}
         <button type="submit" className="login-btn" disabled={busy || (signIn && (list === null || !!loadErr))}>{busy ? 'Memeriksa…' : 'Login'}</button>
       </form>
+      <div className="login-uk"><span>Ukuran huruf</span><UkuranSwitch terang /></div>
     </div>
   )
 }

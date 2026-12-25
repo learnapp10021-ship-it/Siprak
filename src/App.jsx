@@ -1,6 +1,7 @@
 import { Suspense, startTransition, useEffect, useMemo } from 'react'
 import { AppProvider, TABS, useApp, useStatus } from './store'
 import { ThemeSwitch } from './components/ThemeSwitch'
+import { UkuranSwitch } from './components/UkuranSwitch'
 import { Drawer, UserSheet, PicSheet, DetailSheet, HelpSheet } from './components/Overlays'
 import { SaveBar } from './components/SaveBar'
 import { StorageAlert } from './components/StorageAlert'
@@ -86,6 +87,7 @@ export function Shell() {
             {hamCnt ? <span className="bdg ham-bdg">{hamCnt}</span> : null}
           </button>
           <div style={{ flex: 1 }}><h1><img className="brand-mark" src={nrbMark} width="26" height="26" alt="" decoding="async" />NRB{!remote && <span className="demo-tag" title="Mode demo: data contoh, tidak tersimpan">DEMO</span>}</h1><small>{me.n}, {me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}{sync.pending ? ' · menyimpan…' : sync.err ? ' · offline' : ''}</small></div>
+          <div className="hd-ukuran"><UkuranSwitch /></div>
           <div className="hd-tema"><ThemeSwitch /></div>
           <div className="hd-dsk">
             <button type="button" className="hd-btn" onClick={() => setUi({ eu: me.id, self: true, menu: false })}>

@@ -5,6 +5,7 @@ import { Dialog } from './Dialog'
 import { D, TODAY, days, dayDiff, disp } from '../lib/utils'
 import { DEPT } from '../config'
 import { ThemeSwitch } from './ThemeSwitch'
+import { UkuranSwitch } from './UkuranSwitch'
 
 const age = w => (w >= 7 ? 't-bad' : w >= 3 ? 't-warn' : 't-gray')
 
@@ -23,6 +24,7 @@ export function Drawer({ cnt }) {
           </button>
         ))}
         <div className="mi-tema"><span>Tema tampilan</span><ThemeSwitch inline /></div>
+        <div className="mi-tema"><span>Ukuran huruf</span><UkuranSwitch terang /></div>
         <button className="mi" onClick={() => setUi({ help: true, menu: false })}>Cara pakai</button>
         <button className="mi" onClick={() => setUi({ eu: me.id, self: true, menu: false })}>Profil saya</button>
         <button className="mi mi-out" onClick={logout}>Keluar</button>

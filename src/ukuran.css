@@ -1,0 +1,33 @@
+/* Ukuran huruf dan kontrol untuk pengguna berusia / layar jauh. Dimuat paling akhir; hanya mengubah variabel ukuran + kejelasan fokus.
+   biasa = tampilan padat bawaan enterprise.css (tidak diubah). */
+:root[data-ukuran=besar]{--fs-cap:13.5px;--fs-sm:14.5px;--fs-md:16px;--fs-lg:17px;--fs-title:21px;--fs-kpi:25px;--ctl:44px;--ctl-sm:36px;--cy:11px;--cx:14px;--side:244px}
+:root[data-ukuran=xl]{--fs-cap:15px;--fs-sm:16.5px;--fs-md:18px;--fs-lg:19px;--fs-title:24px;--fs-kpi:28px;--ctl:52px;--ctl-sm:42px;--cy:13px;--cx:17px;--side:264px}
+@media(pointer:coarse){
+  :root[data-ukuran=besar]{--ctl:48px;--ctl-sm:40px}
+  :root[data-ukuran=xl]{--ctl:56px;--ctl-sm:46px}
+}
+:root[data-ukuran=besar] body,:root[data-ukuran=xl] body{line-height:1.5}
+/* Fokus keyboard lebih tebal dan jelas */
+:root[data-ukuran=besar] :focus-visible,:root[data-ukuran=xl] :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* Isi tabel, tombol, kolom isian, dan menu mengikuti ukuran dasar */
+:root[data-ukuran=besar] #app button,:root[data-ukuran=xl] #app button,:root[data-ukuran=besar] #app input,:root[data-ukuran=xl] #app input,:root[data-ukuran=besar] #app select,:root[data-ukuran=xl] #app select,:root[data-ukuran=besar] #app textarea,:root[data-ukuran=xl] #app textarea{font-size:var(--fs-md)}
+:root[data-ukuran=besar] #app table,:root[data-ukuran=xl] #app table,:root[data-ukuran=besar] #app td,:root[data-ukuran=xl] #app td,:root[data-ukuran=besar] #app th,:root[data-ukuran=xl] #app th{font-size:var(--fs-md)}
+:root[data-ukuran=besar] #app nav button,:root[data-ukuran=xl] #app nav button{min-height:var(--ctl)}
+
+/* Label isian, petunjuk, dan teks kecil tidak boleh tertinggal di ukuran kecil */
+:root[data-ukuran=besar] #app label,:root[data-ukuran=xl] #app label,:root[data-ukuran=besar] #app .hint,:root[data-ukuran=xl] #app .hint,:root[data-ukuran=besar] #app small,:root[data-ukuran=xl] #app small,:root[data-ukuran=besar] #app .fld-l,:root[data-ukuran=xl] #app .fld-l{font-size:var(--fs-sm)}
+
+/* Tombol pilih ukuran */
+.usw{display:inline-flex;border:1px solid rgba(255,255,255,.45);border-radius:6px;overflow:hidden;flex:none;margin-right:10px}
+.usw button{font:inherit;font-weight:600;line-height:1.1;min-width:40px;min-height:36px;padding:4px 10px;background:none;border:0;color:inherit;cursor:pointer}
+.usw button+button{border-left:1px solid rgba(255,255,255,.45)}
+.usw button:nth-child(1){font-size:13px}.usw button:nth-child(2){font-size:16px}.usw button:nth-child(3){font-size:19px}
+.usw button[aria-pressed=true]{background:rgba(255,255,255,.22)}
+.usw.terang{border-color:var(--nf-line,#c9ced6);color:inherit}
+.usw.terang button+button{border-left-color:var(--nf-line,#c9ced6)}
+.usw.terang button[aria-pressed=true]{background:var(--accent,#005cb2);color:#fff}
+.hd-ukuran{display:none}
+@media (min-width:1024px){.hd-ukuran{display:block}}
+
+.login-uk{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;font-size:var(--fs-sm,13px);color:var(--nf-mut,#667)}
+.login-uk .usw{margin-right:0}
