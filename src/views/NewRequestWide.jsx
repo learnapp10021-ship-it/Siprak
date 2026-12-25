@@ -108,8 +108,8 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
                   </div>
                   <div className="fld c3">
                     <label htmlFor={id('datang')}>Tanggal butuh</label>
-                    <input id={id('datang')} type="date" min={min} value={x.datang} onChange={ev => set(i, 'datang', ev.target.value)} {...bad(E.datang, id('datang') + '-e')} />
-                    {(m || x.baru) && !E.datang ? <span className="hint mut">Paling cepat {D(min)}</span> : null}
+                    <input id={id('datang')} type="date" min={TODAY} value={x.datang} onChange={ev => set(i, 'datang', ev.target.value)} {...bad(E.datang, id('datang') + '-e')} />
+                    {(m || x.baru) && !E.datang ? (x.datang && x.datang < min ? <span className="hint" style={{ color: 'var(--warn, #9a6700)' }}>Lebih cepat dari lead time normal ({m ? m.lead : 0} hari, sekitar {D(min)}). Tetap bisa diajukan, kedatangan bisa terlambat.</span> : <span className="hint mut">Lead time normal sekitar {D(min)}, tanggal bisa diubah</span>) : null}
                     <Err id={id('datang') + '-e'} m={E.datang} />
                   </div>
                   <div className="fld c3">

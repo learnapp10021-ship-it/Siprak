@@ -35,8 +35,8 @@ export const lineErrors = (sel, x) => {
   } else if (!m) return { kode: 'Pilih barang di setiap baris.' }
   const nm = x.baru ? rap(x.nama) || 'Barang baru' : m.n
   if (!(+x.qty > 0) || !isFinite(+x.qty)) e.qty = 'Jumlah harus lebih dari 0.'
-  const min = x.baru ? TODAY : addDays(TODAY, +m.lead)
-  if (!x.datang || x.datang < min) e.datang = `${nm}: tgl butuh paling cepat ${D(min)}.`
+  // Tgl butuh bebas diubah (mis. lebih cepat dari lead time normal); hanya tidak boleh sebelum hari ini. Lead time jadi saran/peringatan di layar.
+  if (!x.datang || x.datang < TODAY) e.datang = `${nm}: tgl butuh tidak boleh sebelum hari ini (${D(TODAY)}).`
   if ((x.baru || m.buf == '0') && !x.pakai) e.pakai = `${nm}: tgl pakai wajib untuk barang non buffer.`
   else if (x.pakai && x.pakai < x.datang) e.pakai = `${nm}: tgl pakai tidak boleh sebelum tgl butuh.`
   if (x.tipe && !TIPE.includes(x.tipe)) e.tipe = 'Pilih Local atau Import.'
@@ -322,6 +322,16 @@ export const actions = {
     if (!l) return { err: 'SRL tidak ditemukan.' }
     l.ro = String(ro || '').trim()
     return { ok: l.ro ? `No. RO ${l.ro} disimpan di ${no}.` : `No. RO di ${no} dikosongkan.` }
+  },
+
+  // Estimasi datang SRL boleh diubah kapan saja oleh Admin Dept pemilik SRL (mis. jadwal supplier bergeser); kosong = hapus
+  setEstSrl(sel, d, { no, est }) {
+    const l = d.L.find(x => x.no == no)
+    if (!l) return { err: 'SRL tidak ditemukan.' }
+    const e = String(est || '').trim()
+    if (e && !/^\d{4}-\d{2}-\d{2}$/.test(e)) return { err: 'Tanggal estimasi tidak valid.' }
+    l.est = e
+    return { ok: e ? `Estimasi datang ${no} diubah ke ${D(e)}.` : `Estimasi datang ${no} dikosongkan.` }
   },
 
   tutup(sel, d, id, alasan) {

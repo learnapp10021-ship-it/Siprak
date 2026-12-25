@@ -222,11 +222,23 @@ function RoSrl({ no }) {
   const l = db.L.find(x => x.no == no)
   const [edit, setEdit] = useState(false)
   const [v, setV] = useState('')
+  const [ee, setEe] = useState(false)
+  const [ev, setEv] = useState('')
   if (!l) return null
+  if (ee) return (
+    <div className="acts">
+      <input type="date" value={ev} onChange={e => setEv(e.target.value)} aria-label={'Estimasi datang ' + no} />
+      <button type="button" className="eb sm" onClick={async () => { if (await act('setEstSrl', { no, est: ev })) setEe(false) }}>Simpan</button>
+      <button type="button" className="eb sm" onClick={() => setEe(false)}>Batal</button>
+    </div>
+  )
   if (!edit) return (
     <small className="mut ro-srl">
       {l.ro ? 'No. RO ' + l.ro + ' ' : ''}
       <button type="button" className="lnk" onClick={() => { setV(l.ro || ''); setEdit(true) }}>{l.ro ? 'Ubah RO' : '+ No. RO'}</button>
+      {' '}
+      {l.est ? 'Est. ' + D(l.est) + ' ' : ''}
+      <button type="button" className="lnk" onClick={() => { setEv(l.est || ''); setEe(true) }}>{l.est ? 'Ubah estimasi' : '+ Estimasi'}</button>
     </small>
   )
   return (

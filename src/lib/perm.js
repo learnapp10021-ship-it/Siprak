@@ -54,6 +54,7 @@ export const PERM = {
     const l = d.L.find(x => x.no == (args[0] || {}).no)
     return a.role === 'Admin Dept' && l && l.dept === a.dept ? '' : 'SRL ini bukan di departemen Anda.'
   },
+  setEstSrl: (a, args, d) => PERM.setRoSrl(a, args, d),
   tutup(a, args, d, sel) {
     const k = sel.KN(args[0])
     return a.role === 'Admin Dept' && k && k.dept === a.dept ? '' : 'Konsolidasi ini bukan di departemen Anda.'
