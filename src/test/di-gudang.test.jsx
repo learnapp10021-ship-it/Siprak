@@ -37,7 +37,7 @@ describe('Barang di warehouse', () => {
   describe('di layar', () => {
     beforeEach(() => { localStorage.clear(); window.scrollTo = () => {}; window.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }) })
     afterEach(cleanup)
-    it('dibuka dari menu, bisa dicari, dan pesan WA berisi nama serta barangnya', async () => {
+    it('dibuka dari menu, bisa dicari, dan hanya untuk mengecek (tanpa tombol WA atau aksi lain)', async () => {
       const c = render(<AppProvider><Shell /></AppProvider>).container
       const s = await waitFor(() => { const e = c.querySelector('.login select'); expect(e).toBeTruthy(); return e })
       fireEvent.change(s, { target: { value: 'yani.admin' } }); fireEvent.click(c.querySelector('.login button[type=submit]'))
@@ -45,8 +45,10 @@ describe('Barang di warehouse', () => {
       fireEvent.click(b)
       await screen.findByRole('heading', { name: 'Di warehouse' })
       const g = siapDiambil(db, sel, yani.dept)[0]
-      const a = await screen.findByRole('link', { name: `Kabari ${g.nama} lewat WhatsApp` })
-      expect(decodeURIComponent(a.href)).toContain(g.items[0].n)
+      const li = await waitFor(() => { const e = [...c.querySelectorAll('main li')].find(x => x.textContent.includes(g.items[0].n) && x.textContent.includes(g.nama)); expect(e).toBeTruthy(); return e })
+      expect(li.textContent).toMatch(/Siap diambil|Datang sebagian/)
+      expect(c.querySelector('main a')).toBeNull()
+      expect(c.querySelectorAll('main li button').length).toBe(0)
       fireEvent.change(screen.getByLabelText('Cari pemohon, barang, atau SRL'), { target: { value: 'tidakadabarangini' } })
       await screen.findByText('Tidak ada yang cocok.')
     })

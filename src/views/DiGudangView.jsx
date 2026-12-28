@@ -1,14 +1,12 @@
-// Admin Dept: barang departemennya yang sudah ada di warehouse. "Siap diambil" dikelompokkan per pemohon supaya mudah dikabari,
-// "Sudah diambil" adalah bukti serah terima terakhir. Hanya membaca; pencatatan tetap dilakukan Admin Warehouse.
+// Admin Dept: barang departemennya yang sudah ada di warehouse. "Belum diambil" diurutkan dari yang paling lama,
+// "Sudah diambil" adalah riwayat serah terima terakhir. Hanya untuk mengecek status; pencatatan tetap dilakukan Admin Warehouse.
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useApp } from '../store'
-import { Empty, Hd, Pill, TabStatus, copyText, useMore } from '../components/ui'
+import { Empty, Hd, Pill, TabStatus, useMore } from '../components/ui'
 import { D, TODAY, addDays, days } from '../lib/utils'
 import './gudang.css'
 
 const HARI = 30 // "Sudah diambil" menampilkan serah terima selama ini
-const usia = w => (w >= 7 ? 't-bad' : w >= 3 ? 't-warn' : 't-gray')
-const lamaTeks = w => (w > 0 ? w + ' hari di gudang' : 'Tiba hari ini')
 
 export function siapDiambil(db, sel, dept) {
   const m = new Map()
@@ -35,62 +33,46 @@ export function sudahDiambil(db, sel, dept) {
 }
 
 const srl = no => (/^SRL/i.test(no) ? no : 'SRL ' + no)
-const pesan = g => `Halo ${g.nama}, barang Anda sudah siap diambil di Warehouse:\n${g.items.map(x => `- ${x.n} (${x.kode}): ${x.siap} ${x.sat}, ${srl(x.srl)}`).join('\n')}`
+
+// Status satu barang dalam kata sederhana: [warna, label, keterangan]
+const status = i => (i.siap + i.ambil >= i.qty
+  ? ['t-ok', 'Siap diambil', i.ambil ? `${i.ambil} sudah diambil` : '']
+  : ['t-warn', 'Datang sebagian', `Dipesan ${i.qty}${i.ambil ? `, ${i.ambil} sudah diambil` : ''}`])
 
 export function VGdg() {
-  const { db, sel, me, toast } = useApp()
+  const { db, sel, me } = useApp()
   const [tb, setTb] = useState('')
   const [q, setQ] = useState('')
   const key = useDeferredValue(q).trim().toLowerCase()
-  const siap = useMemo(() => siapDiambil(db, sel, me.dept), [db, sel, me.dept])
+  const siap = useMemo(() => siapDiambil(db, sel, me.dept).flatMap(g => g.items.map(i => ({ ...i, ke: g.nama }))).sort((a, b) => b.w - a.w), [db, sel, me.dept])
   const ambil = useMemo(() => sudahDiambil(db, sel, me.dept), [db, sel, me.dept])
-  const kena = (...t) => !key || t.join(' ').toLowerCase().includes(key)
-  // Nama pemohon cocok: tampilkan semua barangnya; selain itu hanya barang yang cocok
-  const g = siap.map(x => (kena(x.nama) ? x : { ...x, items: x.items.filter(i => kena(i.n, i.kode, i.req, i.srl)) })).filter(x => x.items.length)
-  const h = ambil.filter(x => kena(x.ke, x.n, x.kode, x.req, x.srl))
-  const [gv, gMore] = useMore(g, 12)
-  const [hv, hMore] = useMore(h, 25)
-  const nSiap = siap.reduce((a, x) => a + x.items.length, 0)
+  const l = (tb ? ambil : siap).filter(x => !key || [x.ke, x.n, x.kode, x.req, x.srl].join(' ').toLowerCase().includes(key))
+  const [vis, more] = useMore(l, 25)
   return (
     <>
-      <Hd t="Di warehouse" s={tb ? `Serah terima ${HARI} hari terakhir.` : 'Barang yang sudah tiba dan menunggu diambil. Kabari pemohonnya.'} />
-      <TabStatus label="Status barang" value={tb} onChange={setTb} opts={[['', 'Siap diambil', nSiap], ['ambil', 'Sudah diambil', ambil.length]]} />
+      <Hd t="Di warehouse" s={tb ? `Barang yang sudah diambil, ${HARI} hari terakhir.` : 'Barang yang sudah tiba di warehouse dan belum diambil.'} />
+      <TabStatus label="Status barang" value={tb} onChange={setTb} opts={[['', 'Belum diambil', siap.length], ['ambil', 'Sudah diambil', ambil.length]]} />
       <input className="cr" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari pemohon, barang, atau SRL" aria-label="Cari pemohon, barang, atau SRL" />
-      {tb ? (
-        hv.length ? (
-          <section className="row gd" aria-label="Sudah diambil">
-            <ul>
-              {hv.map(x => (
-                <li key={x.id}>
-                  <div><b>{x.n}</b><small className="mut">{x.kode}, {x.req}, {srl(x.srl)}</small></div>
-                  <span className="gd-q">{x.qty} {x.sat}</span>
-                  <span className="gd-s"><b>{x.ke}</b><small className="mut">{D(x.tgl)}</small></span>
+      {vis.length ? (
+        <div className="row gd">
+          <div className="gd-r gd-t" aria-hidden="true"><span>Barang</span><span>Pemohon</span><span>Jumlah</span><span>Status</span><span>{tb ? 'Diambil' : 'Tiba'}</span></div>
+          <ul aria-label={tb ? 'Sudah diambil' : 'Belum diambil'}>
+            {vis.map(x => {
+              const [t, lb, ket] = tb ? ['t-gray', 'Sudah diambil', ''] : status(x)
+              return (
+                <li key={x.id} className="gd-r">
+                  <div className="gd-b"><b>{x.n}</b><small className="mut">{x.kode}, {x.req}, {srl(x.srl)}</small></div>
+                  <span className="gd-p">{x.ke}</span>
+                  <b className="gd-q">{tb ? x.qty : x.siap} {x.sat}</b>
+                  <span className="gd-s"><Pill t={t}>{lb}</Pill>{ket ? <small className="mut">{ket}</small> : null}</span>
+                  <span className="gd-w">{D(tb ? x.tgl : x.tiba)}{tb ? null : <small className={x.w >= 7 ? 'lama' : 'mut'}>{x.w > 0 ? x.w + ' hari lalu' : 'Hari ini'}</small>}</span>
                 </li>
-              ))}
-            </ul>
-          </section>
-        ) : <Empty>{key ? 'Tidak ada yang cocok.' : `Belum ada barang yang diambil dalam ${HARI} hari terakhir.`}</Empty>
-      ) : gv.length ? gv.map(x => (
-        <section className="row gd" key={x.id} aria-label={'Barang ' + x.nama}>
-          <div className="gd-h">
-            <div><b>{x.nama}</b><small className="mut">{x.items.length} barang siap diambil</small></div>
-            <div className="gd-a">
-              <button type="button" className="btn alt" onClick={() => copyText(pesan(x), toast)} aria-label={'Salin pesan untuk ' + x.nama}>Salin pesan</button>
-              <a className="btn alt" target="_blank" rel="noopener" href={'https://wa.me/?text=' + encodeURIComponent(pesan(x))} aria-label={'Kabari ' + x.nama + ' lewat WhatsApp'}>Kabari via WA</a>
-            </div>
-          </div>
-          <ul>
-            {x.items.map(i => (
-              <li key={i.id}>
-                <div><b>{i.n}</b><small className="mut">{i.kode}, {i.req}, {srl(i.srl)}</small></div>
-                <span className="gd-q"><b>{i.siap} {i.sat}</b><small className="mut">{i.siap + i.ambil >= i.qty ? (i.ambil ? `${i.ambil} sudah diambil` : 'lengkap') : `dari ${i.qty} dipesan`}</small></span>
-                <span className="gd-s"><Pill t={usia(i.w)}>{lamaTeks(i.w)}</Pill><small className="mut">Tiba {D(i.tiba)}</small></span>
-              </li>
-            ))}
+              )
+            })}
           </ul>
-        </section>
-      )) : <Empty>{key ? 'Tidak ada yang cocok.' : 'Belum ada barang yang menunggu diambil. Barang muncul di sini begitu Admin Warehouse mencatat kedatangannya.'}</Empty>}
-      {tb ? hMore : gMore}
+        </div>
+      ) : <Empty>{key ? 'Tidak ada yang cocok.' : tb ? `Belum ada barang yang diambil dalam ${HARI} hari terakhir.` : 'Tidak ada barang yang menunggu diambil. Barang muncul di sini begitu Admin Warehouse mencatat kedatangannya.'}</Empty>}
+      {more}
     </>
   )
 }
