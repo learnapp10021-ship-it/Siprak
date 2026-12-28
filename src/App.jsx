@@ -1,8 +1,9 @@
-import { Fragment, Suspense, startTransition, useEffect, useMemo } from 'react'
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AppProvider, TABS, useApp, useStatus } from './store'
 import { ThemeSwitch } from './components/ThemeSwitch'
 import { UkuranSwitch } from './components/UkuranSwitch'
 import { Drawer, UserSheet, PicSheet, DetailSheet, HelpSheet } from './components/Overlays'
+import { CariGlobal } from './components/CariGlobal'
 import { SaveBar } from './components/SaveBar'
 import { StorageAlert } from './components/StorageAlert'
 import nrbMark from './assets/nrb-mark.svg'
@@ -45,6 +46,32 @@ const Ico = ({ k }) => (
   <svg className="nv-i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={k === 'more' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={P[k] || P.list} /></svg>
 )
 
+// Menu akun (desktop): identitas, profil, dan tema. Keluar tetap terlihat di bilah atas.
+function MenuAkun({ me, setUi }) {
+  const [buka, setBuka] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!buka) return
+    const h = e => { if (e.type == 'keydown' ? e.key == 'Escape' : !ref.current?.contains(e.target)) setBuka(false) }
+    document.addEventListener('pointerdown', h)
+    document.addEventListener('keydown', h)
+    return () => { document.removeEventListener('pointerdown', h); document.removeEventListener('keydown', h) }
+  }, [buka])
+  return (
+    <div className="akun" ref={ref}>
+      <button type="button" className="hd-btn hd-me" aria-expanded={buka} aria-haspopup="true" onClick={() => setBuka(b => !b)}>
+        <span className="hd-av" aria-hidden="true">{inisial(me.n)}</span>
+        <span className="hd-who"><b>{me.n}</b><span>{me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}</span></span>
+        <i className="hd-ch" aria-hidden="true" />
+      </button>
+      <div className="akun-m" hidden={!buka}>
+        <button type="button" className="hd-btn" onClick={() => { setBuka(false); setUi({ eu: me.id, self: true, menu: false }) }}>Profil saya</button>
+        <div className="akun-t"><span>Tema tampilan</span><ThemeSwitch /></div>
+      </div>
+    </div>
+  )
+}
+
 export function Shell() {
   const { db, sel, ui, setUi, me, remote, logout } = useApp()
   const { toastS, sync, saving, dismissToast } = useStatus()
@@ -73,13 +100,15 @@ export function Shell() {
   useEffect(() => { window.scrollTo(0, 0) }, [tab, ui.me])
   useEffect(() => {
     const h = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setUi(s => ({ cari: !s.cari })); return }
       if (e.key !== 'Escape') return
+      if (ui.cari) { setUi({ cari: false }); return }
       if (ui.di) setUi({ di: null })
       else if (ui.menu || ui.eu || ui.help || ui.dpic) setUi({ menu: false, eu: null, self: false, help: false, dpic: null })
     }
     document.addEventListener('keydown', h)
     return () => document.removeEventListener('keydown', h)
-  }, [ui.di, ui.menu, ui.eu, ui.help, ui.dpic, setUi])
+  }, [ui.di, ui.menu, ui.eu, ui.help, ui.dpic, ui.cari, setUi])
 
   return (
     <>
@@ -91,15 +120,15 @@ export function Shell() {
             {hamCnt ? <span className="bdg ham-bdg">{hamCnt}</span> : null}
           </button>
           <div style={{ flex: 1 }}><h1><img className="brand-mark" src={nrbMark} width="26" height="26" alt="" decoding="async" />NRB{!remote && <span className="demo-tag" title="Mode demo: data contoh, tidak tersimpan">DEMO</span>}</h1><small>{me.n}, {me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}{sync.pending ? ' · menyimpan…' : sync.err ? ' · offline' : ''}</small></div>
+          <button type="button" className="hd-cari" onClick={() => setUi({ cari: true, menu: false })} aria-label="Cari di seluruh aplikasi" aria-keyshortcuts="Control+K">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <span>Cari barang, request, SRL</span><kbd>Ctrl K</kbd>
+          </button>
           <div className="hd-ctx">{tabs.some(t => t[0] == 'new') && tab != 'new'
             ? <button type="button" className="btn hd-new" onClick={() => setUi({ tab: 'new', menu: false, eu: null })}>+ Request baru</button> : null}</div>
           <div className="hd-ukuran"><span aria-hidden="true">Ukuran huruf</span><UkuranSwitch /></div>
-          <div className="hd-tema"><ThemeSwitch /></div>
           <div className="hd-dsk">
-            <button type="button" className="hd-btn hd-me" title="Profil saya" onClick={() => setUi({ eu: me.id, self: true, menu: false })}>
-              <span className="hd-av" aria-hidden="true">{inisial(me.n)}</span>
-              <span className="hd-who"><b>{me.n}</b><span>Profil · {me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}</span></span>
-            </button>
+            <MenuAkun me={me} setUi={setUi} />
             <button type="button" className="hd-btn hd-out" onClick={logout}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
               Keluar
@@ -118,6 +147,7 @@ export function Shell() {
         {ui.help && <HelpSheet />}
         {ui.dpic && <PicSheet />}
         {ui.di && <DetailSheet />}
+        {ui.cari && <CariGlobal />}
         <StorageAlert />
         {/* Suspense di LUAR main yang ber-key: saat pindah tab, layar lama tetap tampil sampai layar baru siap */}
         <Suspense fallback={<main className="v-load" aria-busy="true" aria-label="Memuat tampilan"><div className="skel" /><div className="skel" /><div className="skel s" /></main>}>

@@ -81,6 +81,11 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
 
   return (
     <div className="login">
+      <aside className="login-side" aria-hidden="true">
+        <p className="ls-h">Dari request sampai barang di tangan, terpantau di satu tempat.</p>
+        <ol>{[['Ajuan', 'Pemohon membuat request'], ['Setuju', 'Atasan menyetujui'], ['ERO', 'Admin membuat SRL'], ['Tiba', 'Warehouse menerima barang'], ['Ambil', 'Pemohon menerima barang']].map(([a, b]) => <li key={a}><b>{a}</b><span>{b}</span></li>)}</ol>
+      </aside>
+      <div className="login-main">
       <img className="login-mark" src={nrbMark} width="58" height="56" alt="" decoding="async" />
       <h1 className="login-t">NRB</h1>
       <p className="login-sub">Nota Request Barang</p>
@@ -102,6 +107,7 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
         <button type="submit" className="login-btn" disabled={busy || (signIn && (list === null || !!loadErr))}>{busy ? 'Memeriksa…' : 'Login'}</button>
       </form>
       <div className="login-uk"><span>Ukuran huruf</span><UkuranSwitch terang /></div>
+      </div>
     </div>
   )
 }

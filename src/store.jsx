@@ -39,7 +39,7 @@ export const TABS = {
 
 const initialUi = {
   me: '', tab: 'req', draft: [emptyLine()], pemohon: '',
-  menu: false, eu: null, self: false, help: false, dpic: null, di: null,
+  menu: false, eu: null, self: false, help: false, dpic: null, di: null, cari: false, kq: '',
   uq: '', ud: '', q: '', sf: '', df: '', dp: 'w0',
 }
 

@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from 'react'
 import { useApp } from '../store'
-import { Hd, Empty, Pill, ReqCard, useMore } from '../components/ui'
+import { Hd, Empty, Pill, ReqCard, TabStatus, useMore } from '../components/ui'
 import { CekSrl, useMonitorIdx } from '../components/CekSrl'
 import { cocokkan } from '../lib/cocok'
 import { D, TODAY, days, sum } from '../lib/utils'
@@ -374,28 +374,11 @@ export function VKon() {
   return (
     <>
       <Hd t={'SRL ' + me.dept} s={all.length ? (l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' barang di SRL. Yang perlu perhatian di atas.' : 'Status tiap SRL dan barang yang sudah datang.'} />
-      {all.length > 4 && wide && (
-        <div className="erp-bar top">
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari barang, SRL, No. RO, atau peminta" aria-label="Cari barang, SRL, atau peminta" />
-          <select value={st} onChange={e => setSt(e.target.value)} aria-label="Status">
-            <option value="">Semua status ({all.length})</option>
-            {Object.keys(KLAB).filter(x => cnt[x]).map(x => <option key={x} value={x}>{KLAB[x]} ({cnt[x]})</option>)}
-          </select>
-          <span className="grow" /><span className="erp-cnt">{l.length} dari {all.length} barang</span>
-        </div>
-      )}
-      {all.length > 4 && !wide && (
-        <div className="grid" style={{ gridColumn: '1/-1' }}>
-          <label>Cari barang, SRL, atau peminta
-            <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Ketik untuk mencari" />
-          </label>
-          <label>Status
-            <select value={st} onChange={e => setSt(e.target.value)}>
-              <option value="">Semua ({all.length})</option>
-              {Object.keys(KLAB).filter(x => cnt[x]).map(x => <option key={x} value={x}>{KLAB[x]} ({cnt[x]})</option>)}
-            </select>
-          </label>
-        </div>
+      {all.length > 4 && (
+        <>
+          <TabStatus label="Status SRL" value={st} onChange={setSt} opts={[['', 'Semua', all.length], ...Object.keys(KLAB).filter(x => cnt[x]).map(x => [x, KLAB[x], cnt[x]])]} />
+          <input className="cr" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari barang, SRL, No. RO, atau peminta" aria-label="Cari barang, SRL, atau peminta" />
+        </>
       )}
       {l.length ? (
         wide ? (
@@ -418,9 +401,10 @@ export function VAll() {
   const q = useDeferredValue(ui.q).toLowerCase()
   const f = ui.sf
   const names = ['Diajukan', 'Disetujui', 'Dikonsolidasi', 'Di ERO', 'Telah tiba', 'Sudah diambil']
-  const l = db.R.filter(
+  const punya = db.R.filter(r => sel.user(r.by)?.dept == d && r.st != 'Draft')
+  const jml = names.map((_, n) => punya.filter(r => db.I.some(i => i.req == r.id && sel.live(i) && sel.st(i)[0] == n)).length)
+  const l = punya.filter(
     r =>
-      sel.user(r.by)?.dept == d && r.st != 'Draft' &&
       (!q || (sel.pemohonName(r) + ' ' + sel.nm(r.by)).toLowerCase().includes(q) || db.I.some(i => i.req == r.id && sel.mi(i.kode).n.toLowerCase().includes(q))) &&
       (!f || db.I.some(i => i.req == r.id && sel.live(i) && sel.st(i)[0] == f))
   ).sort((a, b) => (b.tgl < a.tgl ? -1 : 1))
@@ -429,26 +413,8 @@ export function VAll() {
   return (
     <>
       <Hd t={'Semua request ' + d} s={l.length + ' request ditemukan.'} />
-      {wide ? (
-        <div className="erp-bar top">
-          <input value={ui.q} onChange={e => setUi({ q: e.target.value })} placeholder="Cari nama atau barang" aria-label="Cari nama atau barang" />
-          <select value={f} onChange={e => setUi({ sf: e.target.value })} aria-label="Tahap barang">
-            <option value="">Semua tahap</option>
-            {names.map((n, i) => <option key={i} value={i}>{n}</option>)}
-          </select>
-          <span className="grow" /><span className="erp-cnt">{l.length} request</span>
-        </div>
-      ) : (
-      <div className="grid" style={{ gridColumn: '1/-1' }}>
-        <label>Cari nama atau barang<input value={ui.q} onChange={e => setUi({ q: e.target.value })} placeholder="Ketik nama atau barang" /></label>
-        <label>Tahap barang
-          <select value={f} onChange={e => setUi({ sf: e.target.value })}>
-            <option value="">Semua</option>
-            {names.map((n, i) => <option key={i} value={i}>{n}</option>)}
-          </select>
-        </label>
-      </div>
-      )}
+      <TabStatus label="Tahap barang" value={f} onChange={v => setUi({ sf: v })} opts={[['', 'Semua', punya.length], ...names.map((n, i) => [String(i), n, jml[i]]).filter(x => x[2] || f == x[0])]} />
+      <input className="cr" type="search" value={ui.q} onChange={e => setUi({ q: e.target.value })} placeholder="Cari nama atau barang" aria-label="Cari nama atau barang" />
       {l.length ? (
         wide ? (
           <div className="erp-grid">

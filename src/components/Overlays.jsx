@@ -161,8 +161,9 @@ export function DetailSheet() {
         <h2>{m.n}</h2>
         <small className="mut">{m.k}, {i.id}, {r.id}</small>
         <div className="between" style={{ marginTop: 10 }}>
+          {!kd.length || b <= 0 ? <Pill t={sel.st(i)[1]}>{sel.st(i)[2]}</Pill> : <>
           <Pill t={age(w)}>Di gudang {w} hari</Pill>
-          <Pill t={rm.length ? 't-info' : w >= 3 ? 't-bad' : 't-gray'}>{rm.length ? 'Diingatkan ' + rm.length + ' kali' : 'Belum diingatkan'}</Pill>
+          <Pill t={rm.length ? 't-info' : w >= 3 ? 't-bad' : 't-gray'}>{rm.length ? 'Diingatkan ' + rm.length + ' kali' : 'Belum diingatkan'}</Pill></>}
         </div>
         <h3>Jumlah</h3>
         <Dl a={[['Dipesan', i.qty + ' ' + m.sat], ['Jatah yang sudah datang', sel.berhak(i) + ' ' + m.sat], ['Sudah diambil', sel.diambil(i) + ' ' + m.sat], [<b>Siap diambil</b>, <b>{b} {m.sat}</b>]]} />

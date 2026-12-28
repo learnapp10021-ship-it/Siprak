@@ -6,10 +6,17 @@ import { reqStage, reqSummary } from '../lib/reqStage'
 import { deptChoices } from '../config'
 
 export const Pill = ({ t, children }) => <span className={`pill ${t}`} title={typeof children == 'string' && children.length > 28 ? children : undefined}>{children}</span>
-export const Hd = ({ t, s }) => (
-  <div className="hd">
+export const Hd = ({ t, s, a }) => (
+  <div className={'hd' + (a ? ' hd-a' : '')}>
     <h2>{t}</h2>
     {s ? <p className="mut">{s}</p> : null}
+    {a ? <div className="hd-acts">{a}</div> : null}
+  </div>
+)
+// Tab status dengan jumlah: pengganti dropdown supaya semua keadaan terlihat sekaligus. opts = [[nilai, label, jumlah]]
+export const TabStatus = ({ label, value, opts, onChange }) => (
+  <div className="tabs" role="group" aria-label={label}>
+    {opts.map(([v, l, n]) => <button key={v || 'semua'} type="button" aria-pressed={value == v} onClick={() => onChange(v)}>{l}<span>{n}</span></button>)}
   </div>
 )
 // Cari + filter ringkas: kolom cari selalu tampil, filter tambahan dilipat di balik tombol "Filter" (menghemat layar HP).

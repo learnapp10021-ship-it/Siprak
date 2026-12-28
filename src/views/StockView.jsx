@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useApp, newLine } from '../store'
 import { Hd, Empty, Pill, useMore, Filters } from '../components/ui'
 import { StokWaktu } from '../components/StokWaktu'
@@ -11,10 +11,12 @@ const Stok = ({ m }) => (adaStok(m) ? <Pill t={+m.stok > 0 ? 't-ok' : 't-bad'}>{
 
 // Menu Stock = katalog sparepart untuk semua peran: stok, class, lead time, dept, dan waktu terakhir diperbarui.
 export function VStk() {
-  const { db, me, setUi } = useApp()
+  const { db, me, ui, setUi } = useApp()
   const wide = useMedia('(min-width:1024px)')
   const [imp, setImp] = useState(false)
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(ui.kq || '')
+  // Dibuka dari pencarian global: langsung tersaring ke barang yang dipilih
+  useEffect(() => { if (ui.kq) { setQ(ui.kq); setUi({ kq: '' }) } }, [ui.kq, setUi])
   const [cls, setCls] = useState('')
   const [dept, setDept] = useState('')
   const [sisa, setSisa] = useState('') // '' | 'ada' | 'habis'
@@ -40,13 +42,9 @@ export function VStk() {
   const tombol = m => (minta ? <button type="button" className="eb sm" onClick={() => minta(m)} aria-label={'Request ' + m.n}>+ Request</button> : null)
   return (
     <>
-      <Hd t="Katalog Sparepart" s={(l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' item stock dari master'} />
+      <Hd t="Katalog Sparepart" s={(l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' item stock dari master'}
+        a={me.role == 'Admin Dept' ? <button className="btn alt" onClick={() => setImp(true)}>Impor dari Excel</button> : null} />
       <StokWaktu M={master} mode={me.role == 'Admin Dept' ? 'impor' : 'lihat'} />
-      {me.role == 'Admin Dept' ? (
-        <div className="acts" style={{ gridColumn: '1/-1' }}>
-          <button className="btn alt" onClick={() => setImp(true)}>Impor dari Excel</button>
-        </div>
-      ) : null}
       <Filters q={q} setQ={setQ} placeholder="Cari kode atau nama barang" active={(cls ? 1 : 0) + (dept ? 1 : 0) + (sisa ? 1 : 0)}>
         <label>Class
           <select value={cls} onChange={e => setCls(e.target.value)}>
