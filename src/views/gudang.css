@@ -1,0 +1,23 @@
+/* Barang di warehouse (Admin Dept): satu panel per pemohon, satu baris per barang */
+:root:root #app main.v-gdg{display:block;columns:1;max-width:1100px}
+:root:root #app main.v-gdg input.cr{width:100%;max-width:440px;margin:0 0 14px}
+:root:root #app main .row.gd{padding:0;margin:0 0 14px;overflow:hidden}
+.gd-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px 18px;background:var(--raised);border-bottom:1px solid var(--line)}
+.gd-h>div:first-child,.gd li>div,.gd-q,.gd-s{display:grid;gap:2px;min-width:0}
+:root:root #app main .gd-h b{font-size:var(--fs-md);font-weight:600}
+.gd-a{display:flex;gap:8px}
+:root:root #app main .gd-a .btn{min-height:40px;margin:0}
+.gd ul{list-style:none;margin:0;padding:0}
+.gd li{display:grid;grid-template-columns:minmax(0,1fr) 150px 170px;gap:4px 20px;align-items:center;padding:11px 18px;border-top:1px solid var(--line)}
+.gd li:first-child{border-top:0}
+:root:root #app main .gd li b{font-weight:600}
+:root:root #app main .gd small{font-size:var(--fs-sm);line-height:1.35}
+.gd-q{font-variant-numeric:tabular-nums}
+.gd-s{justify-items:start}
+@media(max-width:640px){
+  .gd-h{padding:12px 14px}
+  .gd-a{width:100%}:root:root #app main .gd-a .btn{flex:1}
+  .gd li{grid-template-columns:minmax(0,1fr) auto;padding:12px 14px}
+  .gd li>div{grid-column:1/-1}
+  .gd-s{justify-items:end;text-align:right}
+}

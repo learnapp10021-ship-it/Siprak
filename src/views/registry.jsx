@@ -42,6 +42,7 @@ export const VIEWS = {
   allr: lazyView(() => import('./AdminDeptViews'), m => m.VAll),
   pool: lazyView(() => import('./AdminDeptViews'), m => m.VPool),
   kon: lazyView(() => import('./AdminDeptViews'), m => m.VKon),
+  gdg: lazyView(() => import('./DiGudangView'), m => m.VGdg),
   usr: lazyView(() => import('./UsersView'), m => m.VUsr),
   pmh: lazyView(() => import('./PemohonView'), m => m.VPmh),
   req: lazyView(() => import('./UserViews'), m => m.VReq),

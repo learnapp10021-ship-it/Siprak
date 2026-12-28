@@ -18,7 +18,7 @@ import { VIEWS, preloadTabs } from './views/registry'
 // Menu bawah (HP/tablet): MAKSIMAL 4 tombol per peran, termasuk "Lainnya". Peran dengan lebih dari 4 menu menampilkan 3 menu harian + "Lainnya"
 // (membuka menu samping berisi semua menu); peran dengan 4 menu atau kurang menampilkan semuanya.
 // Desktop tetap menampilkan semua menu di sisi kiri.
-const BOTTOM = { 'Admin Warehouse': ['val', 'dtg', 'srh'], 'Admin Dept': ['pool', 'new', 'kon'], User: ['req', 'new', 'his'] }
+const BOTTOM = { 'Admin Warehouse': ['val', 'dtg', 'srh'], 'Admin Dept': ['pool', 'new', 'gdg'], User: ['req', 'new', 'his'] }
 
 const P = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
@@ -40,7 +40,7 @@ const P = {
   pulse: 'M3 12h4l3-8 4 16 3-8h4',
   db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
 }
-const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', pmh: 'users', val: 'shield', dtg: 'truck', srh: 'swap', rem: 'bell', mst: 'tag', dash: 'grid', stk: 'layers', mon: 'pulse', sys: 'db' }
+const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', gdg: 'truck', allr: 'list', usr: 'user', pmh: 'users', val: 'shield', dtg: 'truck', srh: 'swap', rem: 'bell', mst: 'tag', dash: 'grid', stk: 'layers', mon: 'pulse', sys: 'db' }
 // Kelompok menu samping (desktop) supaya menu harian terpisah dari data dan pengaturan
 const GRUP = { stk: 'Data', mon: 'Data', mst: 'Data', sys: 'Pengaturan', usr: 'Pengaturan' }
 const grupOf = k => GRUP[k] || 'Kerja harian'
