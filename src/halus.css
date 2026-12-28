@@ -1,0 +1,92 @@
+/* ==========================================================================
+   Lapisan terakhir: tipografi Inter dan gerak halus. Hanya visual; ukuran huruf tetap mengikuti --fs-* (A, A+, A++).
+   Teks   : Inter Variable. Makin besar huruf, makin rapat jaraknya; angka di tabel sama lebar supaya lurus.
+   Gerak  : satu kurva (--gerak) dan dua durasi (.14s umpan balik, .24s perpindahan). Mati bila perangkat meminta gerak dikurangi.
+   ========================================================================== */
+@font-face{font-family:"Inter Variable";font-style:normal;font-weight:100 900;font-display:swap;src:url(../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format("woff2-variations"),url(../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format("woff2")}
+
+:root:root{--font:"Inter Variable","Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--gerak:cubic-bezier(.2,.75,.25,1);--xs:0 1px 2px rgba(16,24,40,.06)}
+:root:root body{letter-spacing:-.006em;font-feature-settings:"kern" 1,"calt" 0} /* calt mati: Inter mengubah "M10x50" menjadi tanda kali, padahal itu nama barang */
+:root:root #app :is(button,input,select,textarea,a){letter-spacing:-.006em}
+:root:root #app :is(b,strong){font-weight:600}
+:root:root #app :is(table,.gd,.kpi,.num,.bdg,.tabs,.pbar+small){font-variant-numeric:tabular-nums}
+
+/* ---------- Hierarki teks ---------- */
+:root:root #app header .hd-jdl h2{font-weight:650;letter-spacing:-.022em}
+:root:root #app main :is(h3,.stp-h),:root:root #app .sheet h2{font-weight:620;letter-spacing:-.015em}
+:root:root #app main :is(.kpi b,.hero-n b){font-weight:620;letter-spacing:-.03em}
+:root:root #app main :is(.row .between>b,.row .between>div>b,.urow b,.itm-main b,.egrid td b,.dtbl td b,.gd li b){font-weight:590;letter-spacing:-.011em}
+:root:root #app :is(small,.mut){letter-spacing:0}
+:root:root #app :is(.egrid,.dtbl) thead th,:root:root #app .gd-t{font-weight:540;letter-spacing:0}
+:root:root #app .pill,:root:root #app .egrid :is(.t-warn,.t-bad,.t-ok):not(small){font-weight:540;letter-spacing:0;border-radius:8px;padding:3px 10px;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 16%,transparent)}
+:root:root #app :is(.btn,.eb,.tabs button,nav button,.hd-btn){font-weight:540}
+:root:root #app .tabs button[aria-pressed=true],:root:root #app nav button[aria-current]{font-weight:600}
+.login h1{letter-spacing:-.02em}
+
+/* ---------- Kontrol: lembut, tidak seperti kotak garis ---------- */
+:root:root #app .btn:not(.alt):not(.bad):not(.ghost):not(:disabled){box-shadow:0 1px 2px rgba(16,24,40,.16),inset 0 1px 0 rgba(255,255,255,.14)}
+:root:root #app :is(.btn.alt,.eb,header .hd-btn){box-shadow:var(--xs)}
+:root:root #app main :is(input:not([type=checkbox]):not([type=radio]),select,textarea){box-shadow:var(--xs)}
+:root:root #app :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+:root:root #app :is(.btn,.eb,.chip,.hd-btn,.lnk,input,select,textarea,nav button,.urow,.tabs button){transition:background-color .14s var(--gerak),border-color .14s var(--gerak),color .14s var(--gerak),box-shadow .14s var(--gerak),transform .14s var(--gerak)}
+:root:root #app :is(.btn,.eb,.chip,.hd-btn):active:not(:disabled){transform:scale(.98)}
+
+/* ---------- Perpindahan menu dan dialog ---------- */
+:root:root #app main{animation:halus .24s var(--gerak) backwards}
+@keyframes halus{from{opacity:0;translate:0 6px}}
+:root:root #app header .hd-jdl h2{animation:judul .24s var(--gerak) backwards}
+@keyframes judul{from{opacity:0;translate:-4px 0}}
+:root:root #app .scrim{animation:pudar .16s ease-out}
+@keyframes pudar{from{opacity:0}}
+
+@media(min-width:1024px){
+  :root:root #app header .hd-ukuran>span{display:none}
+  /* Menu kiri: garis penanda tumbuh di menu aktif */
+  :root:root #app nav button{position:relative}
+  :root:root #app nav button::before{content:"";position:absolute;left:0;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:0 3px 3px 0;background:#8FC1F2;transform:scaleY(0);transition:transform .24s var(--gerak)}
+  :root:root #app nav button[aria-current]::before{transform:none}
+  :root:root #app nav button{letter-spacing:-.014em}
+  .nv-g{font-weight:540}
+  :root:root #app main:is(.v-allr,.v-tim) .egrid .it{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
+  /* Baris tabel merespons penunjuk */
+  :root:root #app :is(.egrid,.dtbl) tbody tr>td,.gd li{transition:background-color .14s var(--gerak)}
+  :root:root #app :is(.egrid,.dtbl) td .eb{min-height:36px;padding:0 12px;white-space:nowrap;border-color:var(--line)}
+  :root:root #app .sheet{animation:muncul .22s var(--gerak)}
+  @keyframes muncul{from{opacity:0;scale:.975}}
+}
+@media(min-width:1024px) and (hover:hover){
+  :root:root #app :is(.egrid,.dtbl) tbody tr:not(.flt):hover>td,.gd li:hover{background:color-mix(in srgb,var(--soft) 55%,var(--paper))}
+  :root:root #app :is(.btn.alt,.eb):hover:not(:disabled){box-shadow:0 2px 6px rgba(16,24,40,.09)}
+}
+/* Judul kolom tetap terlihat saat halaman digulir; tabel tidak lagi terkurung di kotak gulir sendiri */
+@media(min-width:1320px){
+  :root:root:not([data-ukuran=xl]) #app main:is(.v-kon,.v-allr,.v-tim,.v-stk) :is(.erp-grid,.tblw){overflow:clip}
+  :root:root:not([data-ukuran=xl]) #app main:is(.v-kon,.v-allr,.v-tim,.v-stk) :is(.egrid,.dtbl) thead th{position:sticky;top:var(--hh);z-index:2}
+  :root:root:not([data-ukuran=xl]) #app main.v-gdg .row.gd{overflow:clip}
+  :root:root:not([data-ukuran=xl]) #app main.v-gdg .gd-t{position:sticky;top:var(--hh);z-index:2}
+}
+/* Buat ERO: daftar pendek tampil penuh, baru bergulir sendiri bila lebih dari 12 baris */
+:root:root #app main.v-pool .erp-grid:not(:has(tbody tr:nth-child(14))){max-height:none}
+
+@media print{:root:root #app :is(thead th,.gd-t){position:static!important}}
+@media(prefers-reduced-motion:reduce){:root:root #app :is(main,.hd-jdl h2,.scrim,.sheet){animation:none!important}:root:root #app *{transition:none!important}}
+/* Semua request / tim: ruang kolom diberikan ke barang dan statusnya */
+@media(min-width:1024px){
+  :root:root #app main:is(.v-allr,.v-tim) .egrid :is(th,td):nth-child(4){width:64%}
+  :root:root #app main:is(.v-allr,.v-tim) .egrid td:nth-child(3){white-space:normal;min-width:120px}
+}
+:root:root #app main .trend-kosong>b{font-size:var(--fs-md);font-weight:620;letter-spacing:-.015em}
+/* Tombol utama di atas: tulisan selalu putih, juga pada tema gelap */
+:root:root #app header .hd-ctx .btn{color:#fff}
+/* Laptop kecil: jarak antar kolom dirapatkan supaya tabel muat tanpa geser */
+@media(min-width:1024px) and (max-width:1319px){
+  :root:root #app main :is(.egrid,.dtbl) :is(th,td){padding-left:7px;padding-right:7px}
+  :root:root #app main .hd{flex-wrap:wrap}
+}
+@media(min-width:1320px){.nv-t{white-space:nowrap}}
+/* Laptop kecil + A++: tombol di ujung baris tetap terlihat walau tabel digeser, angka menu tidak terpotong */
+@media(min-width:1024px) and (max-width:1319px){
+  :root:root[data-ukuran=xl] #app nav button{font-size:var(--fs-sm);padding-left:10px;padding-right:8px;gap:8px}
+  :root:root[data-ukuran=xl] #app main.v-stk .tblw :is(th,td):last-child{position:sticky;right:0;background:var(--paper)}
+  :root:root[data-ukuran=xl] #app main.v-stk .tblw th:last-child{background:var(--raised)}
+}

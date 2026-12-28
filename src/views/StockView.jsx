@@ -49,7 +49,7 @@ export function VStk() {
   const tombol = m => (aw ? <button type="button" className="eb sm" onClick={() => buka(m)} aria-label={'Ubah ' + m.n}>Ubah</button> : minta ? <button type="button" className="eb sm" onClick={() => minta(m)} aria-label={'Request ' + m.n}>+ Request</button> : null)
   return (
     <>
-      <Hd t={aw ? 'Katalog dan master item' : 'Katalog Sparepart'} s={(l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' item stock dari master'}
+      <Hd t="Katalog" s={(l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' item stock dari master'}
         a={impor ? <><button className="btn alt" onClick={() => setImp(true)}>Impor dari Excel</button>{aw ? <button className="btn" onClick={() => setEd('new')}>+ Tambah item</button> : null}</> : null} />
       <StokWaktu M={master} mode={impor ? 'impor' : 'lihat'} />
       {tanpa.length ? (
