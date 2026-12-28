@@ -53,7 +53,7 @@ export function VGdg() {
   const nSiap = siap.reduce((a, x) => a + x.items.length, 0)
   return (
     <>
-      <Hd t="Barang di warehouse" s={tb ? `Serah terima ${HARI} hari terakhir.` : 'Barang yang sudah tiba dan menunggu diambil. Kabari pemohonnya.'} />
+      <Hd t="Di warehouse" s={tb ? `Serah terima ${HARI} hari terakhir.` : 'Barang yang sudah tiba dan menunggu diambil. Kabari pemohonnya.'} />
       <TabStatus label="Status barang" value={tb} onChange={setTb} opts={[['', 'Siap diambil', nSiap], ['ambil', 'Sudah diambil', ambil.length]]} />
       <input className="cr" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari pemohon, barang, atau SRL" aria-label="Cari pemohon, barang, atau SRL" />
       {tb ? (

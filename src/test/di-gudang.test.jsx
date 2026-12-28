@@ -43,7 +43,7 @@ describe('Barang di warehouse', () => {
       fireEvent.change(s, { target: { value: 'yani.admin' } }); fireEvent.click(c.querySelector('.login button[type=submit]'))
       const b = await waitFor(() => { const x = [...c.querySelectorAll('nav button')].find(y => /Di warehouse/.test(y.textContent)); expect(x).toBeTruthy(); return x })
       fireEvent.click(b)
-      await screen.findByRole('heading', { name: 'Barang di warehouse' })
+      await screen.findByRole('heading', { name: 'Di warehouse' })
       const g = siapDiambil(db, sel, yani.dept)[0]
       const a = await screen.findByRole('link', { name: `Kabari ${g.nama} lewat WhatsApp` })
       expect(decodeURIComponent(a.href)).toContain(g.items[0].n)
