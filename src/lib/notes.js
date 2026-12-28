@@ -65,7 +65,7 @@ export function incomingNotes(prev, next, meId) {
 
 // Nama aksi yang ramah dibaca, untuk status "Menyimpan …"
 export const AKSI = {
-  setRoSrl: 'No. RO SRL', saveUser: 'data pengguna', saveRequest: 'request', ajukan: 'pengajuan request', batal: 'pembatalan request',
+  setRoSrl: 'No. RO SRL', setEstSrl: 'estimasi datang SRL', saveUser: 'data pengguna', saveRequest: 'request', ajukan: 'pengajuan request', batal: 'pembatalan request',
   setuju: 'persetujuan', setujuAll: 'persetujuan massal', tolak: 'penolakan', tahan: 'penahanan barang',
   lepas: 'pelepasan tahan', simpanSrl: 'SRL', susulan: 'barang susulan Pra RO', tutup: 'penutupan sisa', datang: 'kedatangan barang',
   datangAll: 'kedatangan barang', serah: 'serah terima', serahAll: 'serah terima', saveMaster: 'master item',

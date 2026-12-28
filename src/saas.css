@@ -1,0 +1,223 @@
+/* ==========================================================================
+   Tampilan aplikasi kerja (dimuat paling akhir, hanya visual).
+   Kerangka: menu samping navy setinggi layar + bilah atas putih; isi memakai lebar penuh.
+   Aturan  : tidak ada teks terpotong di tabel, kontrol satu tinggi, judul kartu lebih besar dari isinya.
+   Ukuran huruf mengikuti --fs-* dari enterprise.css / ukuran.css (A, A+, A++), jangan ditulis tetap di sini.
+   ========================================================================== */
+:root{--sb:#12304F;--sb2:#1C4268;--sbt:#C9D6E5;--sbm:#8FA7C1;--sbon:#fff}
+:root[data-theme=smoke]{--sb:#2B3036;--sb2:#40474F;--sbt:#D5D8DC;--sbm:#A2A8AF}
+.nv-g,.hd-ctx{display:none}
+
+/* ---------- Kerangka desktop ---------- */
+@media(min-width:1024px){
+  :root:root{--hh:60px}
+  :root:root #app header{height:var(--hh);min-height:var(--hh);padding:0 24px 0 0;gap:16px;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:none}
+  :root:root #app header>div:nth-child(2){flex:none!important;display:flex;align-items:center;width:var(--side);height:var(--hh);padding:0 20px;background:var(--sb);box-sizing:border-box}
+  :root:root #app header h1{display:flex;align-items:center;gap:10px;color:var(--sbon);font-size:var(--fs-lg);font-weight:600}
+  :root:root #app header h1 .brand-mark{padding:4px;box-sizing:border-box;width:32px;height:32px;margin:0;border-radius:8px;background:#fff}
+  :root:root #app header h1+small{display:none}
+  :root:root #app header .demo-tag{background:var(--sb2);border-color:transparent;color:var(--sbon)}
+  .hd-ctx{display:block;flex:1}
+  :root:root #app header .hd-new{min-height:40px}
+  :root:root #app header .hd-ukuran{display:flex;align-items:center;gap:8px;font-size:var(--fs-sm);color:var(--mut)}
+  :root:root #app header .usw{margin:0;border-color:var(--bd);border-radius:8px;color:var(--ink)}
+  :root:root #app header .usw button{min-height:38px}
+  :root:root #app header .usw button+button{border-left-color:var(--bd)}
+  :root:root #app header .usw button[aria-pressed=true]{background:var(--fill);color:#fff}
+  :root:root #app header .tsw{border-radius:8px}
+  :root:root #app header .tsw button{min-height:38px}
+  :root:root #app header .hd-dsk{display:flex;align-items:center;gap:8px;padding-left:16px}
+  :root:root #app header .hd-btn{min-height:40px;border-radius:8px}
+  :root:root #app header .hd-me{border-color:transparent;padding:4px 10px 4px 4px;gap:10px;text-align:left}
+  .hd-av{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--brand);font-size:13px;font-weight:600}
+  .hd-who{display:grid;line-height:1.25}
+  :root #app .hd-who b{font-size:var(--fs-sm);font-weight:600;color:var(--ink)}
+  .hd-who span{font-size:var(--fs-cap);font-weight:400;color:var(--mut);white-space:nowrap}
+
+  :root:root #app nav{padding:8px 12px 20px;background:var(--sb);border-right:0;scrollbar-color:var(--sb2) transparent}
+  .nv-g{display:block;padding:16px 12px 6px;font-size:var(--fs-cap);line-height:1.3;color:var(--sbm)}
+  :root:root #app nav button{min-height:44px;padding:8px 12px;margin:0 0 2px;border-radius:8px;color:var(--sbt);font-size:var(--fs-md);font-weight:500;line-height:1.25}
+  :root:root #app nav button .nv-i{color:inherit;opacity:.85;width:20px;height:20px;flex:none}
+  :root:root #app nav button[aria-current=true]{background:var(--sb2);color:var(--sbon);font-weight:600}
+  :root:root #app nav button[aria-current=true] .nv-i{opacity:1}
+  :root:root #app nav button:focus-visible{outline:2px solid #fff;outline-offset:-2px;box-shadow:none}
+  :root:root #app nav .bdg{font-family:inherit;font-variant-numeric:tabular-nums;font-size:var(--fs-cap);font-weight:600;background:#fff;color:#12304F;border-radius:999px;min-width:26px;line-height:22px}
+
+  :root:root #app main{max-width:1560px;padding:20px 28px 56px;margin-left:calc(var(--side) + max(0px,(100vw - var(--side) - 1560px)/2))}
+  :root:root #app main:is(.v-allr,.v-tim){max-width:1560px;margin-right:0}
+  :root:root #app main:is(.v-req,.v-his){max-width:1080px;margin-left:var(--side)}
+  :root:root #app main .hd{margin:0 0 16px;padding:0}
+}
+@media(min-width:1024px) and (hover:hover){
+  :root:root #app nav button:hover:not([aria-current=true]){background:rgba(255,255,255,.07);color:var(--sbon)}
+}
+/* Ruang bilah atas terbatas: sembunyikan keterangan, kontrol tetap ada */
+@media(min-width:1024px) and (max-width:1439px){:root:root #app header .hd-ukuran>span{display:none}}
+@media(min-width:1024px) and (max-width:1239px){.hd-who{display:none}}
+
+/* ---------- Judul halaman seragam ---------- */
+:root:root #app main .hd h2,:root:root #app main .rs-hero.rs-hero h2,:root:root #app main.v-mon .mn-hero.mn-hero h2{font-size:calc(var(--fs-title) + 2px);line-height:1.3;font-weight:600;color:var(--ink)}
+:root:root #app main .hd p,:root:root #app main .rs-hero.rs-hero p,:root:root #app main.v-mon .mn-hero.mn-hero p{font-size:var(--fs-sm);line-height:1.5}
+:root:root #app main.v-mon .mn-hero.mn-hero{padding:0;margin:0 0 14px;background:none;border:0}
+:root:root #app main.v-mon .mn-hero .rs-hico{display:none}
+:root:root #app main .rs-hero.rs-hero{padding:0;margin:0 0 14px}
+:root:root #app main .stp-h{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:var(--fs-lg);font-weight:600}
+:root:root #app main .erp-grid+.stp-h{margin-top:28px}
+.stp-h i{display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;background:var(--fill);color:#fff;font-size:13px;font-style:normal;font-weight:600}
+
+/* ---------- Teks: judul kartu >= isi, keterangan terbaca ---------- */
+:root:root #app main .row .between>b,:root:root #app main .row .between>div>b,:root:root #app main .urow b,:root:root #app main .itm-main b{font-size:var(--fs-md);font-weight:600}
+:root:root #app main .rem-l li,:root:root #app main :is(.stok-n,.qad-banner,.note,.info,.mn-upd,.mn-upd b,.mn-upd small){font-size:var(--fs-sm);line-height:1.5}
+:root:root #app main :is(.pill,.egrid .t-warn,.egrid .t-bad,.egrid .t-ok){font-size:var(--fs-cap);line-height:1.45;padding-block:2px}
+:root:root #app main .rs-ready h3{color:#fff;font-size:var(--fs-lg)}
+:root:root #app main .rs-ready .lnk{color:#fff}
+
+/* ---------- Tabel: semua kolom terlihat, teks membungkus, tidak dipotong ---------- */
+@media(min-width:1024px){
+  :root:root #app :is(.erp-grid,.tblw){max-height:none;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+  :root:root #app .erp-bar+.erp-grid{border-radius:0 0 12px 12px}
+  :root:root #app .erp-bar.top+.erp-grid{border-radius:12px}
+  :root:root #app main.v-pool .erp-grid{max-height:max(340px,56vh)}
+  :root:root #app :is(.egrid,.dtbl) thead th{background:var(--raised);color:var(--mut);font-size:var(--fs-sm);font-weight:600;padding:11px 12px;border-bottom:1px solid var(--bd)}
+  :root:root #app :is(.egrid,.dtbl) td{padding:12px;vertical-align:middle;font-size:var(--fs-md);line-height:1.4}
+  :root:root #app :is(.egrid,.dtbl) td :is(small,.mut){font-size:var(--fs-sm)}
+  :root:root #app :is(.egrid,.dtbl) tbody tr:last-child td{border-bottom:0}
+  :root:root #app :is(.egrid,.dtbl) :is(.pill,.t-warn,.t-bad,.t-ok){max-width:none;white-space:normal;overflow:visible;text-overflow:clip;text-align:left}
+  :root:root #app .egrid thead tr.flt th{position:static;padding:8px 12px;background:var(--paper)}
+  :root:root #app .egrid .flt :is(input,select){height:38px!important;min-height:38px!important;padding:0 10px;font-size:var(--fs-sm);border:1px solid var(--bd);border-radius:8px}
+  :root:root #app .egrid input[type=checkbox]{width:20px;height:20px}
+  :root:root #app .egrid .c{width:44px;min-width:0}
+  :root:root #app .egrid td:first-child{min-width:0}
+  :root:root #app main.v-pool .erp-grid .egrid td{height:auto}
+  :root:root #app main.v-pool .erp-grid .egrid :is(td,th):nth-child(8){min-width:130px;max-width:210px}
+  :root:root #app main.v-pool .erp-grid .egrid td:nth-child(6){white-space:nowrap}
+
+  :root:root #app main.v-kon .egrid{table-layout:fixed}
+  :root:root #app main.v-kon .egrid td{overflow-wrap:break-word}
+  :root:root #app main.v-kon .egrid th:nth-child(1){width:20%}
+  :root:root #app main.v-kon .egrid th:nth-child(2){width:21%}
+  :root:root #app main.v-kon .egrid th:nth-child(3){width:15%}
+  :root:root #app main.v-kon .egrid th:nth-child(4){width:9%}
+  :root:root #app main.v-kon .egrid th:nth-child(5){width:15%}
+  :root:root #app main.v-kon .egrid th:nth-child(6){width:13%}
+  :root:root #app main.v-kon .egrid th:nth-child(7){width:auto}
+  :root:root #app main.v-kon .egrid td.n{white-space:normal}
+  .ro-srl span{display:block}
+
+  :root:root #app main:is(.v-allr,.v-tim) .egrid :is(td,th):nth-child(-n+2){white-space:nowrap}
+  :root:root #app main:is(.v-allr,.v-tim) .egrid .it{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:4px 16px;align-items:start;padding:6px 0}
+  :root:root #app main:is(.v-allr,.v-tim) .egrid .it .pill{max-width:100%;justify-self:start}
+
+  :root:root #app main.v-mon .dtbl :is(th,td){padding-inline:10px}
+  :root:root #app main.v-mon .dtbl th{white-space:normal;vertical-align:bottom}
+  :root:root #app main.v-mon .dtbl :is(th,td):nth-child(7){min-width:150px}
+  :root:root #app main.v-mon .dtbl td:nth-child(1) b{white-space:nowrap}
+  :root:root #app main.v-mon .mon-pg label{white-space:nowrap}
+
+  :root:root #app .erp-bar{padding:10px 12px;gap:10px;border-radius:12px 12px 0 0;background:var(--paper)}
+  :root:root #app .erp-bar.top{border-radius:12px;margin-bottom:12px}
+  :root:root #app .erp-bar :is(input,select){height:40px!important;min-height:40px!important;padding:0 12px;font-size:var(--fs-md);border:1px solid var(--bd);border-radius:8px}
+  :root:root #app .erp-bar .eb{min-height:40px;padding:0 14px}
+  :root:root #app .erp-cnt{font-size:var(--fs-sm);color:var(--mut)}
+  :root:root #app .erp-det{max-height:none;padding:16px;gap:20px;border-radius:12px;grid-template-columns:minmax(0,1fr) minmax(360px,.8fr)}
+  :root:root #app .erp-det>div:first-child{max-height:none;overflow:visible}
+  :root:root #app .erp-form{gap:12px;align-items:start}
+  :root:root #app .erp-form label{gap:6px;font-size:var(--fs-sm)}
+  :root:root #app .erp-form input{height:var(--ctl);min-height:var(--ctl)}
+  :root:root #app .erp-form .btn{height:48px;font-size:var(--fs-md)}
+}
+
+/* ---------- Tombol, kartu, kontrol ---------- */
+:root:root #app .eb{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:8px;background:var(--paper);color:var(--ink);font-size:var(--fs-sm);font-weight:500;line-height:1.2}
+:root:root #app .eb.sm{min-height:36px;padding:4px 12px}
+:root:root #app .eb:disabled{opacity:.5}
+@media(hover:hover){:root:root #app .eb:hover:not(:disabled){background:var(--soft);border-color:var(--brand);color:var(--brand)}}
+:root:root #app .btn{border-radius:8px;box-shadow:none}
+:root:root #app main .acts .btn.grow{white-space:nowrap}
+:root:root #app main :is(.row,.kpi,.trend,.tw,.his-row){border-radius:12px}
+:root:root #app main .empty{border-radius:12px;padding:36px 20px;font-size:var(--fs-md)}
+:root:root #app main.v-mon :is(.mn-acts .btn,.mn-fl .chip){font-size:var(--fs-sm)}
+:root:root #app main.v-mon .mon-tahap small{font-size:var(--fs-sm);line-height:1.4}
+:root:root #app main.v-mon .mon-tahap b{font-size:var(--fs-kpi);line-height:1.25}
+@media(min-width:1024px){
+  :root:root #app main.v-mon .mon-tahap{max-width:none}
+  :root:root #app main.v-mon .mon-tahap button{padding:12px 16px;border-radius:12px}
+  /* daftar master/pengguna: satu panel bergaris, bukan tumpukan kotak */
+  :root:root #app main :is(.urow){min-height:52px;padding:8px 16px}
+  :root:root #app main:is(.v-mst,.v-usr)>.urow{margin:0;border:1px solid var(--line);border-radius:0;background:var(--paper)}
+  :root:root #app main:is(.v-mst,.v-usr)>.urow+.urow{border-top:0}
+  :root:root #app main.v-mst .btn{min-height:var(--ctl)}
+  /* pengingat: pengaturan jadi satu baris di atas */
+  :root:root #app main.v-rem .rem-set{column-span:all;display:flex;flex-wrap:wrap;align-items:end;gap:12px 16px;padding:14px 16px;margin:0 0 14px}
+  :root:root #app main.v-rem .rem-set label{flex:0 1 230px}
+  :root:root #app main.v-rem .rem-set small{padding-bottom:10px}
+}
+
+/* ---------- Penyempurnaan per layar ---------- */
+:root:root #app button{font-family:inherit}
+:root:root #app main .btn:not(.sm):not(.s){min-height:var(--ctl)}
+:root:root #app main .ro-srl{display:block;margin-top:2px}
+:root:root #app main .ro-srl .lnk{min-height:24px;padding:0;font-size:var(--fs-sm)}
+:root:root #app main .srlhd b{font-family:inherit;font-size:var(--fs-lg);font-weight:600}
+@media(min-width:1024px){
+  :root:root #app main.v-kon .egrid :is(td,th){padding-inline:10px}
+  :root:root #app main.v-kon .egrid .eb{white-space:normal;padding:4px 8px}
+  :root:root #app main.v-kon .egrid .bar{min-width:0}
+  :root:root #app main.v-tim .egrid th:nth-child(4),:root:root #app main.v-tim .dtbl th:nth-child(4){width:56%}
+  :root:root #app main.v-tim .dtbl .it{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:4px 16px;align-items:start;padding:6px 0;border-bottom:0}
+  :root:root #app main.v-tim .dtbl .it .pill{max-width:100%;justify-self:start}
+  /* Pengguna: judul selalu paling atas, juga bila tidak ada tab Pemohon */
+  :root:root #app main.v-usr>.hd{grid-row:1;margin-bottom:12px}
+  :root:root #app main.v-usr>.seg{grid-row:2;margin:0 0 14px;max-width:420px}
+  :root:root #app main.v-usr>:is(.flt,.acts,.addbar){grid-row:3}
+  :root:root #app main :is(.v-dtg,.v-srh,.v-val)>.srlpick{padding:12px}
+}
+:root:root #app main.v-dash h3{font-size:var(--fs-lg)}
+:root:root #app main.v-dash :is(.pr,.at,.attn) b{font-size:inherit}
+:root:root #app main .prio li>:is(button,div),:root:root #app main .prio h3{font-size:var(--fs-sm)}
+:root:root #app main .prio h3{color:var(--ink)}
+:root:root #app main .prio li>:is(button,div){height:100%;box-sizing:border-box}
+@media(min-width:1024px){
+  :root:root #app main .dnav{position:sticky;top:var(--hh);margin:0 -28px 12px;padding:8px 28px}
+  :root:root #app main .dnav button{min-height:38px;font-size:var(--fs-sm)}
+}
+/* Tabel Dashboard: teks membungkus agar tidak perlu digeser */
+@media(min-width:1024px){
+  :root:root #app main .tw .tbl :is(td,th){white-space:normal;padding:11px 10px;font-size:var(--fs-sm)}
+  :root:root #app main .tw .tbl .sortb{white-space:normal;text-align:left;font-size:inherit}
+}
+/* Laptop kecil: menu dan jarak lebih ramping */
+@media(min-width:1024px) and (max-width:1199px){
+  :root:root{--side:204px}
+  :root:root #app main{padding-inline:18px}
+  :root:root #app main .dnav{margin-inline:-18px;padding-inline:18px}
+  :root:root #app :is(.egrid,.dtbl) :is(td,th){padding-inline:7px}
+  :root:root #app main.v-new{padding-right:18px}
+}
+:root:root #app .srlhd .pill{flex:none;max-width:none;overflow:visible}
+:root:root #app main :is(.sec,.dh-t){font-size:var(--fs-lg)}
+@media(min-width:1024px){
+  :root:root #app main.v-usr:not(:has(>.seg))>:is(.flt,.acts,.addbar){grid-row:2}
+  :root:root #app main.v-usr:not(:has(>.seg))>.hd{grid-row:1}
+  :root:root #app main.v-tim .egrid :is(td,th):nth-child(4){width:58%;max-width:none}
+  :root:root #app main.v-tim .egrid :is(td,th):nth-child(5){width:14%;max-width:none}
+  :root:root #app main.v-kon .egrid th:nth-child(1){width:18%}
+  :root:root #app main.v-kon .egrid th:nth-child(2){width:20%}
+  :root:root #app main.v-kon .egrid th:nth-child(3){width:14%}
+  :root:root #app main.v-kon .egrid th:nth-child(5){width:14%}
+  :root:root #app main.v-kon .egrid th:nth-child(6){width:15%}
+  :root:root #app main.v-kon .egrid .eb{min-height:44px}
+  :root:root #app main.v-mon .mn-acts{display:flex;flex-wrap:wrap;max-width:none}
+  :root:root #app main.v-mon .dtbl td:nth-child(2) .pill{white-space:nowrap}
+}
+:root:root #app main .srl{font-size:var(--fs-lg);font-weight:600;color:var(--ink)}
+:root:root #app main .kpi>small{font-size:var(--fs-sm)!important}
+@media(min-width:1024px){:root:root #app .erp-grid .egrid td small{white-space:normal}}
+/* Login: kolom dan tombol besar, mudah diketuk */
+.login .login-in,.login .login-btn{min-height:50px;font-size:16px}
+.login .login-card{padding:24px}
+.login .login-t{font-size:24px}
+.login .login-sub{font-size:15px}
+@media(max-width:1023px){:root:root #app main .rs-hero.rs-hero{margin-top:10px}}
+@media(min-width:700px){:root:root #app .sheet{border-radius:16px;padding:22px 24px}}
+:root:root #app .sheet h2{font-size:var(--fs-title);margin-bottom:6px}

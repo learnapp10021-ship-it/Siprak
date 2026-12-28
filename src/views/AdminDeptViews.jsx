@@ -58,6 +58,7 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst
   const toggleAll = () => setOff(o => (allOn ? [...new Set([...o, ...vis.map(r => r.i.id)])] : o.filter(x => !vis.some(r => r.i.id == x))))
   return (
     <div className="erp">
+      <h3 className="stp-h"><i aria-hidden="true">1</i>Pilih request yang masuk SRL</h3>
       <div className="erp-bar">
         <input className="eb-in" value={why} onChange={e => setWhy(e.target.value)} placeholder="Alasan menahan" aria-label="Alasan menahan terpilih" />
         <button className="eb" onClick={tahan} disabled={!ready.length}>Tahan terpilih</button>
@@ -108,7 +109,7 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst
           </tbody>
         </table>
       </div>
-      <div className="erp-tab"><span>Detail SRL</span></div>
+      <h3 className="stp-h"><i aria-hidden="true">2</i>Input ke ERO, lalu simpan nomor SRL</h3>
       <div className="erp-det">
         <div>
           <table className="egrid sm">
@@ -122,7 +123,7 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst
           </table>
         </div>
         <div className="erp-form">
-          <small className="mut">1. Centang request, lalu input article dan total qty di kiri ke ERO. 2. Isi nomor SRL dari ERO. 3. Simpan; Admin Warehouse akan memvalidasi.</small>
+          <small className="mut">Input article dan total qty di kiri ke ERO, lalu isi nomor SRL yang keluar. Setelah disimpan, Admin Warehouse memvalidasi.</small>
           <label>No. SRL dari ERO<input value={no} onChange={e => setNo(e.target.value)} placeholder="SRL-2611-003" /></label>
           <CekPool no={no} items={ready} />
           <label>No. RO (opsional, bila ada)<input value={ro} onChange={e => setRo(e.target.value)} placeholder="Nomor RO" /></label>
@@ -234,11 +235,8 @@ function RoSrl({ no }) {
   )
   if (!edit) return (
     <small className="mut ro-srl">
-      {l.ro ? 'No. RO ' + l.ro + ' ' : ''}
-      <button type="button" className="lnk" onClick={() => { setV(l.ro || ''); setEdit(true) }}>{l.ro ? 'Ubah RO' : '+ No. RO'}</button>
-      {' '}
-      {l.est ? 'Est. ' + D(l.est) + ' ' : ''}
-      <button type="button" className="lnk" onClick={() => { setEv(l.est || ''); setEe(true) }}>{l.est ? 'Ubah estimasi' : '+ Estimasi'}</button>
+      <span>{l.ro ? 'No. RO ' + l.ro + ' ' : ''}<button type="button" className="lnk" onClick={() => { setV(l.ro || ''); setEdit(true) }}>{l.ro ? 'Ubah RO' : '+ No. RO'}</button></span>
+      <span>{l.est ? 'Est. ' + D(l.est) + ' ' : ''}<button type="button" className="lnk" onClick={() => { setEv(l.est || ''); setEe(true) }}>{l.est ? 'Ubah estimasi' : '+ Estimasi'}</button></span>
     </small>
   )
   return (
@@ -325,7 +323,7 @@ function KonRow({ k }) {
     <>
       <tr>
         <td><b>{m.n}</b><small className="mut">{k.id}</small>{k.srl && k.tahap != 'Dikeluarkan' ? <CekSrl srl={k.srl} kode={k.kode} qty={t} /> : null}</td>
-        <td>{k.srl || '-'}{k.srl ? <><br /><RoSrl no={k.srl} /></> : null}</td>
+        <td><b>{k.srl || '-'}</b>{k.srl ? <RoSrl no={k.srl} /> : null}</td>
         <td>{peminta.map(i => sel.pemohonName(sel.RQ(i.req)).split(' ')[0] + ' ' + i.qty).join(', ')}<small className="mut">{peminta.length} request</small></td>
         <td className="n">{t} {m.sat}</td>
         <td>

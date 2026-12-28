@@ -39,7 +39,7 @@ function PemohonSheet({ item, onClose }) {
         </div>
         <div className="acts">
           <button className="btn grow" onClick={save}>Simpan</button>
-          <button className="btn alt" onClick={onClose}>Batal</button>
+          <button className="btn alt" onClick={onClose}>{nw ? 'Selesai' : 'Batal'}</button>
         </div>
       </Dialog>
     </>
@@ -119,7 +119,7 @@ export function PemohonImportSheet({ onClose }) {
           <button className="btn grow" disabled={!good.length || busy} onClick={go}>
             {busy ? 'Memproses…' : good.length ? `Impor ${good.length} pemohon` : 'Impor'}
           </button>
-          <button className="btn alt" onClick={onClose}>{nw ? 'Selesai' : 'Batal'}</button>
+          <button className="btn alt" onClick={onClose}>Batal</button>
         </div>
       </Dialog>
     </>

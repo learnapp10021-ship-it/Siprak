@@ -1,4 +1,4 @@
-import { Suspense, startTransition, useEffect, useMemo } from 'react'
+import { Fragment, Suspense, startTransition, useEffect, useMemo } from 'react'
 import { AppProvider, TABS, useApp, useStatus } from './store'
 import { ThemeSwitch } from './components/ThemeSwitch'
 import { UkuranSwitch } from './components/UkuranSwitch'
@@ -37,6 +37,10 @@ const P = {
   db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
 }
 const ICON = { req: 'list', new: 'plus', his: 'clock', appr: 'check', tim: 'users', pool: 'box', kon: 'file', allr: 'list', usr: 'user', pmh: 'users', val: 'shield', dtg: 'truck', srh: 'swap', rem: 'bell', mst: 'tag', dash: 'grid', stk: 'layers', mon: 'pulse', sys: 'db' }
+// Kelompok menu samping (desktop) supaya menu harian terpisah dari data dan pengaturan
+const GRUP = { stk: 'Data', mon: 'Data', mst: 'Data', sys: 'Pengaturan', usr: 'Pengaturan' }
+const grupOf = k => GRUP[k] || 'Kerja harian'
+const inisial = n => String(n || '').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase()
 const Ico = ({ k }) => (
   <svg className="nv-i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={k === 'more' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={P[k] || P.list} /></svg>
 )
@@ -87,12 +91,14 @@ export function Shell() {
             {hamCnt ? <span className="bdg ham-bdg">{hamCnt}</span> : null}
           </button>
           <div style={{ flex: 1 }}><h1><img className="brand-mark" src={nrbMark} width="26" height="26" alt="" decoding="async" />NRB{!remote && <span className="demo-tag" title="Mode demo: data contoh, tidak tersimpan">DEMO</span>}</h1><small>{me.n}, {me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}{sync.pending ? ' · menyimpan…' : sync.err ? ' · offline' : ''}</small></div>
-          <div className="hd-ukuran"><UkuranSwitch /></div>
+          <div className="hd-ctx">{tabs.some(t => t[0] == 'new') && tab != 'new'
+            ? <button type="button" className="btn hd-new" onClick={() => setUi({ tab: 'new', menu: false, eu: null })}>+ Request baru</button> : null}</div>
+          <div className="hd-ukuran"><span aria-hidden="true">Ukuran huruf</span><UkuranSwitch /></div>
           <div className="hd-tema"><ThemeSwitch /></div>
           <div className="hd-dsk">
-            <button type="button" className="hd-btn" onClick={() => setUi({ eu: me.id, self: true, menu: false })}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
-              Profil
+            <button type="button" className="hd-btn hd-me" title="Profil saya" onClick={() => setUi({ eu: me.id, self: true, menu: false })}>
+              <span className="hd-av" aria-hidden="true">{inisial(me.n)}</span>
+              <span className="hd-who"><b>{me.n}</b><span>Profil · {me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}</span></span>
             </button>
             <button type="button" className="hd-btn hd-out" onClick={logout}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
@@ -118,13 +124,16 @@ export function Shell() {
           <main key={tab} className={'v-' + tab}><View /></main>
         </Suspense>
         <nav aria-label="Menu utama">
-          {tabs.map(t => (
+          {tabs.map((t, i) => (
+            <Fragment key={t[0]}>
+            {!i || grupOf(tabs[i - 1][0]) != grupOf(t[0]) ? <span className="nv-g" aria-hidden="true">{grupOf(t[0])}</span> : null}
             <button
-              key={t[0]} className={hidden(t[0])} aria-current={t[0] == tab ? 'true' : undefined}
+              className={hidden(t[0])} aria-current={t[0] == tab ? 'true' : undefined}
               onPointerDown={() => VIEWS[t[0]]?.preload()} onClick={() => setUi({ tab: t[0], menu: false, eu: null })}
             >
               <Ico k={ICON[t[0]]} /><span className="nv-t">{t[1]}</span>{cnt[t[0]] ? <span className="bdg" aria-label={cnt[t[0]] + ' menunggu'}>{cnt[t[0]]}</span> : null}
             </button>
+            </Fragment>
           ))}
           {bottom && tabs.some(t => !bottom.includes(t[0])) ? (
             <button className="nv-more" aria-current={bottom && !bottom.includes(tab) ? 'true' : undefined} aria-haspopup="dialog" aria-label={hamCnt ? 'Lainnya, ' + hamCnt + ' menunggu' : 'Lainnya'} onClick={() => setUi({ menu: true })}>
