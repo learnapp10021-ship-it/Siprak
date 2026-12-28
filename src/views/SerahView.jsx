@@ -213,7 +213,7 @@ export function SerahPenerima() {
   const set = p => setF(x => ({ ...x, ...('lim' in p ? {} : { lim: PAGE }), ...p }))
   const q = useDeferredValue(f.q).trim().toLowerCase()
 
-  const depts = useMemo(() => deptChoices(all.map(p => p.dept).filter(Boolean)), [all])
+  const depts = useMemo(() => { const d = all.map(p => p.dept); return new Set(d).size > 1 ? deptChoices(d.filter(Boolean)) : [] }, [all]) // semua satu departemen: saringan tidak perlu
   const lamaN = useMemo(() => all.filter(p => p.wait >= LAMA).length, [all])
   const adaN = useMemo(() => all.filter(p => p.items.length).length, [all])
   const list = useMemo(() => {
@@ -243,17 +243,17 @@ export function SerahPenerima() {
           />
         </div>
         <div className="sh-tools">
-          <select value={f.dept} onChange={e => set({ dept: e.target.value })} aria-label="Departemen">
-            <option value="">Semua departemen</option>
+          {depts.length ? <select value={f.dept} onChange={e => set({ dept: e.target.value })} aria-label="Departemen">
+            <option value="">Semua dept</option>
             {depts.map(d => <option key={d} value={d}>{d}</option>)}
-          </select>
+          </select> : null}
           <select value={f.sort} onChange={e => set({ sort: e.target.value })} aria-label="Urutkan">
             {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
         <div className="sh-tools">
-          <button className="chip" aria-pressed={f.ada} onClick={() => set({ ada: !f.ada })}>Ada barang menunggu ({adaN})</button>
-          {lamaN > 0 && <button className="chip" aria-pressed={f.lama} onClick={() => set({ lama: !f.lama })}>Menunggu {LAMA}+ hari ({lamaN})</button>}
+          <button className="chip" aria-pressed={f.ada} onClick={() => set({ ada: !f.ada })} aria-label={`Ada barang menunggu (${adaN})`}>Ada barang ({adaN})</button>
+          {lamaN > 0 && <button className="chip" aria-pressed={f.lama} onClick={() => set({ lama: !f.lama })} aria-label={`Menunggu ${LAMA} hari atau lebih (${lamaN})`}>{LAMA}+ hari ({lamaN})</button>}
           <small className="mut">{list.length == all.length ? all.length + ' pemohon, ' + nBarang + ' barang menunggu' : list.length + ' dari ' + all.length + ' penerima'}</small>
           {aktif && <button className="lnk" onClick={() => set({ q: '', dept: '', lama: false, ada: false })}>Hapus filter</button>}
         </div>

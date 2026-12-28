@@ -80,9 +80,7 @@ export function VHis() {
     <>
       <Hd t="Histori" s="Request yang sudah selesai, ditolak, atau dibatalkan" />
       <div className="his-bar">
-        <label>Cari request
-          <input type="search" value={f.q} placeholder="No. request atau nama barang" onChange={e => set({ q: e.target.value })} />
-        </label>
+        <input className="cr" type="search" value={f.q} placeholder="Cari no. request atau nama barang" aria-label="Cari request" onChange={e => set({ q: e.target.value })} />
         <div className="chips" style={{ marginTop: 0 }}>
           {KINDS.filter(k => counts[k]).map(k => (
             <button key={k} className="chip" aria-pressed={f.kind == k} onClick={() => set({ kind: f.kind == k ? '' : k })}>

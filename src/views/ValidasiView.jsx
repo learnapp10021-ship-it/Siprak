@@ -48,14 +48,13 @@ function ValSrl({ no, items }) {
         const m = sel.mi(a[0].kode)
         return (
           <div className="row" key={kid}>
-            <div className="between"><b>{m.n}</b><span>{sum(a, i => i.qty)} {m.sat}</span></div>
-            <small className="mut">{m.k}, {a.length} request, {m.buf == '1' ? 'buffer' : 'non buffer'}</small>
+            <div className="between"><div><b>{m.n}</b> <small className="mut">{m.k}, {m.buf == '1' ? 'buffer' : 'non buffer'}</small></div>{a.length > 1 ? <span>{a.length} request, total <b>{sum(a, i => i.qty)} {m.sat}</b></span> : null}</div>
             {a.map(i => {
               const r = sel.RQ(i.req)
               return (
-                <div className="item" key={i.id}>
-                  <div className="between"><span>{sel.nm(r.by)} <small className="mut">{sel.user(r.by).dept}</small></span><b>{i.qty} {m.sat}</b></div>
-                  <small className="mut">{i.req}, datang {D(i.datang)}, pakai {D(i.pakai)}</small>
+                <div className="item vl" key={i.id}>
+                  <div className="vl-n"><span>{sel.nm(r.by)}</span><small className="mut">{sel.user(r.by).dept}, {i.req}, datang {D(i.datang)}, pakai {D(i.pakai)}</small></div>
+                  <b className="vl-q">{i.qty} {m.sat}</b>
                   <TakeOut ids={[i.id]} />
                 </div>
               )

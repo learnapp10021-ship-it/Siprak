@@ -330,7 +330,7 @@ function KonRow({ k }) {
           {jalan ? (
             <>
               <div className="bar"><b style={{ width: (t ? Math.min(100, (dt / t) * 100) : 0) + '%' }} /></div>
-              <small className="mut">Datang {dt} dari {t}{k.tutup > 0 ? ', ditutup ' + k.tutup : ''}{s > 0 ? ', sisa ' + s : ''}</small>
+              <small className="mut">{dt} dari {t}{k.tutup > 0 ? ', ditutup ' + k.tutup : ''}{s > 0 ? ', sisa ' + s : ''}</small>
             </>
           ) : k.tahap == 'Dikeluarkan' ? <small className="mut">Alasan: {k.alasan}</small> : <small className="mut">-</small>}
         </td>
@@ -373,7 +373,7 @@ export function VKon() {
   const wide = useMedia('(min-width:1024px)')
   return (
     <>
-      <Hd t={'SRL ' + me.dept} s={all.length ? (l.length == all.length ? all.length : l.length + ' dari ' + all.length) + ' barang di SRL. Yang perlu perhatian di atas.' : 'Status tiap SRL dan barang yang sudah datang.'} />
+      <Hd t={'SRL ' + me.dept} s={!all.length ? 'Status tiap SRL dan barang yang sudah datang.' : qq ? l.length + ' dari ' + all.length + ' barang cocok.' : ''} />
       {all.length > 4 && (
         <>
           <TabStatus label="Status SRL" value={st} onChange={setSt} opts={[['', 'Semua', all.length], ...Object.keys(KLAB).filter(x => cnt[x]).map(x => [x, KLAB[x], cnt[x]])]} />
@@ -412,7 +412,7 @@ export function VAll() {
   const wide = useMedia('(min-width:1024px)')
   return (
     <>
-      <Hd t={'Semua request ' + d} s={l.length + ' request ditemukan.'} />
+      <Hd t={'Semua request ' + d} s={q ? l.length + ' request ditemukan.' : ''} />
       <TabStatus label="Tahap barang" value={f} onChange={v => setUi({ sf: v })} opts={[['', 'Semua', punya.length], ...names.map((n, i) => [String(i), n, jml[i]]).filter(x => x[2] || f == x[0])]} />
       <input className="cr" type="search" value={ui.q} onChange={e => setUi({ q: e.target.value })} placeholder="Cari nama atau barang" aria-label="Cari nama atau barang" />
       {l.length ? (
@@ -430,7 +430,7 @@ export function VAll() {
                       {db.I.filter(i => i.req == r.id).map(i => {
                         const [, tone, lbl] = sel.st(i)
                         const kk = sel.KN(i.kon)
-                        return <div key={i.id}><div className="it"><span>{sel.mi(i.kode).n} <b>{i.qty} {sel.mi(i.kode).sat}</b></span><Pill t={tone}>{lbl}</Pill></div>{kk && kk.srl && sel.live(i) ? <CekSrl srl={kk.srl} kode={i.kode} ringkas /> : null}</div>
+                        return <div key={i.id}><div className="it"><span>{sel.mi(i.kode).n} <b>{i.qty} {sel.mi(i.kode).sat}</b></span>{r.st == 'Menunggu Approval' ? null : <Pill t={tone}>{lbl}</Pill>}</div>{kk && kk.srl && sel.live(i) ? <CekSrl srl={kk.srl} kode={i.kode} ringkas /> : null}</div>
                       })}
                     </td>
                     <td><Pill t={{ Draft: 't-gray', 'Menunggu Approval': 't-warn', Disetujui: 't-ok', Ditolak: 't-bad', Dibatalkan: 't-gray' }[r.st]}>{r.st}</Pill></td>

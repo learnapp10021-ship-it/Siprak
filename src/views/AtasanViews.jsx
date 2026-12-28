@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../store'
-import { Hd, Empty, Pill, ReqCard, Confirm, useMore } from '../components/ui'
+import { Hd, Empty, Pill, ReqCard, Confirm, TabStatus, useMore } from '../components/ui'
 import { useMedia } from '../lib/useMedia'
 import { D, days } from '../lib/utils'
 
@@ -145,19 +145,12 @@ export function VTim() {
   const [vis, more] = useMore(l, wide ? 30 : 12)
   return (
     <>
-      <Hd t="Request tim" s={all.length ? (l.length == all.length ? all.length + ' request anggota tim Anda.' : l.length + ' dari ' + all.length + ' request.') : 'Semua request anggota tim Anda.'} />
+      <Hd t="Request tim" s={!all.length ? 'Semua request anggota tim Anda.' : qq ? l.length + ' dari ' + all.length + ' request cocok.' : ''} />
       {all.length > 0 && (
-        <div className="grid" style={{ gridColumn: '1/-1' }}>
-          <label>Cari nama, barang, atau nomor
-            <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Ketik untuk mencari" />
-          </label>
-          <label>Status
-            <select value={st} onChange={e => setSt(e.target.value)}>
-              <option value="">Semua ({all.length})</option>
-              {STAT.filter(s => cnt[s]).map(s => <option key={s} value={s}>{s} ({cnt[s]})</option>)}
-            </select>
-          </label>
-        </div>
+        <>
+          <TabStatus label="Status request" value={st} onChange={setSt} opts={[['', 'Semua', all.length], ...STAT.filter(s => cnt[s]).map(s => [s, s.replace(' Approval', ''), cnt[s]])]} />
+          <input className="cr" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nama, barang, atau nomor" aria-label="Cari nama, barang, atau nomor" />
+        </>
       )}
       {l.length ? (
         wide ? (
@@ -173,7 +166,7 @@ export function VTim() {
                     <td>
                       {db.I.filter(i => i.req == r.id).map(i => {
                         const [, tone, lbl] = sel.st(i)
-                        return <div className="it" key={i.id}><span>{sel.mi(i.kode).n} <b>{i.qty} {sel.mi(i.kode).sat}</b></span><Pill t={tone}>{lbl}</Pill></div>
+                        return <div className="it" key={i.id}><span>{sel.mi(i.kode).n} <b>{i.qty} {sel.mi(i.kode).sat}</b></span>{r.st == 'Menunggu Approval' ? null : <Pill t={tone}>{lbl}</Pill>}</div>
                       })}
                     </td>
                     <td><Pill t={TONE[r.st]}>{r.st}</Pill>{r.cat ? <><br /><small className="mut">{r.cat}</small></> : null}</td>

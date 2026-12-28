@@ -474,3 +474,58 @@
 @media(max-width:1023px){:root:root #app header{min-height:58px}}
 @media(max-width:389px){:root:root #app header{column-gap:6px}:root:root #app header .hd-jdl h2{font-size:min(calc(var(--fs-title) - 2px),17px)}}
 @media(min-width:1024px) and (max-width:1439px){.hd-cari kbd{display:none}}
+
+/* ---------- Ringkas: satu informasi satu kali, baris seperlunya ---------- */
+:root:root #app main .rq-id{display:flex!important;align-items:baseline;flex-wrap:wrap;gap:0 10px!important}
+:root:root #app main .row .pmh-line{margin:2px 0;font-size:var(--fs-sm)}
+:root:root #app main .itm-main>small{font-size:var(--fs-sm);line-height:1.35}
+:root:root #app main .itm-top:not(:has(.lbl)){min-height:40px}
+:root:root #app main .itm:not(:has(.lbl)){margin-top:0}
+/* Tabel request: jarak antarbarang secukupnya */
+@media(min-width:1024px){
+  :root:root #app main:is(.v-allr,.v-tim) .egrid .it{padding:3px 0}
+  :root:root #app main.v-kon .egrid .bar{margin:4px 0}
+  :root:root #app .srlhd{padding:12px 16px}
+  .his-bar{grid-template-columns:minmax(260px,420px) auto;justify-content:start;align-items:center}
+}
+@media(min-width:1280px){
+  /* SRL: nomor dan No. RO sebaris, estimasi di bawahnya */
+  :root:root #app main.v-kon .egrid .ro-srl{display:contents}
+  :root:root #app main.v-kon .egrid .ro-srl>span{font-size:var(--fs-sm);color:var(--mut)}
+  :root:root #app main.v-kon .egrid .ro-srl>span:first-child{display:inline;margin-left:8px}
+  :root:root #app main.v-kon .egrid .ro-srl>span:last-child{display:block}
+  :root:root #app main.v-kon .egrid .eb{white-space:nowrap}
+}
+/* Validasi: nama, jumlah, dan tombol keluarkan sebaris */
+:root:root #app main .item.vl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;padding-block:6px}
+.vl-n{display:grid;flex:1 1 200px;min-width:0;line-height:1.35}
+:root:root #app main .vl-n small{font-size:var(--fs-sm)}
+:root:root #app main .vl>.lnk{margin:0;min-height:36px}
+.vl>.f{flex:1 0 100%}
+/* HP: pemilih SRL satu baris; rinciannya sudah ada di kartu bawahnya */
+@media(max-width:1023px){
+  :root:root #app main .pk-main{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:7px 12px}
+  .pk-main>small,.pk-main>b{grid-column:1}
+  .pk-main>.pk-chg{grid-column:2;grid-row:1/span 2;margin:0}
+  :root:root #app main .srlhd{padding:10px 14px;margin-top:10px}
+}
+@media(max-width:480px){
+  .sh-tools select{flex:1 1 0!important}
+  .sh-tools>small{flex-basis:100%}
+  .vl-n{flex-basis:100%}
+  .vl{justify-content:space-between}
+}
+:root:root #app main .his-bar{gap:10px}
+:root:root #app main .his-bar input.cr{grid-column:auto;margin:0}
+:root:root #app main .row .between>span b{font-size:inherit}
+@media(max-width:1023px){:root:root #app main{padding-top:12px}}
+/* Huruf A++ di layar laptop: susunan kolom kembali bertingkat, pencarian jadi ikon */
+@media(min-width:1280px) and (max-width:1499px){
+  :root:root[data-ukuran=xl] #app main.v-kon .egrid .ro-srl{display:block}
+  :root:root[data-ukuran=xl] #app main.v-kon .egrid .ro-srl>span:first-child{display:block;margin-left:0}
+  :root:root[data-ukuran=xl] #app main.v-kon .egrid .eb{white-space:normal}
+}
+@media(min-width:1280px) and (max-width:1359px){
+  :root:root[data-ukuran=xl] #app header .hd-cari{flex:none;display:grid;width:40px;min-width:40px;padding:0;justify-content:center;color:var(--ink)}
+  :root:root[data-ukuran=xl] .hd-cari span{display:none}
+}

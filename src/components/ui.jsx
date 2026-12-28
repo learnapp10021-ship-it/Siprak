@@ -88,7 +88,9 @@ function Ring({ pct, tone, dead, wait }) {
   )
 }
 
-export const ItemCard = memo(function ItemCard({ it }) {
+// polos: status barang sudah diwakili status request (mis. menunggu persetujuan), jadi cincin dan status tidak diulang di tiap barang.
+// info: keterangan pengganti status pada baris polos (mis. kapan dibutuhkan).
+export const ItemCard = memo(function ItemCard({ it, polos, info }) {
   const { sel } = useApp()
   // Kode yang tidak ada di master (salah ketik di spreadsheet) tidak boleh mematikan kartu
   const m = sel.mi(it.kode) || { n: it.kode, sat: '' }
@@ -128,10 +130,10 @@ export const ItemCard = memo(function ItemCard({ it }) {
     <div className={'item itm' + (open ? ' open' : '')}>
       {/* Ringkas: cincin progres + nama + status. Tahapan dan rincian dibuka lewat ketukan (tidak memanjangkan daftar). */}
       <button type="button" className="itm-top" aria-expanded={hasMore ? open : undefined} aria-controls={hasMore ? mid : undefined} disabled={!hasMore} onClick={() => setOpen(o => !o)}>
-        <Ring pct={pct} tone={t} dead={dead} wait={wait} />
+        {polos ? null : <Ring pct={pct} tone={t} dead={dead} wait={wait} />}
         <span className="itm-main">
           <span className="between"><b>{m.n}</b><span className="itm-q">{it.qty} {m.sat}</span></span>
-          <span className={`lbl ${t}`}>{l}{it.urgent == 'Urgent' ? <> &middot; <b className="itm-urg">Urgent</b></> : null}{isBaru(it.kode) ? ' · Item baru' : ''}</span>
+          {polos ? (info || it.urgent == 'Urgent' || isBaru(it.kode) ? <small className="mut">{[info, it.urgent == 'Urgent' ? 'Urgent' : '', isBaru(it.kode) ? 'Item baru' : ''].filter(Boolean).join(', ')}</small> : null) : <span className={`lbl ${t}`}>{l}{it.urgent == 'Urgent' ? <> &middot; <b className="itm-urg">Urgent</b></> : null}{isBaru(it.kode) ? ' · Item baru' : ''}</span>}
           {k && k.srl && !dead ? <CekSrl srl={k.srl} kode={it.kode} ringkas /> : null}
         </span>
         {hasMore ? <i className="itm-ch" aria-hidden="true" /> : null}
@@ -169,6 +171,7 @@ export const ItemCard = memo(function ItemCard({ it }) {
 const TONE = { Draft: 't-gray', 'Menunggu Approval': 't-warn', Disetujui: 't-ok', Ditolak: 't-bad', Dibatalkan: 't-gray' }
 
 // mode: 'own' (milik sendiri), 'appr' (untuk atasan menyetujui), 'tim' (hanya lihat)
+const butuh = i => (i.datang ? 'Butuh ' + D(i.datang) : '') + (i.pakai ? (i.datang ? ', dipakai ' : 'Dipakai ') + D(i.pakai) : '')
 export const ReqCard = memo(function ReqCard({ r, mode }) {
   const { sel, act } = useApp()
   const [cat, setCat] = useState('')
@@ -178,6 +181,7 @@ export const ReqCard = memo(function ReqCard({ r, mode }) {
   const its = all.filter(i => !sel.itemDone(i) || i.status != 'Sudah di ERO')
   const fin = all.filter(i => sel.itemDone(i) && i.status == 'Sudah di ERO')
   const doneId = useId()
+  const nunggu = r.st == 'Menunggu Approval'
   // Di "Request saya" kepala kartu menunjukkan tahap barang (siap diambil, diproses, ...), bukan status request yang berulang
   const stage = mode == 'own' && r.st != 'Ditolak' && r.st != 'Dibatalkan' ? reqStage(reqSummary(r, sel)) : null
   return (
@@ -193,7 +197,7 @@ export const ReqCard = memo(function ReqCard({ r, mode }) {
         </div>
       ) : null}
       {r.cat ? <small className="mut">{r.cat.startsWith('Susulan Pra RO ') ? '' : 'Catatan atasan: '}{r.cat}</small> : null}
-      {its.map(i => <ItemCard key={i.id} it={i} />)}
+      {its.map(i => <ItemCard key={i.id} it={i} polos={nunggu} info={nunggu && mode == 'appr' ? butuh(i) : ''} />)}
       {fin.length ? (
         <div className="fin">
           <button type="button" className="fin-btn" aria-expanded={showDone} aria-controls={doneId} onClick={() => setShowDone(o => !o)}>
@@ -277,7 +281,8 @@ export function useSrlPick(g, sel, prog) {
     })
     return o
   }, [g, sel, prog])
-  const depts = useMemo(() => deptChoices(Object.values(meta).map(m => m.dept).filter(Boolean)), [meta])
+  // Saringan departemen hanya berguna bila isinya lebih dari satu departemen; bila semua sama, tidak ditampilkan
+  const depts = useMemo(() => { const d = Object.values(meta).map(m => m.dept); return new Set(d).size > 1 ? deptChoices(d.filter(Boolean)) : [] }, [meta])
   const lateN = useMemo(() => Object.values(meta).filter(m => m.late).length, [meta])
   // teks pencarian dibuat sekali, malas: hanya saat ada kata kunci pertama kali
   const q = useDeferredValue(f.q).trim().toLowerCase()
@@ -393,7 +398,6 @@ export function SrlPicker({ list, cur, idx, prev, next, go, f, set, depts, lateN
           <button className="pk-main" aria-expanded={f.open} onClick={() => set({ open: !f.open })}>
             <small>SRL {idx + 1} dari {list.length}{list.length < total ? ' (terfilter)' : ''}</small>
             <b>{c.no}</b>
-            <small>{c.dept || '-'}, est. {D(c.est)}, {c.n} {unit}{c.late ? ', terlambat' : ''}</small>
             <span className="pk-chg">{f.open ? 'Tutup daftar' : 'Cari / ganti SRL'}</span>
           </button>
           <button className="pk-nav" disabled={!next} onClick={() => go(next)} aria-label="SRL berikutnya">›</button>
@@ -416,12 +420,12 @@ export function SrlPicker({ list, cur, idx, prev, next, go, f, set, depts, lateN
               />
             </label>
             <div className="grid" style={{ marginTop: 0 }}>
-              <label>Departemen
+              {depts.length ? <label>Departemen
                 <select value={f.dept} onChange={e => set({ dept: e.target.value })}>
                   <option value="">Semua</option>
                   {depts.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
-              </label>
+              </label> : null}
               <label>Urutkan
                 <select value={f.sort} onChange={e => set({ sort: e.target.value })}>
                   {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

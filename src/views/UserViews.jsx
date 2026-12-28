@@ -61,12 +61,7 @@ export function VReq() {
 
   return (
     <>
-      <div className="rs-hero">
-        <div>
-          <Judul>Request saya</Judul>
-          <p className="mut">Status barang sampai diambil</p>
-        </div>
-      </div>
+      <Judul>Request saya</Judul>
       {aktif.length ? (
         <>
           {!cat && ready.length ? (
