@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
 import { monitor } from '../lib/api'
-import { Hd, Empty, Pill, useMore, Filters } from '../components/ui'
+import { Hd, Judul, Empty, Pill, useMore, Filters } from '../components/ui'
 import { Dialog } from '../components/Dialog'
 import { Gi } from '../components/Gi'
 import './monitor.css'
@@ -120,7 +120,7 @@ const PI = { 'Approval User': 'user', 'Proses Pricing': 'tag', 'Proses Buyer': '
 const MonHero = ({ s }) => (
   <div className="rs-hero mn-hero">
     <span className="rs-hico" aria-hidden="true"><Gi d="chart" s={30} /></span>
-    <div><h2>Monitoring</h2>{s ? <p className="mut">{s}</p> : null}</div>
+    <div><Judul>Monitoring</Judul>{s ? <p className="mut">{s}</p> : null}</div>
   </div>
 )
 const TONE = { PRA_RO: 't-warn', RO: 't-info', PO: 't-ok' }

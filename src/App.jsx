@@ -1,4 +1,5 @@
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { TempatJudul } from './components/ui'
 import { AppProvider, TABS, useApp, useStatus } from './store'
 import { ThemeSwitch } from './components/ThemeSwitch'
 import { UkuranSwitch } from './components/UkuranSwitch'
@@ -77,6 +78,7 @@ export function Shell() {
   const { toastS, sync, saving, dismissToast } = useStatus()
   const versiBaru = useVersiBaru()
   useThemeColor()
+  const [jdl, setJdl] = useState(null) // tempat judul halaman di bilah atas
   const tabs = TABS[me.role]
   const tab = tabs.find(t => t[0] == ui.tab) ? ui.tab : BOTTOM[me.role]?.[0] || tabs[0][0]
   const View = VIEWS[tab]
@@ -120,6 +122,7 @@ export function Shell() {
             {hamCnt ? <span className="bdg ham-bdg">{hamCnt}</span> : null}
           </button>
           <div style={{ flex: 1 }}><h1><img className="brand-mark" src={nrbMark} width="26" height="26" alt="" decoding="async" />NRB{!remote && <span className="demo-tag" title="Mode demo: data contoh, tidak tersimpan">DEMO</span>}</h1><small>{me.n}, {me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}{sync.pending ? ' · menyimpan…' : sync.err ? ' · offline' : ''}</small></div>
+          <div className="hd-jdl" ref={setJdl} />
           <button type="button" className="hd-cari" onClick={() => setUi({ cari: true, menu: false })} aria-label="Cari di seluruh aplikasi" aria-keyshortcuts="Control+K">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <span>Cari barang, request, SRL</span><kbd>Ctrl K</kbd>
@@ -151,7 +154,7 @@ export function Shell() {
         <StorageAlert />
         {/* Suspense di LUAR main yang ber-key: saat pindah tab, layar lama tetap tampil sampai layar baru siap */}
         <Suspense fallback={<main className="v-load" aria-busy="true" aria-label="Memuat tampilan"><div className="skel" /><div className="skel" /><div className="skel s" /></main>}>
-          <main key={tab} className={'v-' + tab}><View /></main>
+          <main key={tab} className={'v-' + tab} aria-labelledby="judul-hal"><TempatJudul.Provider value={jdl}><View /></TempatJudul.Provider></main>
         </Suspense>
         <nav aria-label="Menu utama">
           {tabs.map((t, i) => (

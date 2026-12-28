@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp, useStatus } from '../store'
-import { Empty, Pill, useMore } from '../components/ui'
+import { Empty, Judul, Pill, useMore } from '../components/ui'
 import { D, TODAY, addDays, avg, days, dayDiff, f1, pmAktif, sum } from '../lib/utils'
 import { deptChoices, POLL_MS } from '../config'
 import './dash.css'
@@ -244,7 +244,7 @@ export function VDash() {
     <>
       <div className="hd dhd">
         <div>
-          <h2>Dashboard Warehouse</h2>
+          <Judul>Dashboard Warehouse</Judul>
           <p className="mut"><span className={'live' + (net.ok ? '' : ' off')} role="status"><i aria-hidden="true" />{net.ok ? 'Tersinkron ' + jam(net.at) : 'Terputus, data per ' + jam(net.at)}</span><span className="m-hide">Diperbarui otomatis tiap {Math.round(POLL_MS / 1000)} detik</span></p>
         </div>
         <div className="grid dtop">
@@ -260,7 +260,7 @@ export function VDash() {
           <button className="btn alt" onClick={() => window.print()}>Cetak / PDF</button>
         </div>
       </div>
-      <p className="print-only"><b>Periode: {D(ps)} sampai {D(pe)}</b>. Posisi barang per {D(TODAY)}. Dicetak {D(TODAY)}.</p>
+      <p className="print-only"><b className="cj">Dashboard Warehouse</b><b>Periode: {D(ps)} sampai {D(pe)}</b>. Posisi barang per {D(TODAY)}. Dicetak {D(TODAY)}.</p>
 
       <div className="dr dr-1">
         <section className="pnl" aria-label="Barang di gudang hari ini">

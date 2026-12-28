@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useApp, useStatus, newLine } from '../store'
-import { Hd, Empty, Pill, ReqCard, Confirm, useMore } from '../components/ui'
+import { Hd, Judul, Empty, Pill, ReqCard, Confirm, useMore } from '../components/ui'
 import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { useOwnRequests } from '../lib/useOwnRequests'
 import { NewWide, Cepat } from './NewRequestWide'
@@ -63,7 +63,7 @@ export function VReq() {
     <>
       <div className="rs-hero">
         <div>
-          <h2>Request saya</h2>
+          <Judul>Request saya</Judul>
           <p className="mut">Status barang sampai diambil</p>
         </div>
       </div>

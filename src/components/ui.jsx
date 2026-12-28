@@ -1,14 +1,22 @@
 import { CekSrl } from './CekSrl'
-import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { createContext, memo, useContext, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
 import { D, TODAY, isBaru } from '../lib/utils'
 import { reqStage, reqSummary } from '../lib/reqStage'
 import { deptChoices } from '../config'
 
 export const Pill = ({ t, children }) => <span className={`pill ${t}`} title={typeof children == 'string' && children.length > 28 ? children : undefined}>{children}</span>
+// Judul halaman tampil di bilah atas (satu baris dengan pencarian dan akun) supaya isi halaman lebih lega.
+// Tempatnya disediakan Shell lewat konteks ini; tanpa Shell (mis. tes satu layar) judul tampil di tempatnya sendiri.
+export const TempatJudul = createContext(null)
+export const Judul = ({ children }) => {
+  const el = useContext(TempatJudul), h = <h2 id="judul-hal">{children}</h2>
+  return el ? createPortal(h, el) : h
+}
 export const Hd = ({ t, s, a }) => (
   <div className={'hd' + (a ? ' hd-a' : '')}>
-    <h2>{t}</h2>
+    <Judul>{t}</Judul>
     {s ? <p className="mut">{s}</p> : null}
     {a ? <div className="hd-acts">{a}</div> : null}
   </div>

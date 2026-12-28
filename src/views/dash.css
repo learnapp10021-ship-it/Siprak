@@ -14,7 +14,7 @@
 :root:root #app main .dhd .dtop select{height:var(--ctl);min-height:var(--ctl)}
 :root:root #app main .dhd .dtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin:0}
 #app main .dtop label{display:grid;gap:6px;font-size:var(--fs-sm)}
-@media(min-width:1024px){.dhd{grid-template-columns:minmax(0,1fr) auto;align-items:end}:root:root #app main .dhd .dtop{grid-template-columns:270px auto}}
+@media(min-width:1024px){.dhd{grid-template-columns:minmax(0,1fr) auto;align-items:center}:root:root #app main .dhd .dtop{grid-template-columns:auto auto}#app main .dtop label{grid-template-columns:auto 240px;align-items:center;gap:12px}}
 
 /* Panel */
 #app main .pnl,:root:root #app main .trend{margin:0;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:var(--el1);min-width:0}
@@ -108,6 +108,7 @@
 :root:root #app main.v-dash .dpn-h{display:none}
 :root:root #app main.v-dash .tw{border-radius:12px;margin-top:4px}
 @media print{
+  #app main .print-only .cj{display:block;margin-bottom:4px;font-size:18px}
   .dpn[hidden]{display:block!important}
   :root:root #app main.v-dash .dpn-h{display:block!important;margin:16px 0 6px}
   #app main .dtop,#app main .tabs,#app main .prio,#app main .trend-d,#app main .dfil{display:none!important}

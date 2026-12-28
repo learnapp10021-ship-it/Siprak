@@ -435,3 +435,42 @@
   .ro-srl{display:flex!important;flex-wrap:wrap;gap:2px 18px}
   :root:root #app main.v-kon .row .between{flex-wrap:wrap;gap:6px}
 }
+
+/* ---------- Judul halaman di bilah atas ----------
+   Judul pindah ke header (portal dari Hd/Judul), isi halaman tinggal keterangan satu baris + aksi. */
+.hd-jdl{min-width:0}
+:root:root #app header .hd-jdl h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;padding:0;font-size:calc(var(--fs-title) - 1px);font-weight:600;line-height:1.2;letter-spacing:-.014em;color:var(--ink);text-wrap:balance}
+:root:root #app main .hd:not(:has(>*)){display:none}
+:root:root #app main .hd{border:0}
+@media(min-width:1024px){
+  .hd-jdl{flex:1 1 auto;margin-left:12px}
+  .hd-ctx{flex:none}.hd-ctx:empty{display:none}
+  :root:root #app header .hd-cari{flex:0 9 300px;margin-left:0}
+  :root:root #app main .hd,:root:root #app main .rs-hero.rs-hero,:root:root #app main.v-mon .mn-hero.mn-hero{margin:0 0 12px}
+  :root:root #app main .hd p,:root:root #app main .rs-hero.rs-hero p,:root:root #app main.v-mon .mn-hero.mn-hero p{margin:0}
+}
+/* Layar sempit: pencarian jadi ikon supaya judul tidak terdesak */
+@media(min-width:1024px) and (max-width:1279px){
+  :root:root #app header{gap:10px}
+  :root:root #app header .hd-cari{flex:none;display:grid;width:40px;min-width:40px;padding:0;justify-content:center;color:var(--ink)}
+  .hd-cari span{display:none}
+}
+/* HP dan tablet: judul besar, nama akun kecil di bawahnya; merek ada di menu samping */
+@media(max-width:1023px){
+  :root:root #app header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:10px;row-gap:0}
+  :root:root #app header>div:nth-child(2){display:contents}
+  :root:root #app header>:is(.ham,.hd-cari){grid-row:1/span 2}
+  :root:root #app header>.ham-m{grid-column:1}
+  :root:root #app header>.hd-cari{grid-column:3}
+  :root:root #app header>.ham:last-child{grid-column:4}
+  :root:root #app header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .hd-jdl{grid-column:2;grid-row:1;align-self:end}
+  :root:root #app header .hd-jdl h2{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:min(calc(var(--fs-title) - 2px),20px)}
+  :root:root #app header h1+small{grid-column:2;grid-row:2;align-self:start;max-width:none;margin:0;line-height:1.35;font-size:min(var(--fs-cap),14px)}
+  :root:root #app header>:is(.hd-ctx,.hd-ukuran,.hd-dsk){display:none}
+  :root:root #app main .rs-hero.rs-hero{margin:0 0 10px}
+}
+@media(min-width:1280px){.hd-jdl{flex-shrink:0}:root:root #app header .hd-jdl h2{white-space:nowrap}:root:root #app header .hd-cari{min-width:150px}}
+@media(max-width:1023px){:root:root #app header{min-height:58px}}
+@media(max-width:389px){:root:root #app header{column-gap:6px}:root:root #app header .hd-jdl h2{font-size:min(calc(var(--fs-title) - 2px),17px)}}
+@media(min-width:1024px) and (max-width:1439px){.hd-cari kbd{display:none}}
