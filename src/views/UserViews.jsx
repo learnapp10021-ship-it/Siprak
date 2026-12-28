@@ -1,15 +1,15 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { useApp, newLine } from '../store'
+import { useApp, useStatus, newLine } from '../store'
 import { Hd, Empty, Pill, ReqCard, Confirm, useMore } from '../components/ui'
 import { lineErrors, TIPE, URGENT } from '../lib/actions'
 import { useOwnRequests } from '../lib/useOwnRequests'
-import { NewWide } from './NewRequestWide'
+import { NewWide, Cepat } from './NewRequestWide'
 import { ItemPicker } from '../components/ItemPicker'
 import { PemohonPicker } from '../components/PemohonPicker'
 import { StokPill, StokCek, StokMini } from '../components/StokInfo'
 import { useMedia } from '../lib/useMedia'
 import { CATS, CAT_ORDER, bySiapFirst, itemCat, reqSummary } from '../lib/reqStage'
-import { D, TODAY, addDays, days, samaDept, pmAktif } from '../lib/utils'
+import { D, TODAY, addDays, days, samaDept, pmAktif, gabungStok } from '../lib/utils'
 import './reqsaya.css'
 
 // Hanya request yang belum 100%. Yang sudah selesai, ditolak, atau dibatalkan pindah ke tab Histori.
@@ -142,9 +142,21 @@ const Seg = ({ label, value, opts, onChange }) => (
   </div>
 )
 
+// Format tanggal di input mengikuti bahasa peramban (sering bulan/hari/tahun); teks ini memastikan tanggalnya terbaca benar
+const tglPanjang = t => { const d = new Date(t + 'T00:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }
+
 export function VNew() {
-  const { db, sel, ui, setUi, me, act, toast } = useApp()
+  const { db: db0, sel: sel0, ui, setUi, me, act, toast } = useApp()
+  const { dismissToast } = useStatus()
+  // Stok hasil impor ada di tabel terpisah (db.ST): gabungkan ke barang supaya stok tampil di pilihan dan di tiap baris
+  const [db, sel] = useMemo(() => {
+    const M = gabungStok(db0.M, db0.ST)
+    if (M === db0.M) return [db0, sel0]
+    const by = new Map(M.map(m => [m.k, m]))
+    return [{ ...db0, M }, { ...sel0, mi: k => by.get(k) || sel0.mi(k) }]
+  }, [db0, sel0])
   const [tried, setTried] = useState(false)
+  const [ganti, setGanti] = useState(false) // HP: daftar pemohon dibuka lagi setelah ada yang dipilih
   const [open, setOpen] = useState(0) // hanya satu barang yang terbuka; lainnya jadi baris ringkas
   const wide = useMedia('(min-width:1024px)') // desktop: grid baris barang ala ERP; HP: kartu yang bisa dilipat
   const f = ui.draft
@@ -200,16 +212,24 @@ export function VNew() {
 
   if (wide) return <NewWide db={db} sel={sel} me={me} pm={pm} f={f} set={set} setUi={setUi} tried={tried} save={save} sats={sats} />
 
+  const dipilih = pm.list.find(p => p.id == pm.value)
   return (
     <>
-      <Hd t="Buat request" s="Satu request, satu atau beberapa barang" />
-      <div className={'row' + (pm.err ? ' bad' : '')}>
+      <Hd t="Buat request" s="Isi dari atas ke bawah, lalu ajukan" />
+      <div className={'row frm-pm' + (pm.err ? ' bad' : '')}>
+        {dipilih && !ganti ? (
+          <div className="frm-sel">
+            <span><small className="mut">Pemohon</small><b>{dipilih.n}</b><small className="mut">{dipilih.id}</small></span>
+            <button type="button" className="btn alt" onClick={() => setGanti(true)}>Ganti</button>
+          </div>
+        ) : (
         <div className="f">
           <label htmlFor="nr-pemohon">{pm.need ? 'Pemohon (wajib)' : 'Pemohon'}</label>
-          <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={pm.set} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
+          <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={v => { pm.set(v); setGanti(false); dismissToast() }} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
           <Err id="nr-pemohon-e" m={pm.err} />
           {!pm.need ? <p className="mut">Belum ada nama pemohon untuk departemen {me.dept}. Admin Dept menambahkannya di menu Pengguna & Pemohon. Sementara, request tercatat atas nama akun Anda.</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pengguna & Pemohon.</p> : null}
         </div>
+        )}
       </div>
       <StokMini M={db.M} />
       {f.map((x, i) => {
@@ -234,82 +254,95 @@ export function VNew() {
             </button>
             <div className="ln-body" id={`ln-${i}`} hidden={open != i}>
             <div className="f">
-              <div className="seg-row">
-                <Seg label="Type" value={x.tipe || 'Local'} opts={TIPE} onChange={v => set(i, 'tipe', v)} />
-                <Seg label="Prioritas" value={x.urgent || 'Non Urgent'} opts={URGENT} onChange={v => set(i, 'urgent', v)} />
-              </div>
-              <label className="chk">
-                <input type="checkbox" checked={!!x.baru} onChange={e => set(i, 'baru', e.target.checked)} />
-                Item baru (belum ada article number)
-              </label>
               {x.baru ? (
                 <>
                   <label>Nama barang
                     <input id={id('nama')} value={x.nama || ''} onChange={e => set(i, 'nama', e.target.value)} placeholder="Contoh: BEARING 6204 2RS" {...bad(E.nama, id('nama') + '-e')} />
                     <Err id={id('nama') + '-e'} m={E.nama} />
                   </label>
-                  <div className="grid">
-                    <label>Spek/Type (opsional)
-                      <input id={id('spek')} value={x.spek || ''} onChange={e => set(i, 'spek', e.target.value)} {...bad(E.spek, id('spek') + '-e')} />
-                      <Err id={id('spek') + '-e'} m={E.spek} />
-                    </label>
-                    <label>Satuan (UM)
-                      <input id={id('um')} list={id('um-dl')} value={x.um || ''} onChange={e => set(i, 'um', e.target.value)} placeholder="PC, SET, LB" {...bad(E.um, id('um') + '-e')} />
-                      <datalist id={id('um-dl')}>{sats.map(s => <option key={s} value={s} />)}</datalist>
-                      <Err id={id('um') + '-e'} m={E.um} />
-                    </label>
-                  </div>
-                  <p className="mut qnew">Kode sementara (NEW-0001, dst) dibuat otomatis. Admin Warehouse mengisi article number setelah kodenya dibuat.</p>
-                  <div className="chips"><Pill t="t-warn">Item baru</Pill><Pill t="t-info">Non buffer</Pill></div>
+                  <label>Satuan (UM)
+                    <input id={id('um')} list={id('um-dl')} value={x.um || ''} onChange={e => set(i, 'um', e.target.value)} placeholder="PC, SET, LB" {...bad(E.um, id('um') + '-e')} />
+                    <datalist id={id('um-dl')}>{sats.map(s => <option key={s} value={s} />)}</datalist>
+                    <Err id={id('um') + '-e'} m={E.um} />
+                  </label>
                 </>
               ) : (
                 <>
                   <div className="f">
                     <label htmlFor={id('kode')}>Barang</label>
-                    <ItemPicker id={id('kode')} label={`Barang, baris ${i + 1}`} items={db.M} value={x.kode} onChange={v => set(i, 'kode', v)} invalid={!!E.kode} describedBy={E.kode ? id('kode') + '-e' : undefined} />
+                    <ItemPicker id={id('kode')} label={`Barang, baris ${i + 1}`} items={db.M} value={x.kode} onChange={v => set(i, 'kode', v)}
+                      onPicked={() => setTimeout(() => document.getElementById(id('qty'))?.focus(), 30)}
+                      onBaru={q => { set(i, 'baru', true); if (q.trim()) set(i, 'nama', q.trim()) }}
+                      invalid={!!E.kode} describedBy={E.kode ? id('kode') + '-e' : undefined} />
                     <Err id={id('kode') + '-e'} m={E.kode} />
                   </div>
                   {m && (
                     <div className="chips">
                       <StokPill m={m} />
                       <Pill t="t-info">{m.buf == '1' ? 'Buffer' : 'Non buffer'}</Pill>
-                      <Pill t="t-vio">{m.kons == '1' ? 'Konsinyasi' : 'Non konsinyasi'}</Pill>
-                      {m.cls ? <Pill t="t-gray">{m.cls}</Pill> : null}
+                      {m.kons == '1' ? <Pill t="t-vio">Konsinyasi</Pill> : null}
                       <Pill t="t-gray">Paling cepat datang {m.lead} hari</Pill>
                     </div>
                   )}
+                </>
+              )}
+              <label className="chk">
+                <input type="checkbox" checked={!!x.baru} onChange={e => set(i, 'baru', e.target.checked)} />
+                Item baru (belum ada article number)
+              </label>
+              {x.baru ? <p className="mut qnew">Kode sementara (NEW-0001, dst) dibuat otomatis. Admin Warehouse mengisi article number setelah kodenya dibuat.</p> : null}
+
+              <div className="frm-k">
+                <label htmlFor={id('qty')}>Jumlah{m ? ' (' + m.sat + ')' : x.baru && x.um ? ' (' + x.um + ')' : ''}</label>
+                <div className="stpr">
+                  <button type="button" aria-label="Kurangi 1" disabled={!(+x.qty > 1)} onClick={() => set(i, 'qty', String(+x.qty - 1))}>−</button>
+                  <input id={id('qty')} type="number" min="0" step="any" inputMode="decimal" placeholder="0" value={x.qty} onChange={e => set(i, 'qty', e.target.value)} {...bad(E.qty, id('qty') + '-e')} />
+                  <button type="button" aria-label="Tambah 1" onClick={() => set(i, 'qty', String((+x.qty || 0) + 1))}>+</button>
+                </div>
+                <Err id={id('qty') + '-e'} m={E.qty} />
+                <StokCek m={m} qty={x.qty} />
+              </div>
+
+              <div className="frm-k">
+                <label htmlFor={id('datang')}>Tanggal butuh</label>
+                <Cepat label="Pilih tanggal butuh cepat" value={x.datang} onPick={v => set(i, 'datang', v)}
+                  opts={[...(m && +m.lead > 0 && ![3, 7, 14].includes(+m.lead) ? [['Lead time', min]] : []), ['+3 hari', addDays(TODAY, 3)], ['+1 minggu', addDays(TODAY, 7)], ['+2 minggu', addDays(TODAY, 14)]]} />
+                <input id={id('datang')} type="date" min={TODAY} value={x.datang} onChange={e => set(i, 'datang', e.target.value)} {...bad(E.datang, id('datang') + '-e')} />
+                {x.datang && !E.datang ? <span className="hint tgl">{tglPanjang(x.datang)}</span> : null}
+                {(m || x.baru) && !E.datang && x.datang && x.datang < min ? <span className="hint" style={{ color: 'var(--warn, #9a6700)' }}>Lebih cepat dari lead time normal ({m ? m.lead : 0} hari, sekitar {D(min)}). Tetap bisa diajukan, kedatangan bisa terlambat.</span> : null}
+                <Err id={id('datang') + '-e'} m={E.datang} />
+              </div>
+
+              <div className="frm-k">
+                <label htmlFor={id('pakai')}>Tanggal pakai {nonBuf ? '(wajib)' : '(opsional)'}</label>
+                {x.datang ? <Cepat label="Pilih tanggal pakai cepat" value={x.pakai} onPick={v => set(i, 'pakai', v)} opts={[['Sama dengan tanggal butuh', x.datang], ['+1 minggu', addDays(x.datang, 7)]]} /> : null}
+                <input id={id('pakai')} type="date" value={x.pakai} onChange={e => set(i, 'pakai', e.target.value)} {...bad(E.pakai, id('pakai') + '-e')} />
+                {x.pakai && !E.pakai ? <span className="hint tgl">{tglPanjang(x.pakai)}</span> : null}
+                <Err id={id('pakai') + '-e'} m={E.pakai} />
+              </div>
+
+              <div className="seg-row">
+                <Seg label="Prioritas" value={x.urgent || 'Non Urgent'} opts={URGENT} onChange={v => set(i, 'urgent', v)} />
+                <Seg label="Type" value={x.tipe || 'Local'} opts={TIPE} onChange={v => set(i, 'tipe', v)} />
+              </div>
+
+              <details className="frm-d" ref={el => { if (el && (E.spek || E.mesin || E.ket)) el.open = true }}>
+                <summary>Detail tambahan (opsional){[x.spek, x.mesin, x.ket].filter(Boolean).length ? <small className="mut"> {[x.spek, x.mesin, x.ket].filter(Boolean).length} terisi</small> : null}</summary>
+                <div className="f">
                   <label>Spek/Type (opsional)
                     <input id={id('spek')} value={x.spek || ''} onChange={e => set(i, 'spek', e.target.value)} {...bad(E.spek, id('spek') + '-e')} />
                     <Err id={id('spek') + '-e'} m={E.spek} />
                   </label>
-                </>
-              )}
-            </div>
-            <div className="grid">
-              <label>Jumlah{m ? ' (' + m.sat + ')' : x.baru && x.um ? ' (' + x.um + ')' : ''}
-                <input id={id('qty')} type="number" min="0" step="any" inputMode="decimal" value={x.qty} onChange={e => set(i, 'qty', e.target.value)} {...bad(E.qty, id('qty') + '-e')} />
-                <Err id={id('qty') + '-e'} m={E.qty} />
-                <StokCek m={m} qty={x.qty} />
-              </label>
-              <label>Tanggal butuh
-                <input id={id('datang')} type="date" min={TODAY} value={x.datang} onChange={e => set(i, 'datang', e.target.value)} {...bad(E.datang, id('datang') + '-e')} />
-                {(m || x.baru) && !E.datang ? (x.datang && x.datang < min ? <span className="hint" style={{ color: 'var(--warn, #9a6700)' }}>Lebih cepat dari lead time normal ({m ? m.lead : 0} hari, sekitar {D(min)}). Tetap bisa diajukan, kedatangan bisa terlambat.</span> : <span className="hint mut">Lead time normal sekitar {D(min)}, tanggal bisa diubah</span>) : null}
-                <Err id={id('datang') + '-e'} m={E.datang} />
-              </label>
-              <label>Tanggal pakai {nonBuf ? '(wajib)' : '(opsional)'}
-                <input id={id('pakai')} type="date" value={x.pakai} onChange={e => set(i, 'pakai', e.target.value)} {...bad(E.pakai, id('pakai') + '-e')} />
-                <Err id={id('pakai') + '-e'} m={E.pakai} />
-              </label>
-            </div>
-            <div className="f">
-              <label>Pengguna / Mesin (opsional)
-                <input id={id('mesin')} value={x.mesin || ''} onChange={e => set(i, 'mesin', e.target.value)} placeholder="Contoh: PM 1000" {...bad(E.mesin, id('mesin') + '-e')} />
-                <Err id={id('mesin') + '-e'} m={E.mesin} />
-              </label>
-              <label>Keterangan detail (opsional)
-                <textarea id={id('ket')} rows="2" value={x.ket || ''} onChange={e => set(i, 'ket', e.target.value)} {...bad(E.ket, id('ket') + '-e')} />
-                <Err id={id('ket') + '-e'} m={E.ket} />
-              </label>
+                  <label>Pengguna / Mesin (opsional)
+                    <input id={id('mesin')} value={x.mesin || ''} onChange={e => set(i, 'mesin', e.target.value)} placeholder="Contoh: PM 1000" {...bad(E.mesin, id('mesin') + '-e')} />
+                    <Err id={id('mesin') + '-e'} m={E.mesin} />
+                  </label>
+                  <label>Keterangan detail (opsional)
+                    <textarea id={id('ket')} rows="2" value={x.ket || ''} onChange={e => set(i, 'ket', e.target.value)} {...bad(E.ket, id('ket') + '-e')} />
+                    <Err id={id('ket') + '-e'} m={E.ket} />
+                  </label>
+                </div>
+              </details>
             </div>
             <div className="acts">
               {f.length < 50 && <button type="button" className="btn alt" onClick={() => { setUi(s => ({ draft: [...s.draft.slice(0, i + 1), { ...s.draft[i] }, ...s.draft.slice(i + 1)] })); setOpen(i + 1) }}>Salin barang ini</button>}

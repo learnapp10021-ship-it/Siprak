@@ -38,8 +38,11 @@ describe('Form request: pilihan Pemohon', () => {
     fireEvent.change(container.querySelector('#nr-pemohon'), { target: { value: 'bambang' } })
     await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Daftar pemohon' })).getAllByRole('option').length).toBe(1))
     fireEvent.click(within(screen.getByRole('listbox', { name: 'Daftar pemohon' })).getByRole('option'))
-    await waitFor(() => expect(screen.getByRole('option', { name: /Bambang Irawan/ }).getAttribute('aria-selected')).toBe('true'))
-    expect(screen.getByText(/Dipilih:/).textContent).toMatch(/Bambang Irawan \(MT-002\)/)
+    // setelah dipilih daftar melipat jadi satu baris; Ganti membukanya lagi dengan pilihan tetap bertanda
+    await waitFor(() => expect(screen.queryByRole('listbox', { name: 'Daftar pemohon' })).toBeNull())
+    expect(container.querySelector('.frm-sel').textContent).toMatch(/Bambang Irawan.*MT-002/)
+    fireEvent.click(screen.getByRole('button', { name: 'Ganti' }))
+    expect(screen.getByRole('option', { name: /Bambang Irawan/ }).getAttribute('aria-selected')).toBe('true')
   })
 
   it('mengajukan tanpa memilih pemohon ditolak dengan pesan; setelah dipilih, request tersimpan atas nama pemohon', async () => {

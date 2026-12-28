@@ -247,3 +247,83 @@
   :root:root #app :is(input,select,textarea):hover:not(:disabled):not(:focus){border-color:var(--mut)}
 }
 @media(prefers-reduced-motion:reduce){:root:root #app main,.savebar{animation:none!important}}
+
+/* ==========================================================================
+   Formulir di HP dan tablet: satu kolom, urut dari yang wajib, semua kontrol minimal 48px
+   ========================================================================== */
+.stpr{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px}
+.frm-k{display:grid;gap:8px;min-width:0}
+.frm-sel{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frm-sel>span{display:grid;min-width:0}
+@media(max-width:1023px){
+  :root:root #app main.v-new .row{padding:16px;margin-top:12px}
+  :root:root #app main.v-new .row.ln{padding:0;overflow:visible}
+  :root:root #app main.v-new .ln-top{padding:14px 16px;min-height:64px}
+  :root:root #app main.v-new .ln-body{padding:4px 16px 16px}
+  :root:root #app main.v-new .ln-n{font-size:var(--fs-md);font-weight:600}
+  :root:root #app main.v-new .ln-s,:root:root #app main.v-new .ln-st{font-size:var(--fs-cap)}
+  :root:root #app main.v-new .ln-top .itm-ch{width:10px;height:10px;margin:-5px 4px 0 6px;transform:rotate(45deg)}
+  :root:root #app main.v-new .ln-open .ln-top .itm-ch{margin-top:5px;transform:rotate(225deg)}
+  :root:root #app main.v-new .ln-body>.f{display:grid;gap:20px}
+  :root:root #app main.v-new .ln-body .f .f{display:grid;gap:8px}
+  :root:root #app main.v-new .chips{gap:4px 16px}
+  :root:root #app main.v-new .chips .pill+.pill{margin-left:0}
+  :root:root #app main.v-new :is(label,.seg-l){font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+  :root:root #app main.v-new .chk{display:flex;align-items:center;gap:12px;min-height:48px;margin:-8px 0;font-weight:500}
+  :root:root #app main.v-new .chk input{width:24px;height:24px;min-height:0;flex:none}
+  :root:root #app main.v-new .hint{font-size:var(--fs-sm);line-height:1.45}
+  :root:root #app main.v-new .hint.tgl{color:var(--brand);font-weight:500}
+  :root:root #app main.v-new .frm-sel b{font-size:var(--fs-lg);font-weight:600}
+  :root:root #app main.v-new .frm-sel .btn{min-width:84px}
+
+  /* jumlah: tombol kurang/tambah besar */
+  :root:root #app .stpr button{min-height:52px;border:1px solid var(--bd);border-radius:10px;background:var(--soft);color:var(--brand);font-size:26px;line-height:1;font-weight:500;touch-action:manipulation}
+  :root:root #app .stpr button:active{background:var(--nrbl)}
+  :root:root #app .stpr button:disabled{opacity:.4}
+  :root:root #app .stpr input{min-height:52px;text-align:center;font-size:20px;font-weight:600;-moz-appearance:textfield;appearance:textfield}
+  .stpr input::-webkit-inner-spin-button{display:none}
+
+  /* tanggal cepat dan pilihan dua opsi */
+  :root:root #app main .qd{gap:8px;margin:0}
+  :root:root #app main .qd button{flex:1 1 auto;justify-content:center;min-height:44px;padding:4px 12px;font-size:var(--fs-sm);border-radius:10px}
+  :root:root #app main .qd button[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
+  :root:root #app main .seg .chip{min-height:48px!important;font-size:var(--fs-md);border-radius:10px}
+  :root:root #app main.v-new .seg-row{grid-template-columns:1fr;gap:16px}
+
+  /* detail tambahan yang jarang dipakai dilipat */
+  .frm-d{border:1px solid var(--line);border-radius:10px}
+  .frm-d summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;font-weight:500;cursor:pointer;list-style:none}
+  .frm-d summary::-webkit-details-marker{display:none}
+  .frm-d summary::after{content:"";width:9px;height:9px;margin:-5px 4px 0 auto;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg)}
+  .frm-d[open] summary::after{margin-top:5px;transform:rotate(225deg)}
+  :root:root #app main.v-new .frm-d>.f{gap:16px;padding:4px 14px 16px}
+
+  /* pencarian barang: hasil besar, tidak tertutup bilah atas */
+  :root:root #app .ipk>input{scroll-margin-top:96px;min-height:52px}
+  :root:root #app .ipk-x{width:44px;height:44px;top:4px;right:4px;font-size:22px}
+  :root:root #app .ipk>input{padding-right:48px}
+  :root:root #app .ipk-l{max-height:46vh}
+  :root:root #app .ipk-o{padding:12px 14px;min-height:56px;align-content:center}
+  :root:root #app .ipk-o b{font-size:var(--fs-md)}
+  :root:root #app .ipk-o small{font-size:var(--fs-sm)}
+
+  /* bilah simpan menyatu dengan menu bawah, tanpa celah */
+  :root:root #app main.v-new .fbar{bottom:0;margin:16px -16px calc(-1*(84px + env(safe-area-inset-bottom,0px)));padding:12px 16px calc(66px + env(safe-area-inset-bottom,0px));gap:10px;z-index:4}
+  :root:root #app main.v-new .fbar-n{display:none}
+  :root:root #app main.v-new .fbar .btn{flex:1.5;min-height:52px;white-space:nowrap;font-size:var(--fs-md)}
+  :root:root #app main.v-new .fbar .btn.alt{flex:1}
+  :root:root body:has(.fbar) #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}
+  :root:root body:has(.fbar) .savebar:not(.warn):not(.bad){bottom:calc(env(safe-area-inset-bottom,0px) + 144px)}
+  :root:root #app main.v-new .ln-body .acts{gap:8px;margin-top:20px}
+
+  /* formulir lain dan dialog */
+  :root:root #app :is(main,.sheet) :is(input:not([type=checkbox]):not([type=radio]),select){min-height:48px}
+  :root:root #app :is(main,.sheet) .btn{min-height:48px}
+  :root:root #app .sheet .f{gap:14px}
+  :root:root #app .sheet label{font-size:var(--fs-md);font-weight:500;color:var(--ink)}
+}
+@media(max-width:359px){:root:root #app main.v-new .fbar .btn{font-size:var(--fs-sm);padding:0 6px}}
+@media(max-width:1023px){
+  :root:root #app main.v-new .stok-mini{margin:10px 2px 0}
+  :root:root #app main.v-new .ln-body .chips{margin:0}
+}

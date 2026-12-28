@@ -42,7 +42,12 @@ export function ItemPicker({ id, items, value, onChange, invalid, describedBy, l
         aria-expanded={open} aria-controls={`${lid}-l`} aria-activedescendant={open && out[hi] ? `${lid}-${hi}` : undefined}
         aria-invalid={invalid ? 'true' : undefined} aria-describedby={describedBy}
         value={open ? q : lbl} placeholder={open && cur ? lbl : 'Ketik kode atau nama barang'}
-        onFocus={e => { setOpen(true); setQ(''); setHi(0); e.target.select?.() }}
+        onFocus={e => {
+          setOpen(true); setQ(''); setHi(0); e.target.select?.()
+          // HP: naikkan kolom ke atas layar supaya hasil pencarian tidak tertutup keyboard
+          const el = e.target
+          if (window.matchMedia?.('(pointer: coarse)').matches) setTimeout(() => el.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 250)
+        }}
         onChange={e => { setQ(e.target.value); setOpen(true); setHi(0) }}
         onBlur={close} onKeyDown={onKey}
       />

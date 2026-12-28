@@ -11,7 +11,7 @@ const FIELDS = ['kode', 'nama', 'um', 'qty', 'datang', 'pakai']
 const Err = ({ id, m }) => (m ? <span className="hint" id={id} aria-hidden="true">{m}</span> : null)
 const bad = (m, id) => (m ? { 'aria-invalid': 'true', 'aria-describedby': id } : {})
 // Pilihan tanggal cepat (satu klik) di bawah kolom tanggal; tanggal tetap bisa diketik/dipilih manual.
-const Cepat = ({ opts, value, onPick, label }) => (
+export const Cepat = ({ opts, value, onPick, label }) => (
   <div className="qd" role="group" aria-label={label}>
     {opts.map(([t, v]) => <button type="button" key={t} aria-pressed={value === v} onClick={() => onPick(v)}>{t}</button>)}
   </div>
