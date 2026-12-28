@@ -14,7 +14,7 @@ beforeEach(() => {
 
 describe('Layar dimuat malas', () => {
   it('semua tab terdaftar dan punya preload', () => {
-    for (const k of ['dash', 'allr', 'usr', 'req', 'new', 'his', 'appr', 'tim', 'pool', 'kon', 'dtg', 'srh', 'mst', 'val'])
+    for (const k of ['dash', 'allr', 'usr', 'req', 'new', 'his', 'appr', 'tim', 'pool', 'kon', 'dtg', 'srh', 'stk', 'val'])
       expect(typeof VIEWS[k]?.preload, k).toBe('function')
   })
 

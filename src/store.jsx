@@ -33,7 +33,7 @@ export const TABS = {
   User: [['req', 'Request saya'], ['new', 'Buat request'], ['his', 'Histori'], ['stk', 'Katalog'], ['mon', 'Monitoring']],
   Atasan: [['appr', 'Persetujuan'], ['tim', 'Tim saya'], ['stk', 'Katalog'], ['mon', 'Monitoring']],
   'Admin Dept': [['new', 'Buat request'], ['pool', 'Buat ERO'], ['kon', 'SRL'], ['allr', 'Semua request'], ['mon', 'Monitoring'], ['stk', 'Katalog'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna & Pemohon']],
-  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['rem', 'Pengingat'], ['mst', 'Master item'], ['stk', 'Katalog'], ['mon', 'Monitoring'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna']],
+  'Admin Warehouse': [['val', 'Validasi SRL'], ['dtg', 'Kedatangan'], ['srh', 'Serah terima'], ['rem', 'Pengingat'], ['stk', 'Katalog'], ['mon', 'Monitoring'], ['sys', 'Penyimpanan'], ['usr', 'Pengguna']],
   'Spv Warehouse': [['dash', 'Dashboard'], ['stk', 'Katalog'], ['mon', 'Monitoring']],
 }
 
@@ -353,7 +353,7 @@ export function AppProvider({ children, initialUi: init }) {
       // Hanya tombol yang ditekan yang menunjukkan proses; layar lain tetap bisa dipakai (penulisan mengantre satu per satu)
       // Safari tidak memberi fokus pada tombol yang diklik, jadi sumber klik dibaca dari peristiwanya dulu
       const el = typeof window != 'undefined' ? (window.event?.target?.closest?.('button') || document.activeElement) : null
-      const btn = el && el.tagName == 'BUTTON' ? el : null
+      const btn = el && el.tagName == 'BUTTON' && name != 'validasiOtomatis' ? el : null // berjalan sendiri: jangan menandai tombol yang kebetulan sedang aktif
       if (REMOTE && btn) btn.setAttribute('data-sibuk', '')
       const p = enqueue(async () => {
         const old = REMOTE ? outbox.find(fp) : null // klik ulang aksi yang belum pasti = retry (tx sama)

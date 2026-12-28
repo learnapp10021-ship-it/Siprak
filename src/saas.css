@@ -537,3 +537,7 @@
 .pin-b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 :root:root #app .pin-b input{font-variant-numeric:tabular-nums;letter-spacing:.12em}
 :root:root #app .pin-besar{margin:14px 0;padding:16px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:34px;font-weight:600;line-height:1.2;letter-spacing:.22em;text-indent:.22em;text-align:center;font-variant-numeric:tabular-nums}
+.vl-a{margin:8px 0 2px}
+:root:root #app main .hd-acts{display:flex;gap:10px}
+:root:root #app main .row.baru-box{grid-column:1/-1;width:auto;max-width:none}
+:root:root #app main .baru-box .urow{width:100%;margin:0;box-sizing:border-box}

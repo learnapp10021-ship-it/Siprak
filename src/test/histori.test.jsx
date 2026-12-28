@@ -240,7 +240,7 @@ describe('Navbar bawah per peran', () => {
     expect(shown).toEqual(['Validasi SRL', 'Kedatangan', 'Serah terima', 'Lainnya'])
     fireEvent.click(container.querySelector('nav .nv-more'))
     const drawer = await screen.findByRole('dialog', { name: 'Menu' })
-    expect(within(drawer).getByRole('button', { name: /^Master item/ })).toBeTruthy()
+    expect(within(drawer).getByRole('button', { name: /^Katalog/ })).toBeTruthy()
   })
 
   it.each([['siti.prod', 'User'], ['budi.spv', 'Atasan'], ['dewi.admin', 'Admin Dept'], ['wati.wh', 'Admin Warehouse'], ['agus.spv', 'Spv Warehouse']])(

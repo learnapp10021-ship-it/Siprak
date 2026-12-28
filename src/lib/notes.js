@@ -69,6 +69,6 @@ export const AKSI = {
   setuju: 'persetujuan', setujuAll: 'persetujuan massal', tolak: 'penolakan', tahan: 'penahanan barang',
   lepas: 'pelepasan tahan', simpanSrl: 'SRL', susulan: 'barang susulan Pra RO', tutup: 'penutupan sisa', datang: 'kedatangan barang',
   datangAll: 'kedatangan barang', serah: 'serah terima', serahAll: 'serah terima', saveMaster: 'master item',
-  importMaster: 'impor master item', isiArticle: 'article number item baru', keluarkan: 'pengeluaran barang dari SRL', validasiSrl: 'validasi SRL', ingat: 'pengingat', ingatAll: 'pengingat',
+  importMaster: 'impor master item', isiArticle: 'article number item baru', keluarkan: 'pengeluaran barang dari SRL', validasiSrl: 'validasi SRL', validasiOtomatis: 'validasi otomatis', ingat: 'pengingat', ingatAll: 'pengingat',
   savePemohon: 'data pemohon', importPemohon: 'impor pemohon', hapusPemohon: 'penghapusan pemohon', isiPemohon: 'pengisian pemohon',
 }

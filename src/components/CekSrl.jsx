@@ -1,8 +1,9 @@
 // Status SRL dari hasil impor Monitoring. Data dibaca sekali lalu dipakai bersama semua kartu.
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { monitor } from '../lib/api'
 import { gabungDok } from '../lib/monitor'
-import { cocokkan, indeksMonitor } from '../lib/cocok'
+import { cocokkan, indeksMonitor, pilahValidasi } from '../lib/cocok'
+import { useApp } from '../store'
 import { Pill } from './ui'
 import { D } from '../lib/utils'
 
@@ -49,4 +50,30 @@ export function CekSrl({ srl, kode, qty, ringkas }) {
       </small>
     </span>
   )
+}
+
+// Berjalan di latar untuk Admin Warehouse: barang SRL yang persis sama dengan laporan Monitoring langsung divalidasi,
+// sehingga menu Validasi SRL hanya berisi yang benar-benar perlu diperiksa.
+const ULANG_MS = 5 * 60e3
+export function ValidasiOtomatis() {
+  const { db, sel, act } = useApp()
+  const idx = useMonitorIdx()
+  const tunggu = useMemo(() => db.K.filter(k => k.tahap == 'Validasi Warehouse').map(k => k.id).join(), [db.K])
+  const sudah = useRef('') // daftar yang sama tidak dikirim ulang terus-menerus bila gagal
+  // Laporan bisa diimpor Admin Dept kapan saja: baca ulang saat ada SRL baru dan berkala, hanya selama masih ada yang menunggu
+  useEffect(() => {
+    if (!tunggu) return
+    muatMonitor()
+    const t = setInterval(() => { if (!document.hidden) muatMonitor() }, ULANG_MS)
+    return () => clearInterval(t)
+  }, [tunggu])
+  useEffect(() => {
+    if (!tunggu || !idx) return
+    const { lolos } = pilahValidasi(db, sel, idx)
+    const tanda = lolos.map(x => x.id + ':' + x.total).join()
+    if (!lolos.length || tanda == sudah.current) return
+    sudah.current = tanda
+    act('validasiOtomatis', lolos)
+  }, [tunggu, idx, db, sel, act])
+  return null
 }

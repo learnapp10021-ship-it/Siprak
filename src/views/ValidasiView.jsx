@@ -1,6 +1,8 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useApp } from '../store'
-import { Hd, Empty, Confirm, SrlPicker, SrlHead, useSrlPick } from '../components/ui'
+import { Hd, Empty, Confirm, Pill, SrlPicker, SrlHead, useSrlPick } from '../components/ui'
+import { useMonitorIdx } from '../components/CekSrl'
+import { pilahValidasi } from '../lib/cocok'
 import { D, sum } from '../lib/utils'
 
 // Keluarkan satu atau beberapa baris barang dari SRL; alasan wajib, barang kembali ke Pool Admin Dept.
@@ -25,7 +27,9 @@ function TakeOut({ ids, label = 'Keluarkan dari SRL' }) {
 }
 
 function ValSrl({ no, items }) {
-  const { sel, me, act } = useApp()
+  const { db, sel, me, act } = useApp()
+  const idx = useMonitorIdx()
+  const { periksa } = useMemo(() => pilahValidasi(db, sel, idx), [db, sel, idx])
   const [q, setQ] = useState('')
   const key = useDeferredValue(q).trim().toLowerCase()
   const ks = new Map()
@@ -49,6 +53,7 @@ function ValSrl({ no, items }) {
         return (
           <div className="row" key={kid}>
             <div className="between"><div><b>{m.n}</b> <small className="mut">{m.k}, {m.buf == '1' ? 'buffer' : 'non buffer'}</small></div>{a.length > 1 ? <span>{a.length} request, total <b>{sum(a, i => i.qty)} {m.sat}</b></span> : null}</div>
+            {periksa.get(kid) ? <div className="vl-a"><Pill t={/beda|tidak ada/.test(periksa.get(kid)) ? 't-bad' : 't-warn'}>{periksa.get(kid)}</Pill></div> : null}
             {a.map(i => {
               const r = sel.RQ(i.req)
               return (
@@ -79,17 +84,18 @@ export function VVal() {
     })
     return { l, g }
   }, [db, sel])
+  const idx = useMonitorIdx()
   const pk = useSrlPick(g, sel)
   return (
     <>
-      <Hd t="Validasi SRL" s="Periksa barang di SRL dari Admin Dept. Keluarkan yang tidak sesuai, lalu validasi." />
+      <Hd t="Validasi SRL" s={idx ? 'Yang cocok dengan laporan Monitoring sudah divalidasi otomatis. Di sini hanya yang perlu diperiksa.' : 'Periksa barang di SRL dari Admin Dept. Keluarkan yang tidak sesuai, lalu validasi.'} />
       {l.length ? (
         <>
           <SrlPicker {...pk} />
           {pk.cur ? <ValSrl key={pk.cur} no={pk.cur} items={g[pk.cur]} /> : null}
         </>
       ) : (
-        <Empty>Tidak ada SRL yang menunggu validasi. SRL baru dari Admin Dept akan muncul di sini, dan angkanya tampil di ikon menu (☰).</Empty>
+        <Empty>Tidak ada yang perlu diperiksa. Barang SRL yang cocok dengan laporan Monitoring divalidasi otomatis; yang berbeda akan muncul di sini.</Empty>
       )}
     </>
   )

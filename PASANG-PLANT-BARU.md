@@ -39,7 +39,7 @@ Mengubah variabel setelah jalan: simpan, lalu **Redeploy**.
 
 1. Admin Warehouse login, buka **Pengguna > Tambah pengguna**. PIN dibuat otomatis dan bisa disalin untuk dikirim. Minimal: satu Admin Dept.
 2. Admin Dept: **Pengguna & Pemohon > Pemohon**, impor nama pemohon dari Excel.
-3. Admin Dept: **Katalog > Impor dari Excel**, impor stock/master item.
+3. Admin Dept atau Admin Warehouse: **Katalog > Impor dari Excel**, impor stock/master item.
 4. Coba satu request sampai Serah terima sebelum dibuka untuk semua.
 
 ## 4. Opsional

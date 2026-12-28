@@ -1,6 +1,7 @@
-import { useDeferredValue, useState, useMemo } from 'react'
+// Dialog ubah/tambah item dan impor Excel. Daftarnya sendiri ada di menu Katalog (StockView.jsx).
+import { useState, useMemo } from 'react'
 import { useApp } from '../store'
-import { Hd, Empty, Pill, useMore, Filters, AddBar } from '../components/ui'
+import { Pill } from '../components/ui'
 import { Dialog } from '../components/Dialog'
 import { StokWaktu } from '../components/StokWaktu'
 import { cleanMaster, parseMaster, parseMasterRows, isBaru, bufDariClass, gabungStok } from '../lib/utils'
@@ -9,7 +10,7 @@ import { readSheets, cellStr, MAX_ROWS } from '../lib/qad'
 const NEW = { k: '', n: '', sat: '', buf: '0', kons: '0', lead: '3', cls: '' }
 const CLASSES = ['BUFFER STOCK', 'NO-BUFFER STOCK', 'KONSINYASI', 'JASA']
 
-function ItemSheet({ item, sats, onClose }) {
+export function ItemSheet({ item, sats, onClose }) {
   const { act } = useApp()
   const nw = !item
   const [f, setF] = useState(item || NEW)
@@ -142,66 +143,6 @@ export function ImportSheet({ onClose }) {
           <button className="btn alt" onClick={onClose}>Batal</button>
         </div>
       </Dialog>
-    </>
-  )
-}
-
-export function VMst() {
-  const { db } = useApp()
-  const [q, setQ] = useState('')
-  const [sat, setSat] = useState('')
-  const [ed, setEd] = useState(null) // null | 'new' | item
-  const [imp, setImp] = useState(false)
-  const use = useMemo(() => {
-    const u = {}
-    db.I.forEach(i => { u[i.kode] = (u[i.kode] || 0) + 1 })
-    return u
-  }, [db.I])
-  const sats = useMemo(() => [...new Set(db.M.map(m => m.sat))].sort(), [db.M])
-  const key = useDeferredValue(q).trim().toLowerCase()
-  const l = db.M.filter(m => (!sat || m.sat == sat) && (!key || (m.k + ' ' + m.n).toLowerCase().includes(key)))
-  const [vis, more] = useMore(l, 20)
-  const tanpa = db.M.filter(m => isBaru(m.k))
-  return (
-    <>
-      <Hd t="Master item" s={db.M.length + ' item. Ketuk untuk mengubah. Kode tidak bisa diubah karena dipakai di request.'} />
-      <StokWaktu M={gabungStok(db.M, db.ST)} />
-      <AddBar onClick={() => setEd('new')}>+ Tambah item</AddBar>
-      <Filters q={q} setQ={setQ} placeholder="Cari kode atau nama barang" active={sat ? 1 : 0}>
-        <label>Satuan
-          <select value={sat} onChange={e => setSat(e.target.value)}>
-            <option value="">Semua</option>
-            {sats.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-      </Filters>
-      <div className="acts" style={{ gridColumn: '1/-1' }}>
-        <button className="btn alt" onClick={() => setImp(true)}>Impor dari Excel</button>
-      </div>
-      {tanpa.length ? (
-        <div className="row baru-box" role="region" aria-label="Item belum ada article number">
-          <b>Belum ada article number ({tanpa.length})</b>
-          <p className="mut" style={{ margin: '4px 0 8px' }}>Item baru dari request. Ketuk untuk mengisi article number setelah kodenya dibuat.</p>
-          {tanpa.map(m => (
-            <button key={m.k} className="urow" onClick={() => setEd(m)}>
-              <span><b>{m.n}</b><br /><small className="mut">{m.k}{m.spek ? ', ' + m.spek : ''}, {m.sat}</small></span>
-              <span><Pill t="t-warn">Isi article</Pill><br /><small className="mut">{use[m.k] ? 'Dipakai di ' + use[m.k] + ' request' : 'Belum dipakai'}</small></span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {l.length ? vis.map(m => (
-        <button key={m.k} className="urow" onClick={() => setEd(m)}>
-          <span><b>{m.n}</b><br /><small className="mut">{m.k}, {m.sat}, lead {m.lead} hari</small></span>
-          <span>
-            {isBaru(m.k) ? <><Pill t="t-warn">Belum ada article</Pill>{' '}</> : null}<Pill t="t-info">{m.buf == '1' ? 'Buffer' : 'Non buffer'}</Pill>{m.kons == '1' ? <> <Pill t="t-vio">Konsinyasi</Pill></> : null}<br />
-            <small className="mut">{use[m.k] ? 'Dipakai di ' + use[m.k] + ' request' : 'Belum dipakai'}</small>
-          </span>
-        </button>
-      )) : <Empty>{db.M.length ? 'Tidak ada item yang cocok.' : 'Master item masih kosong. Tambah satu per satu atau impor dari Excel.'}</Empty>}
-      {more}
-      {ed && <ItemSheet key={ed == 'new' ? 'new' : ed.k} item={ed == 'new' ? null : ed} sats={sats} onClose={() => setEd(null)} />}
-      {imp && <ImportSheet onClose={() => setImp(false)} />}
     </>
   )
 }

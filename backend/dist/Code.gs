@@ -932,6 +932,22 @@ const actions = {
     return { ok: `${no} divalidasi: ${ks.length} barang (${n} permintaan) menunggu kedatangan.` }
   },
 
+  // Validasi otomatis untuk barang yang sudah dipastikan sama dengan laporan Monitoring (lihat pilahValidasi di cocok.js).
+  // Barang yang sudah divalidasi, dikeluarkan, atau jumlahnya berubah sejak dicocokkan dilewati tanpa galat (mis. dua admin membuka aplikasi bersamaan).
+  validasiOtomatis(sel, d, list) {
+    const srl = new Set()
+    let n = 0
+    ;(Array.isArray(list) ? list : []).forEach(({ id, total }) => {
+      const k = d.K.find(x => x.id == id)
+      if (!k || k.tahap != 'Validasi Warehouse' || !(total > 0) || sel.total(k) !== +total) return
+      k.tahap = 'Sudah di ERO'
+      d.I.filter(i => i.kon == k.id && i.status == 'Validasi Warehouse').forEach(i => { i.status = 'Sudah di ERO' })
+      srl.add(k.srl)
+      n++
+    })
+    return { ok: n ? `${n} barang di ${srl.size > 2 ? srl.size + ' SRL' : [...srl].map(x => (/^SRL/i.test(x) ? x : 'SRL ' + x)).join(' dan ')} cocok dengan laporan Monitoring, divalidasi otomatis.` : '' }
+  },
+
   // qtys (opsional) = { [idBarang]: jumlah } untuk serah terima sebagian; tanpa itu, semua yang siap diserahkan.
   // Jumlah tidak pernah melebihi yang siap; baris yang tidak valid dilewati, sisanya tetap diproses.
   serahAll(sel, d, ids, qtys) {
@@ -1133,6 +1149,7 @@ const PERM = {
   isiArticle: a => PERM.saveMaster(a),
   keluarkan: a => PERM.saveMaster(a),
   validasiSrl: a => PERM.saveMaster(a),
+  validasiOtomatis: a => PERM.saveMaster(a),
   serahAll: a => PERM.saveMaster(a),
   datangAll: a => PERM.datang(a),
   serah: a => PERM.datang(a),

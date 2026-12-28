@@ -71,6 +71,7 @@ export const PERM = {
   isiArticle: a => PERM.saveMaster(a),
   keluarkan: a => PERM.saveMaster(a),
   validasiSrl: a => PERM.saveMaster(a),
+  validasiOtomatis: a => PERM.saveMaster(a),
   serahAll: a => PERM.saveMaster(a),
   datangAll: a => PERM.datang(a),
   serah: a => PERM.datang(a),

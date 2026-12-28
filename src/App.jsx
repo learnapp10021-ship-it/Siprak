@@ -1,5 +1,6 @@
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { TempatJudul } from './components/ui'
+import { ValidasiOtomatis } from './components/CekSrl'
 import { PLANT } from './config'
 import { AppProvider, TABS, useApp, useStatus } from './store'
 import { ThemeSwitch } from './components/ThemeSwitch'
@@ -153,6 +154,7 @@ export function Shell() {
         {ui.di && <DetailSheet />}
         {ui.cari && <CariGlobal />}
         <StorageAlert />
+        {me.role == 'Admin Warehouse' ? <ValidasiOtomatis /> : null}
         {/* Suspense di LUAR main yang ber-key: saat pindah tab, layar lama tetap tampil sampai layar baru siap */}
         <Suspense fallback={<main className="v-load" aria-busy="true" aria-label="Memuat tampilan"><div className="skel" /><div className="skel" /><div className="skel s" /></main>}>
           <main key={tab} className={'v-' + tab} aria-labelledby="judul-hal"><TempatJudul.Provider value={jdl}><View /></TempatJudul.Provider></main>

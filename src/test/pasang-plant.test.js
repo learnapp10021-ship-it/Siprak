@@ -118,6 +118,11 @@ describe('Pasang plant baru dari nol', () => {
     await aksi('yani', 'setRoSrl', { no: 'SRL-2', ro: 'RO-22' })
     await aksi('yani', 'setEstSrl', { no: 'SRL-2', est: addDays(TODAY, 9) })
     await aksi('irvan', 'keluarkan', { ids: (await itemOf(c)).map(i => i.id), alasan: 'Salah artikel' })
+    // satu barang cocok dengan laporan: divalidasi otomatis; sisanya tetap menunggu dan divalidasi manual
+    const k1 = (await snap('irvan')).K.find(x => x.srl == 'SRL-2' && x.kode == 'BRG-1' && x.tahap == 'Validasi Warehouse')
+    expect((await tolak('yani', 'validasiOtomatis', [{ id: k1.id, total: 11 }])).ok).toBe(false)
+    await aksi('irvan', 'validasiOtomatis', [{ id: k1.id, total: 11 }])
+    expect((await snap('irvan')).K.filter(x => x.srl == 'SRL-2').map(x => x.kode + ' ' + x.tahap).sort()).toEqual(['BRG-1 Sudah di ERO', 'OLI-1 Validasi Warehouse'])
     await aksi('irvan', 'validasiSrl', 'SRL-2')
     let k = (await snap('irvan')).K.filter(x => x.srl == 'SRL-2' && x.tahap == 'Sudah di ERO')
     await aksi('irvan', 'datang', { id: k[0].id, q: 5, l: 0 })
