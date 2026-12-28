@@ -23,7 +23,13 @@ export const PERM = {
     if (a.role === 'Admin Dept' && (u.dept !== a.dept || WH_ROLES.includes(f.role))) return 'Anda hanya boleh mengubah pengguna di departemen Anda.'
     return ''
   },
-  saveRequest: a => (a.role === 'User' ? '' : 'Hanya user yang boleh membuat request.'),
+  // Admin Dept membuat request langsung (tanpa persetujuan atasan); User tetap lewat atasan
+  saveRequest(a, args) {
+    const langsung = (args[0] || {}).status === 'Disetujui'
+    if (a.role === 'Admin Dept') return langsung ? '' : 'Request Admin Dept langsung masuk ke Buat ERO, tidak lewat atasan.'
+    if (a.role !== 'User') return 'Hanya User atau Admin Dept yang boleh membuat request.'
+    return langsung ? 'Request harus lewat persetujuan atasan.' : ''
+  },
   ajukan(a, args, d, sel) {
     const r = sel.RQ(args[0])
     return !r ? 'Request tidak ditemukan.' : r.by === a.id ? '' : 'Ini bukan request Anda.'

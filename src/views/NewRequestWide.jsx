@@ -34,6 +34,8 @@ const Seg = ({ label, value, opts, onChange }) => (
 // Buat request di desktop (>=1024px): kartu per barang berlabel jelas + ringkasan dan tombol ajukan yang selalu terlihat di kanan.
 export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
   const boss = sel.user(me.boss)
+  const adm = me.role == 'Admin Dept' // langsung ke Buat ERO, tanpa atasan dan tanpa draft
+  const kirim = () => save(adm ? 'Disetujui' : 'Menunggu Approval')
   const rows = f.map(x => ({ x, e: lineErrors(sel, x), m: !x.baru && x.kode ? sel.mi(x.kode) : null }))
   const lengkap = rows.filter(r => !Object.keys(r.e).length).length
   const msgs = tried ? rows.flatMap((r, i) => FIELDS.concat(['tipe', 'urgent', 'spek', 'mesin', 'ket']).filter(k => r.e[k]).map(k => `Baris ${i + 1}: ${r.e[k]}`)) : []
@@ -42,10 +44,10 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
     setUi(st => ({ draft: [...st.draft, newLine()] }))
     setTimeout(() => { const el = document.getElementById(`nr-${baru}-kode`); if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }) } }, 60)
   }
-  const kunci = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save('Menunggu Approval') } }
+  const kunci = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); kirim() } }
   return (
     <>
-      <Hd t="Buat request" s="Isi barang, lalu ajukan ke atasan" />
+      <Hd t="Buat request" s={adm ? 'Pilih pemohon dan isi barang. Setelah disimpan, langsung lanjut ke Buat ERO.' : 'Isi barang, lalu ajukan ke atasan'} />
       <div className="nrw" onKeyDown={kunci}>
         <div className="nrw-main">
           {pm ? (
@@ -54,7 +56,7 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
                 <label htmlFor="nr-pemohon">{pm.need ? 'Pemohon (wajib)' : 'Pemohon'}</label>
                 <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={pm.set} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
                 <Err id="nr-pemohon-e" m={pm.err} />
-                {!pm.need ? <p className="mut">Belum ada nama pemohon untuk departemen {me.dept}. Admin Dept menambahkannya di menu Pengguna & Pemohon. Sementara, request tercatat atas nama akun Anda.</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pengguna & Pemohon.</p> : null}
+                {!pm.need ? <p className="mut">Belum ada nama pemohon untuk departemen {me.dept}. {adm ? 'Tambahkan' : 'Admin Dept menambahkannya'} di menu Pengguna & Pemohon. Sementara, request tercatat atas nama akun Anda.</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pengguna & Pemohon.</p> : null}
               </div>
             </section>
           ) : null}
@@ -166,9 +168,9 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
           <div className="nrw-box nrw-info" role="group" aria-label="Informasi request">
             <h3>Informasi request</h3>
             <dl>
-              <div><dt>Pemohon</dt><dd>{me.n}</dd></div>
+              <div><dt>Pemohon</dt><dd>{pm?.list.find(p => p.id == pm.value)?.n || (pm?.need ? 'Belum dipilih' : me.n)}</dd></div>
               <div><dt>Departemen</dt><dd>{me.dept || '-'}</dd></div>
-              <div><dt>Atasan</dt><dd>{boss ? boss.n : 'Belum ada'}</dd></div>
+              {adm ? <div><dt>Dibuat oleh</dt><dd>{me.n}</dd></div> : <div><dt>Atasan</dt><dd>{boss ? boss.n : 'Belum ada'}</dd></div>}
               <div><dt>Tanggal</dt><dd>{D(TODAY)}</dd></div>
             </dl>
           </div>
@@ -185,9 +187,9 @@ export function NewWide({ db, sel, me, pm, f, set, setUi, tried, save, sats }) {
             ) : null}
           </div>
           <div className="nrw-act" role="group" aria-label="Simpan request">
-            <button className="btn" onClick={() => save('Menunggu Approval')}>Ajukan ke atasan</button>
-            <button className="btn alt" onClick={() => save('Draft')}>Simpan draft</button>
-            <small className="mut nrw-kbd">Pintasan: Enter = kolom berikutnya, Ctrl+Enter = ajukan</small>
+            <button className="btn" onClick={kirim}>{adm ? 'Simpan, lanjut ke ERO' : 'Ajukan ke atasan'}</button>
+            {adm ? null : <button className="btn alt" onClick={() => save('Draft')}>Simpan draft</button>}
+            <small className="mut nrw-kbd">Pintasan: Enter = kolom berikutnya, Ctrl+Enter = {adm ? 'simpan' : 'ajukan'}</small>
           </div>
         </aside>
       </div>

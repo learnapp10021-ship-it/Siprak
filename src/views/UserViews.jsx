@@ -155,6 +155,7 @@ export function VNew() {
   const [open, setOpen] = useState(0) // hanya satu barang yang terbuka; lainnya jadi baris ringkas
   const wide = useMedia('(min-width:1024px)') // desktop: grid baris barang ala ERP; HP: kartu yang bisa dilipat
   const f = ui.draft
+  const adm = me.role == 'Admin Dept' // Admin Dept: langsung ke Buat ERO, tanpa atasan dan tanpa draft
   if (me.off) return <Empty>Akun Anda nonaktif. Hubungi admin departemen untuk mengaktifkan kembali.</Empty>
 
   const sats = [...new Set(db.M.map(m => m.sat).filter(Boolean))].sort()
@@ -200,7 +201,7 @@ export function VNew() {
     }
     if (await act('saveRequest', { status, lines: f, me, pemohon: ui.pemohon || '' })) {
       setTried(false)
-      setUi({ draft: [newLine()], tab: 'req', pemohon: '' })
+      setUi({ draft: [newLine()], tab: adm ? 'pool' : 'req', pemohon: '' })
     }
   }
 
@@ -210,7 +211,7 @@ export function VNew() {
   const dipilih = pm.list.find(p => p.id == pm.value)
   return (
     <>
-      <Hd t="Buat request" s="Isi dari atas ke bawah, lalu ajukan" />
+      <Hd t="Buat request" s={adm ? 'Isi dari atas ke bawah. Setelah disimpan, langsung lanjut ke Buat ERO.' : 'Isi dari atas ke bawah, lalu ajukan'} />
       <div className={'row frm-pm' + (pm.err ? ' bad' : '')}>
         {dipilih && !ganti ? (
           <div className="frm-sel">
@@ -222,7 +223,7 @@ export function VNew() {
           <label htmlFor="nr-pemohon">{pm.need ? 'Pemohon (wajib)' : 'Pemohon'}</label>
           <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={v => { pm.set(v); setGanti(false); dismissToast() }} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
           <Err id="nr-pemohon-e" m={pm.err} />
-          {!pm.need ? <p className="mut">Belum ada nama pemohon untuk departemen {me.dept}. Admin Dept menambahkannya di menu Pengguna & Pemohon. Sementara, request tercatat atas nama akun Anda.</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pengguna & Pemohon.</p> : null}
+          {!pm.need ? <p className="mut">Belum ada nama pemohon untuk departemen {me.dept}. {adm ? 'Tambahkan' : 'Admin Dept menambahkannya'} di menu Pengguna & Pemohon. Sementara, request tercatat atas nama akun Anda.</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pengguna & Pemohon.</p> : null}
         </div>
         )}
       </div>
@@ -354,8 +355,8 @@ export function VNew() {
       {f.length >= 50 ? <p className="mut">Maksimal 50 barang per request.</p> : null}
       <div className="fbar" role="group" aria-label="Simpan request">
         <span className="fbar-n"><b>{f.length}</b> barang</span>
-        <button className="btn alt" onClick={() => save('Draft')}>Simpan draft</button>
-        <button className="btn" onClick={() => save('Menunggu Approval')}>Ajukan ke atasan</button>
+        {adm ? null : <button className="btn alt" onClick={() => save('Draft')}>Simpan draft</button>}
+        <button className="btn" onClick={() => save(adm ? 'Disetujui' : 'Menunggu Approval')}>{adm ? 'Simpan, lanjut ke ERO' : 'Ajukan ke atasan'}</button>
       </div>
     </>
   )

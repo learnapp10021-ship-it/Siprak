@@ -34,8 +34,8 @@ export function VStk() {
       kata.every(w => (m.k + ' ' + m.n + ' ' + (m.cls || '') + ' ' + (m.dept || '')).toLowerCase().includes(w)))
   }, [all, cls, dept, sisa, key])
   const [vis, more] = useMore(l, 30)
-  // Hanya peran User yang membuat request: barang langsung masuk ke formulir
-  const minta = me.role == 'User' ? m => setUi(s => ({
+  // User dan Admin Dept bisa membuat request: barang langsung masuk ke formulir
+  const minta = me.role == 'User' || me.role == 'Admin Dept' ? m => setUi(s => ({
     tab: 'new',
     draft: [...s.draft.filter(x => x.kode || x.nama), { ...newLine(), kode: m.k, datang: addDays(TODAY, +m.lead || 0) }],
   })) : null

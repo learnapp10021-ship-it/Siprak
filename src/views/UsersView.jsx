@@ -24,7 +24,7 @@ export function VUsr() {
   return (
     <>
       {sw}
-      <Hd t={wh ? 'Pengguna' : 'Pengguna ' + d} s={l.length + ' pengguna. Ketuk untuk mengubah.'} />
+      <Hd t="Pengguna" s={l.length + ' pengguna. Ketuk untuk mengubah.'} />
       {wh ? <WaFonnte /> : null}
       <AddBar onClick={() => setUi({ eu: 'new', self: false })}>+ Tambah pengguna</AddBar>
       <Filters q={ui.uq} setQ={v => setUi({ uq: v })} placeholder="Cari nama atau email" active={wh && d ? 1 : 0}>

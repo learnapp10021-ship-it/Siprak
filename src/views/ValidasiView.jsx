@@ -53,7 +53,7 @@ function ValSrl({ no, items }) {
               const r = sel.RQ(i.req)
               return (
                 <div className="item vl" key={i.id}>
-                  <div className="vl-n"><span>{sel.nm(r.by)}</span><small className="mut">{sel.user(r.by).dept}, {i.req}, datang {D(i.datang)}, pakai {D(i.pakai)}</small></div>
+                  <div className="vl-n"><span>{sel.pemohonName(r)}</span><small className="mut">{sel.user(r.by).dept}, {i.req}, datang {D(i.datang)}, pakai {D(i.pakai)}</small></div>
                   <b className="vl-q">{i.qty} {m.sat}</b>
                   <TakeOut ids={[i.id]} />
                 </div>

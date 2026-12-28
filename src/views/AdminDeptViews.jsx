@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from 'react'
 import { useApp } from '../store'
-import { Hd, Empty, Pill, ReqCard, TabStatus, useMore } from '../components/ui'
+import { Hd, Confirm, Empty, Pill, ReqCard, TabStatus, useMore } from '../components/ui'
 import { CekSrl, useMonitorIdx } from '../components/CekSrl'
 import { cocokkan } from '../lib/cocok'
 import { D, TODAY, days, sum } from '../lib/utils'
@@ -160,7 +160,7 @@ export function VPool() {
   }
   return (
     <>
-      <Hd t={'Pool ' + d} s="Request disetujui yang belum dibuat ERO. Urut paling mendesak." />
+      <Hd t="Buat ERO" s="Request disetujui yang belum dibuat ERO. Urut paling mendesak." />
       {done && (
         <div className="pool-done" role="status">
           <span><b>{done.no} tersimpan.</b> {done.n} request menunggu validasi Admin Warehouse.</span>
@@ -373,7 +373,7 @@ export function VKon() {
   const wide = useMedia('(min-width:1024px)')
   return (
     <>
-      <Hd t={'SRL ' + me.dept} s={!all.length ? 'Status tiap SRL dan barang yang sudah datang.' : qq ? l.length + ' dari ' + all.length + ' barang cocok.' : ''} />
+      <Hd t="SRL" s={!all.length ? 'Status tiap SRL dan barang yang sudah datang.' : qq ? l.length + ' dari ' + all.length + ' barang cocok.' : ''} />
       {all.length > 4 && (
         <>
           <TabStatus label="Status SRL" value={st} onChange={setSt} opts={[['', 'Semua', all.length], ...Object.keys(KLAB).filter(x => cnt[x]).map(x => [x, KLAB[x], cnt[x]])]} />
@@ -395,6 +395,14 @@ export function VKon() {
   )
 }
 
+// Request yang dibuat sendiri oleh Admin Dept: bisa dibatalkan selama belum ada barangnya yang masuk SRL
+function BatalSaya({ r, kecil }) {
+  const { sel, me, act } = useApp()
+  if (r.by != me.id || r.st != 'Disetujui' || !sel.itemsOf(r.id).every(i => i.status == 'Approved' && !i.kon)) return null
+  const b = <Confirm className={kecil ? 'lnk bad' : 'btn bad'} onConfirm={() => act('batal', r.id)}>Batalkan</Confirm>
+  return kecil ? <div>{b}</div> : <div className="acts">{b}</div>
+}
+
 export function VAll() {
   const { db, sel, me, ui, setUi } = useApp()
   const d = me.dept
@@ -412,7 +420,7 @@ export function VAll() {
   const wide = useMedia('(min-width:1024px)')
   return (
     <>
-      <Hd t={'Semua request ' + d} s={q ? l.length + ' request ditemukan.' : ''} />
+      <Hd t="Semua request" s={q ? l.length + ' request ditemukan.' : ''} />
       <TabStatus label="Tahap barang" value={f} onChange={v => setUi({ sf: v })} opts={[['', 'Semua', punya.length], ...names.map((n, i) => [String(i), n, jml[i]]).filter(x => x[2] || f == x[0])]} />
       <input className="cr" type="search" value={ui.q} onChange={e => setUi({ q: e.target.value })} placeholder="Cari nama atau barang" aria-label="Cari nama atau barang" />
       {l.length ? (
@@ -433,13 +441,13 @@ export function VAll() {
                         return <div key={i.id}><div className="it"><span>{sel.mi(i.kode).n} <b>{i.qty} {sel.mi(i.kode).sat}</b></span>{r.st == 'Menunggu Approval' ? null : <Pill t={tone}>{lbl}</Pill>}</div>{kk && kk.srl && sel.live(i) ? <CekSrl srl={kk.srl} kode={i.kode} ringkas /> : null}</div>
                       })}
                     </td>
-                    <td><Pill t={{ Draft: 't-gray', 'Menunggu Approval': 't-warn', Disetujui: 't-ok', Ditolak: 't-bad', Dibatalkan: 't-gray' }[r.st]}>{r.st}</Pill></td>
+                    <td><Pill t={{ Draft: 't-gray', 'Menunggu Approval': 't-warn', Disetujui: 't-ok', Ditolak: 't-bad', Dibatalkan: 't-gray' }[r.st]}>{r.st}</Pill><BatalSaya r={r} kecil /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        ) : vis.map(r => <ReqCard key={r.id} r={r} mode="tim" />)
+        ) : vis.map(r => <ReqCard key={r.id} r={r} mode="tim" aksi={<BatalSaya r={r} />} />)
       ) : <Empty>Tidak ada request yang cocok dengan filter.</Empty>}
       {more}
     </>

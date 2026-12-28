@@ -9,6 +9,9 @@ import { D, TODAY, addDays, nowStr, sum, wa, nextId, minsAgo, cleanMaster, isBar
 //  - di server Google Apps Script, di dalam LockService, atas data TERBARU dari spreadsheet.
 // Karena itu semua pemeriksaan status ("sudah diproses orang lain?") harus ada di sini.
 
+// Awalan catatan request yang dibuat langsung oleh Admin Dept (jejak bahwa tidak lewat atasan)
+export const CAT_LANGSUNG = 'Dibuat langsung oleh Admin Dept'
+
 const setR = (d, id, s) => {
   d.R.find(r => r.id == id).st = s
   d.I.filter(i => i.req == id).forEach(i => {
@@ -111,7 +114,9 @@ export const actions = {
   },
 
   saveRequest(sel, d, { status, lines, me, pemohon }) {
-    if (!['Draft', 'Menunggu Approval'].includes(status)) return { err: 'Status request tidak valid.' }
+    // Admin Dept: request langsung disetujui dan masuk Pool ERO. Peran lain tidak boleh melewati atasan.
+    const langsung = status == 'Disetujui'
+    if (langsung ? me.role != 'Admin Dept' : !['Draft', 'Menunggu Approval'].includes(status)) return { err: 'Status request tidak valid.' }
     if (!Array.isArray(lines) || !lines.length) return { err: 'Tambahkan minimal satu barang.' }
     if (lines.length > 50) return { err: 'Maksimal 50 barang per request.' }
     if (me.off) return { err: 'Akun nonaktif tidak bisa membuat request.' }
@@ -138,14 +143,15 @@ export const actions = {
     if (kembar) return { err: `Request yang sama${pid ? ' untuk pemohon yang sama' : ''} sudah tersimpan sebagai ${kembar.id} beberapa saat lalu. Tidak dibuat ganda.` }
 
     const id = nextId(d.R, 'RQ-')
-    d.R.push({ id, by: me.id, pemohon: pid, tgl: TODAY, st: status, cat: '', at: nowStr() })
+    d.R.push({ id, by: me.id, pemohon: pid, tgl: TODAY, st: status, cat: langsung ? `${CAT_LANGSUNG} ${me.n}, tanpa persetujuan atasan` : '', at: nowStr() })
     ls.forEach(x =>
       d.I.push({
         id: nextId(d.I, 'ITM-'), req: id, kode: x.kode, qty: String(+x.qty), datang: x.datang,
-        pakai: x.pakai || '', status, appr: '', kon: '', tahan: '', alasan: '',
+        pakai: x.pakai || '', status: langsung ? 'Approved' : status, appr: langsung ? nowStr() : '', kon: '', tahan: '', alasan: '',
         tipe: x.tipe || 'Local', urgent: x.urgent || 'Non Urgent', spek: rap(x.spek), mesin: rap(x.mesin), ket: rap(x.ket),
       })
     )
+    if (langsung) return { ok: `${id} tersimpan. ${ls.length} barang siap diproses di Buat ERO.` }
     return { ok: (status == 'Draft' ? 'Draft disimpan' : 'Diajukan ke atasan') + ' sebagai ' + id + '.' }
   },
 
@@ -162,7 +168,9 @@ export const actions = {
   batal(sel, d, id) {
     const r = sel.RQ(id)
     if (!r) return { err: 'Request tidak ditemukan.' }
-    if (!['Draft', 'Menunggu Approval'].includes(r.st))
+    // Request langsung Admin Dept boleh dibatalkan pembuatnya selama belum satu pun barangnya masuk SRL
+    const bebas = r.st == 'Disetujui' && sel.user(r.by)?.role == 'Admin Dept' && d.I.filter(i => i.req == id).every(i => i.status == 'Approved' && !i.kon)
+    if (!bebas && !['Draft', 'Menunggu Approval'].includes(r.st))
       return { err: `Request ${id} tidak bisa dibatalkan lagi (sekarang: ${r.st}).` }
     setR(d, id, 'Dibatalkan')
     return { ok: 'Request dibatalkan.' }
@@ -282,9 +290,9 @@ export const actions = {
       if (!p) return { err: 'Pilih pemohon.' }
       pemohon = p.id
       const lalu = [...d.R].reverse().find(r => r.pemohon == p.id)
-      by = (lalu && lalu.by) || (users[0] && users[0].id) || ''
-    } else by = users.find(u => u.id == pemilik)?.id || ''
-    if (!by) return { err: 'Pilih pemilik request (akun User departemen Anda).' }
+      by = (lalu && lalu.by) || (users[0] && users[0].id) || me.id // tanpa akun User: tercatat atas akun Admin Dept
+    } else by = users.find(u => u.id == pemilik)?.id || (!users.length && pemilik == me.id ? me.id : '')
+    if (!by) return { err: 'Pilih pemilik request.' }
 
     // Tanpa kode di laporan: pakai item baru bernama sama bila sudah ada, supaya pengecekan ganda tetap berlaku
     let k0 = kunciKode(kode) || kunciKode(d.M.find(x => isBaru(x.k) && kunciKode(x.n) == kunciKode(nama))?.k)
@@ -499,7 +507,7 @@ export const actions = {
         n++
       })
     })
-    return { ok: `${no} divalidasi: ${n} barang menunggu kedatangan.` }
+    return { ok: `${no} divalidasi: ${ks.length} barang (${n} permintaan) menunggu kedatangan.` }
   },
 
   // qtys (opsional) = { [idBarang]: jumlah } untuk serah terima sebagian; tanpa itu, semua yang siap diserahkan.

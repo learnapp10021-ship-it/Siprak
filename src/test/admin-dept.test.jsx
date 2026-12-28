@@ -24,7 +24,7 @@ beforeEach(() => {
 describe('Buat ERO Admin Dept', () => {
   it('request yang tidak dicentang tidak ikut SRL; setelah simpan muncul konfirmasi', async () => {
     render(<AppProvider><Shell /></AppProvider>)
-    await waitFor(() => expect(screen.getByText(/^Pool /)).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Buat ERO' })).toBeTruthy())
     // Jumlah request di pool mengikuti data seed, jadi tidak memakai angka atau nama tetap.
     const boxes = screen.getAllByRole('checkbox', { name: /Ikut SRL:/ })
     const dipilih = boxes.filter(b => b.checked)

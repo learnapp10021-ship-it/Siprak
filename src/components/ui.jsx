@@ -172,7 +172,7 @@ const TONE = { Draft: 't-gray', 'Menunggu Approval': 't-warn', Disetujui: 't-ok'
 
 // mode: 'own' (milik sendiri), 'appr' (untuk atasan menyetujui), 'tim' (hanya lihat)
 const butuh = i => (i.datang ? 'Butuh ' + D(i.datang) : '') + (i.pakai ? (i.datang ? ', dipakai ' : 'Dipakai ') + D(i.pakai) : '')
-export const ReqCard = memo(function ReqCard({ r, mode }) {
+export const ReqCard = memo(function ReqCard({ r, mode, aksi }) {
   const { sel, act } = useApp()
   const [cat, setCat] = useState('')
   const [showDone, setShowDone] = useState(false)
@@ -196,7 +196,7 @@ export const ReqCard = memo(function ReqCard({ r, mode }) {
           {r.pemohon && mode != 'own' ? <small className="mut"> (akun {sel.nm(r.by)})</small> : null}
         </div>
       ) : null}
-      {r.cat ? <small className="mut">{r.cat.startsWith('Susulan Pra RO ') ? '' : 'Catatan atasan: '}{r.cat}</small> : null}
+      {r.cat ? <small className="mut">{/^(Susulan Pra RO |Dibuat langsung )/.test(r.cat) ? '' : 'Catatan atasan: '}{r.cat}</small> : null}
       {its.map(i => <ItemCard key={i.id} it={i} polos={nunggu} info={nunggu && mode == 'appr' ? butuh(i) : ''} />)}
       {fin.length ? (
         <div className="fin">
@@ -207,6 +207,7 @@ export const ReqCard = memo(function ReqCard({ r, mode }) {
           {showDone ? <div id={doneId}>{fin.map(i => <ItemCard key={i.id} it={i} />)}</div> : null}
         </div>
       ) : null}
+      {aksi}
       {mode == 'own' && r.st == 'Draft' && (
         <div className="acts">
           <button className="btn" onClick={() => act('ajukan', r.id)}>Ajukan</button>

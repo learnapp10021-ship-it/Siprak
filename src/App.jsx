@@ -16,7 +16,7 @@ import { VIEWS, preloadTabs } from './views/registry'
 // Menu bawah (HP/tablet): MAKSIMAL 4 tombol per peran, termasuk "Lainnya". Peran dengan lebih dari 4 menu menampilkan 3 menu harian + "Lainnya"
 // (membuka menu samping berisi semua menu); peran dengan 4 menu atau kurang menampilkan semuanya.
 // Desktop tetap menampilkan semua menu di sisi kiri.
-const BOTTOM = { 'Admin Warehouse': ['val', 'dtg', 'srh'], 'Admin Dept': ['pool', 'kon', 'allr'], User: ['req', 'new', 'his'] }
+const BOTTOM = { 'Admin Warehouse': ['val', 'dtg', 'srh'], 'Admin Dept': ['pool', 'new', 'kon'], User: ['req', 'new', 'his'] }
 
 const P = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',

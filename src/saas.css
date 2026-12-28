@@ -525,7 +525,11 @@
   :root:root[data-ukuran=xl] #app main.v-kon .egrid .ro-srl>span:first-child{display:block;margin-left:0}
   :root:root[data-ukuran=xl] #app main.v-kon .egrid .eb{white-space:normal}
 }
-@media(min-width:1280px) and (max-width:1359px){
+@media(min-width:1280px) and (max-width:1439px){
   :root:root[data-ukuran=xl] #app header .hd-cari{flex:none;display:grid;width:40px;min-width:40px;padding:0;justify-content:center;color:var(--ink)}
   :root:root[data-ukuran=xl] .hd-cari span{display:none}
+}
+@media(min-width:1280px) and (max-width:1339px){
+  :root:root #app header .hd-cari{flex:none;display:grid;width:40px;min-width:40px;padding:0;justify-content:center;color:var(--ink)}
+  :root:root .hd-cari span{display:none}
 }

@@ -16,7 +16,8 @@ function Form({ x, jenis, api, onClose, onDone }) {
   const { db, me, act, toast } = useApp()
   const catat = jenis == 'tambah'
   const pm = (db.PM || []).filter(p => samaDept(p.dept, me.dept) && pmAktif(p))
-  const pilihan = pm.length ? pm : db.U.filter(u => u.role == 'User' && u.dept == me.dept && !u.off)
+  const usr = db.U.filter(u => u.role == 'User' && u.dept == me.dept && !u.off)
+  const pilihan = pm.length ? pm : usr.length ? usr : [me]
   const [pemilik, setPemilik] = useState('')
   const [qty, setQty] = useState(String(x.qty || ''))
   const [al, setAl] = useState((x.alasan && x.alasan.alasan) || '')
