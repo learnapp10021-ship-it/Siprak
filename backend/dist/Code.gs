@@ -488,6 +488,15 @@ const kodeBaru = (d, x) => {
 
 const sidik = ls => ls.map(x => [x.kode, +x.qty, x.datang, x.pakai || '', x.tipe || 'Local', x.urgent || 'Non Urgent', rap(x.spek), rap(x.mesin), rap(x.ket)].join('~')).sort().join('|')
 
+// ID login dari nama depan: "Budi Hartono" -> budi, lalu budi2, budi3 bila sudah dipakai
+function idBaru(d, nama) {
+  const dasar = String(nama || '').toLowerCase().normalize('NFKD').split(/\s+/).map(x => x.replace(/[^a-z0-9]/g, '')).find(Boolean)?.slice(0, 30) || 'user'
+  const ada = new Set(d.U.map(u => String(u.id).toLowerCase()))
+  let id = dasar
+  for (let k = 2; ada.has(id); k++) id = dasar + k
+  return id
+}
+
 const actions = {
   saveUser(sel, d, f) {
     const { mode, self, id, n, rawWa, email, role, boss, dept, active, me, baseV } = f
@@ -496,9 +505,10 @@ const actions = {
     if (rawWa && !w) return { err: 'Nomor WhatsApp tidak valid. Contoh: 081234567890.' }
     if (boss && !d.U.find(x => x.id == boss)) return { err: 'Atasan yang dipilih tidak ditemukan.' }
     if (mode == 'new') {
-      const e = (email || '').toLowerCase()
-      if (!e.includes('@')) return { err: 'Isi email yang valid.' }
-      if (d.U.find(u => String(u.id).toLowerCase() == e)) return { err: 'Email sudah terdaftar.' }
+      // ID login dibuat otomatis dari nama depan (orang masuk dengan memilih nama, jadi ID tidak perlu dihafal)
+      const e = String(id || email || '').trim().toLowerCase() || idBaru(d, n)
+      if (!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(e)) return { err: 'ID login hanya boleh huruf, angka, titik, atau strip.' }
+      if (d.U.find(u => String(u.id).toLowerCase() == e)) return { err: 'ID login sudah dipakai. Pilih yang lain.' }
       if (!w) return { err: 'Nomor WhatsApp wajib diisi untuk pengguna baru.' }
       if (role == 'User' && !boss) return { err: 'Pilih atasan untuk user, supaya request bisa disetujui.' }
       const dp = me.role == 'Admin Warehouse' ? dept : me.dept

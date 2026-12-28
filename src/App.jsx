@@ -1,5 +1,6 @@
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { TempatJudul } from './components/ui'
+import { PLANT } from './config'
 import { AppProvider, TABS, useApp, useStatus } from './store'
 import { ThemeSwitch } from './components/ThemeSwitch'
 import { UkuranSwitch } from './components/UkuranSwitch'
@@ -121,7 +122,7 @@ export function Shell() {
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h16M3 11h16M3 16h16" /></svg>
             {hamCnt ? <span className="bdg ham-bdg">{hamCnt}</span> : null}
           </button>
-          <div style={{ flex: 1 }}><h1><img className="brand-mark" src={nrbMark} width="26" height="26" alt="" decoding="async" />NRB{!remote && <span className="demo-tag" title="Mode demo: data contoh, tidak tersimpan">DEMO</span>}</h1><small>{me.n}, {me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}{sync.pending ? ' · menyimpan…' : sync.err ? ' · offline' : ''}</small></div>
+          <div style={{ flex: 1 }}><h1><img className="brand-mark" src={nrbMark} width="26" height="26" alt="" decoding="async" />NRB{!remote && <span className="demo-tag" title="Mode demo: data contoh, tidak tersimpan">DEMO</span>}{PLANT ? <span className="demo-tag">{PLANT}</span> : null}</h1><small>{me.n}, {me.role}{me.role.endsWith(me.dept) ? '' : ' ' + me.dept}{sync.pending ? ' · menyimpan…' : sync.err ? ' · offline' : ''}</small></div>
           <div className="hd-jdl" ref={setJdl} />
           <button type="button" className="hd-cari" onClick={() => setUi({ cari: true, menu: false })} aria-label="Cari di seluruh aplikasi" aria-keyshortcuts="Control+K">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>

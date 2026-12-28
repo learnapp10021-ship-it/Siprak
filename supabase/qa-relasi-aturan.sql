@@ -75,7 +75,7 @@ v(sev, aturan, tabel, kunci) as (
   union all select 'ERROR','Kedatangan.kon: konsolidasi tidak ada','Kedatangan',id from kd where kon not in (select id from k)
   union all select 'ERROR','Kedatangan.by: pencatat tidak ada','Kedatangan',id from kd where by not in (select id from u)
   union all select 'ERROR','SerahTerima.item: barang tidak ada','SerahTerima',id from sr where item not in (select id from i)
-  union all select 'ERROR','SerahTerima.to: penerima tidak ada','SerahTerima',id from sr where "to" not in (select id from u)
+  union all select 'ERROR','SerahTerima.to: penerima tidak ada','SerahTerima',id from sr where "to" not in (select id from u union select id from public.pemohon)
   union all select 'ERROR','Pengingat.item: barang tidak ada','Pengingat',id from rm where item not in (select id from i)
   union all select 'ERROR','Pengingat.by: pengirim tidak ada','Pengingat',id from rm where by not in (select id from u)
   -- ===== konsistensi status dan jumlah =====

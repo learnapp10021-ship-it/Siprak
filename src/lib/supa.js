@@ -95,6 +95,14 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     }
     return { ok: true, id: uid }
   }
+  // Buat atau ganti PIN login seorang pengguna (hak akses dicek database). Hanya lewat fungsi server; PIN tidak pernah disimpan di tabel.
+  async function setPin(id, pin) {
+    const { error } = await client.rpc('nrb_set_pin', { p_id: id, p_pin: pin })
+    if (!error) return { ok: true }
+    return { ok: false, err: /nrb_set_pin|schema cache|does not exist/i.test(error.message || '')
+      ? 'PIN belum bisa dibuat dari aplikasi. Jalankan supabase/migrasi-akun-pin.sql di Supabase > SQL Editor.'
+      : error.message || 'PIN gagal disimpan.' }
+  }
   async function signOut() {
     await client.auth.signOut()
   }
@@ -115,7 +123,10 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
   // Klien hanya mengirim baris dan menampilkan hasil. dry=true: pratinjau tanpa menyimpan.
   async function rpcUpload(fn, rows, dry) {
     const { data, error } = await client.rpc(fn, { p_rows: rows, p_dry: !!dry })
-    if (error) throw new Error(error.message || String(error))
+    if (error) {
+      if (/schema cache|does not exist|Could not find/i.test(error.message || '')) throw new Error('Unggah laporan QAD belum dipasang di database ini. Kedatangan dan serah terima tetap bisa dicatat manual di bawah.')
+      throw new Error(error.message || String(error))
+    }
     return data
   }
   const uploadKedatangan = (rows, dry) => rpcUpload('nrb_upload_kedatangan', rows, dry)
@@ -638,5 +649,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     }
   }
 
-  return { sync, write, newTx, session, signIn, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, monitorAlasanList, monitorAlasanSet, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, setPin, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, monitorAlasanList, monitorAlasanSet, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
 }

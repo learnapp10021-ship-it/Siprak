@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import nrbMark from '../assets/nrb-mark.svg'
 import { useThemeColor } from '../lib/themeColor'
 import { UkuranSwitch } from './UkuranSwitch'
+import { PLANT } from '../config'
 
 const ORDER = ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']
 
@@ -89,6 +90,7 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
       <img className="login-mark" src={nrbMark} width="58" height="56" alt="" decoding="async" />
       <h1 className="login-t">NRB</h1>
       <p className="login-sub">Nota Request Barang</p>
+      {PLANT ? <p className="login-plant">{PLANT}</p> : null}
       <form className="login-card" onSubmit={submit} noValidate>
         {err ? <div className="login-err" role="alert">{err}</div> : null}
         {signIn && loadErr ? (

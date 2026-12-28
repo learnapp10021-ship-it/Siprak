@@ -533,3 +533,7 @@
   :root:root #app header .hd-cari{flex:none;display:grid;width:40px;min-width:40px;padding:0;justify-content:center;color:var(--ink)}
   :root:root .hd-cari span{display:none}
 }
+.login-plant{margin:6px 0 0;font-size:15px;font-weight:600;color:var(--brand)}
+.pin-b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+:root:root #app .pin-b input{font-variant-numeric:tabular-nums;letter-spacing:.12em}
+:root:root #app .pin-besar{margin:14px 0;padding:16px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:34px;font-weight:600;line-height:1.2;letter-spacing:.22em;text-indent:.22em;text-align:center;font-variant-numeric:tabular-nums}

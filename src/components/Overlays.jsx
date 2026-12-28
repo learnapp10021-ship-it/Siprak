@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { TABS, useApp } from '../store'
-import { Pill } from './ui'
+import { Pill, copyText } from './ui'
 import { Dialog } from './Dialog'
 import { D, TODAY, days, dayDiff, disp } from '../lib/utils'
-import { DEPT } from '../config'
+import { DEPTS } from '../config'
+import { setPin } from '../lib/api'
+import { idBaru } from '../lib/actions'
 import { ThemeSwitch } from './ThemeSwitch'
 import { UkuranSwitch } from './UkuranSwitch'
 
@@ -33,28 +35,56 @@ export function Drawer({ cnt }) {
   )
 }
 
-export function UserSheet() {
-  const { db, ui, setUi, me, act } = useApp()
+// PIN acak 6 angka yang tidak mudah ditebak
+const pinAcak = () => { for (;;) { const p = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'); if (!/^(.)\1{5}$/.test(p) && !['123456', '654321'].includes(p)) return p } }
+
+export function UserSheet({ pin: simpanPin = setPin }) {
+  const { db, ui, setUi, me, act, toast } = useApp()
   const nw = ui.eu == 'new'
   const wh = me.role == 'Admin Warehouse'
   const u = nw ? { n: '', id: '', role: 'User', boss: '', dept: wh ? ui.ud : me.dept } : db.U.find(x => x.id == ui.eu)
-  const deps = [...new Set([DEPT, u.dept].filter(Boolean))] // departemen tunggal: Maintenance (nilai lama pengguna lama tetap bisa dilihat)
+  const deps = [...new Set([...DEPTS, 'Warehouse', u.dept].filter(Boolean))] // departemen yang dilayani (nilai lama pengguna lama tetap bisa dilihat)
   const roles = wh ? ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse'] : ['User', 'Atasan', 'Admin Dept']
   const bos = db.U.filter(x => x.role == 'Atasan' && x.id != u.id && (wh || x.dept == u.dept))
   const ttl = ui.self ? 'Profil saya' : nw ? 'Tambah pengguna' : 'Ubah pengguna'
-  const [f, setF] = useState({ n: u.n, e: u.id, w: disp(db.HP[u.id]), r: u.role, b: u.boss || '', d: u.dept, a: !u.off })
+  const [f, setF] = useState({ p: nw && simpanPin ? pinAcak() : '', n: u.n, e: u.id, w: disp(db.HP[u.id]), r: u.role, b: u.boss || '', d: u.dept, a: !u.off })
   const set = (k, v) => setF(s => ({ ...s, [k]: v }))
+  const [jadi, setJadi] = useState(false)
   const close = () => setUi({ eu: null, self: false })
   const save = async () => {
+    if (simpanPin && f.p && !/^\d{6}$/.test(f.p)) { toast('PIN harus 6 angka.', true); return }
+    if (simpanPin && nw && !f.p) { toast('Isi PIN 6 angka untuk pengguna baru.', true); return }
+    const id = nw ? idBaru(db, f.n) : u.id
     const ok = await act('saveUser', {
-      mode: nw ? 'new' : 'edit', self: ui.self, id: u.id, n: f.n.trim(), rawWa: f.w.trim(), email: f.e.trim(),
+      mode: nw ? 'new' : 'edit', self: ui.self, id, n: f.n.trim(), rawWa: f.w.trim(),
       role: f.r, boss: f.b, dept: wh ? f.d.trim() : undefined,
       active: nw || ui.self || u.id == ui.me ? undefined : f.a, me,
       // versi baris yang sedang dilihat: jika orang lain sudah mengubahnya, simpan ditolak (tidak menimpa)
       baseV: nw ? undefined : u._v,
     })
-    if (ok) close()
+    if (!ok) return
+    if (simpanPin && f.p) {
+      const r = await simpanPin(id, f.p)
+      if (!r.ok) { toast(`Data ${f.n.trim()} tersimpan, tetapi PIN belum: ${r.err}`, true); if (nw) setUi({ eu: id }); return }
+      if (!ui.self) { setJadi(true); return } // PIN tidak bisa dilihat lagi: tampilkan sampai ditutup sendiri
+      toast('PIN Anda sudah diganti.')
+    }
+    close()
   }
+  if (jadi) return (
+    <>
+      <div className="scrim" />
+      <Dialog label="PIN login">
+        <h2>PIN login {f.n.trim()}</h2>
+        <p className="pin-besar" aria-label={'PIN ' + f.p.split('').join(' ')}>{f.p}</p>
+        <p className="mut">Catat dan berikan ke {f.n.trim()} sekarang. Setelah ditutup, PIN tidak bisa dilihat lagi, hanya bisa diganti.</p>
+        <div className="acts">
+          <button className="btn alt grow" onClick={() => copyText(`NRB ${location.origin}${location.pathname}\nNama: ${f.n.trim()}\nPIN: ${f.p}`, toast)}>Salin untuk dikirim</button>
+          <button className="btn grow" onClick={close}>Selesai</button>
+        </div>
+      </Dialog>
+    </>
+  )
   return (
     <>
       <div className="scrim" onClick={close} />
@@ -62,7 +92,14 @@ export function UserSheet() {
         <h2>{ttl}</h2>
         <div className="f">
           <label>Nama<input value={f.n} onChange={e => set('n', e.target.value)} /></label>
-          <label>Email (login)<input type="email" value={f.e} disabled={!nw} onChange={e => set('e', e.target.value)} /></label>
+          {simpanPin ? (
+            <label>{nw ? 'PIN login (6 angka)' : 'PIN baru (kosongkan kalau tidak diganti)'}
+              <span className="pin-b">
+                <input inputMode="numeric" autoComplete="off" maxLength={6} value={f.p} placeholder="6 angka" onChange={e => set('p', e.target.value.replace(/\D/g, ''))} />
+                <button type="button" className="btn alt" onClick={() => set('p', pinAcak())}>Acak</button>
+              </span>
+            </label>
+          ) : null}
           <label>No. WhatsApp untuk pengingat<input inputMode="tel" value={f.w} onChange={e => set('w', e.target.value)} placeholder="08xxxxxxxxxx" /></label>
           {!ui.self && (
             <>

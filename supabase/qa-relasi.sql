@@ -25,7 +25,7 @@ declare
    ['R09','KRITIS','kedatangan.kon tidak ada di konsolidasi', $$select d.id from public.kedatangan d where not exists(select 1 from public.konsolidasi k where k.id=d.kon)$$],
    ['R10','KRITIS','kedatangan.by tidak ada di users', $$select d.id from public.kedatangan d where d."by"<>'' and not exists(select 1 from public.users u where u.id=d."by")$$],
    ['R11','KRITIS','serahterima.item tidak ada di item', $$select s.id from public.serahterima s where not exists(select 1 from public.item i where i.id=s.item)$$],
-   ['R12','KRITIS','serahterima.to tidak ada di users', $$select s.id from public.serahterima s where not exists(select 1 from public.users u where u.id=s."to")$$],
+   ['R12','KRITIS','serahterima.to tidak ada di users maupun pemohon', $$select s.id from public.serahterima s where not exists(select 1 from public.users u where u.id=s."to") and not exists(select 1 from public.pemohon p where p.id=s."to")$$],
    ['R13','KRITIS','pengingat.item tidak ada di item', $$select p.id from public.pengingat p where not exists(select 1 from public.item i where i.id=p.item)$$],
    ['R14','KRITIS','pengingat.by tidak ada di users', $$select p.id from public.pengingat p where not exists(select 1 from public.users u where u.id=p."by")$$],
    ['R15','KRITIS','users.boss tidak ada di users', $$select u.id from public.users u where u.boss<>'' and not exists(select 1 from public.users b where b.id=u.boss)$$],

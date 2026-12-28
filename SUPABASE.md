@@ -237,3 +237,12 @@ PGHOST=/tmp/pgs PGPORT=55432 PGUSER=postgres PGDATABASE=qa npx vite-node backend
 Fuzz backend (`SEEDS=1,...,20 OPS=800 node backend/test/fuzz.mjs`) kini juga menjalankan aksi `susulan` (Catat barang susulan Pra RO): 16.000 operasi acak lulus tanpa pelanggaran. Pemeriksa penolakan di fuzz diperbaiki: penolakan boleh mengubah data hanya bila memulihkan transaksi yang ditinggalkan sebelumnya, dan semua tx menggantung harus sudah pulih sesudahnya.
 
 **Yang tidak dapat dibuktikan dari repo:** isi tabel produksi, dan apakah fungsi `nrb_apply` di database menolak data yang melanggar aturan (definisinya tidak ada di repo). Hasil kedua SQL pada data nyata perlu dijalankan dan dibaca langsung.
+
+## Migrasi 29 Des 2026 untuk database yang sudah berjalan
+
+| Berkas | Guna | Kapan |
+|---|---|---|
+| `supabase/migrasi-akun-pin.sql` | Tambah pengguna dan ganti PIN langsung dari aplikasi | Segera; tidak mengubah data atau akun yang ada |
+| `supabase/migrasi-kunci-akses.sql` | Hak akses per peran ditegakkan di database | Setelah backup, di luar jam sibuk |
+
+Database plant baru (`supabase/pasang-plant-baru.sql`) sudah memuat keduanya.

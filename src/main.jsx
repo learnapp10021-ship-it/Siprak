@@ -7,9 +7,11 @@ import './nrb.css'
 import './enterprise.css'
 import './ukuran.css'
 import './saas.css'
+import { PLANT } from './config'
 import { applyTema, getTema } from './lib/theme'
 import { applyUkuran, getUkuran } from './lib/ukuran'
 
+if (PLANT) document.title = `NRB ${PLANT}`
 applyTema(getTema())
 applyUkuran(getUkuran())
 

@@ -2,10 +2,14 @@
 // Kosongkan untuk mode demo: data contoh di memori, tidak ada yang disimpan.
 export const API_URL = import.meta.env.VITE_API_URL || ''
 
-// Satu-satunya departemen yang dilayani aplikasi ini. Dipakai untuk label dan satu-satunya pilihan departemen di layar.
-export const DEPT = 'Maintenance'
-// Daftar pilihan departemen di layar (filter, form): hanya DEPT; departemen lain di data lama tidak ditawarkan.
-export const deptChoices = list => [...new Set(list || [])].filter(d => d === DEPT)
+// Identitas pemasangan: diatur lewat environment variable, bukan mengubah kode (lihat PASANG-PLANT-BARU.md).
+// VITE_PLANT = nama plant di layar login dan menu (kosong = tidak ditampilkan). VITE_DEPT = departemen yang dilayani, pisahkan koma bila lebih dari satu.
+export const PLANT = (import.meta.env.VITE_PLANT || '').trim()
+export const bacaDept = t => { const d = [...new Set(String(t || '').split(',').map(x => x.trim()).filter(Boolean))]; return d.length ? d : ['Maintenance'] }
+export const DEPTS = bacaDept(import.meta.env.VITE_DEPT)
+export const DEPT = DEPTS[0]
+// Daftar pilihan departemen di layar (filter, form): hanya departemen yang dilayani; departemen lain di data lama tidak ditawarkan.
+export const deptChoices = list => [...new Set(list || [])].filter(d => DEPTS.includes(d))
 
 // Seberapa sering (ms) aplikasi mengecek perubahan dari pengguna lain saat tab terbuka.
 export const POLL_MS = +import.meta.env.VITE_POLL_MS || 15000

@@ -1,5 +1,7 @@
 # NRB — Nota Request Barang (React)
 
+> **Memasang untuk plant lain?** Ikuti [PASANG-PLANT-BARU.md](PASANG-PLANT-BARU.md): satu berkas SQL dan empat environment variable, tanpa mengubah kode.
+
 Aplikasi request barang: pengajuan → persetujuan atasan → pembuatan SRL di ERO → kedatangan → serah terima,
 dengan dashboard Warehouse untuk OPR mingguan. Versi React dari `legacy/Request_Barang_v2.html`.
 
