@@ -1,63 +1,121 @@
-/* Dashboard Warehouse: ringkas, interaktif. Skala NRB (12/13/14/15/18), jarak kelipatan 4, warna dari token. */
-#app main .anch{grid-column:1/-1;display:block;height:0;scroll-margin-top:96px}
+/* Dashboard Warehouse. Ukuran huruf dari --fs-*, warna dari token. Seri grafik: --s1 tiba, --s2 diserahkan (lolos uji buta warna, terang dan gelap). */
+#app main.v-dash{--s1:#005BAC;--s2:#C96A2B}
+:root[data-theme=dark] #app main.v-dash{--s1:#3B8AD9}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-theme=smoke]) #app main.v-dash{--s1:#3B8AD9}}
+#app main .anch{display:block;height:0;scroll-margin-top:calc(var(--hh) + 12px)}
 
-/* Status sinkron */
-#app main .dstat{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 4px}
-#app main .live{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:12px;line-height:16px;font-weight:500;font-variant-numeric:tabular-nums}
+/* Kepala: judul, status, periode, cetak dalam satu baris */
+.dhd{display:grid;gap:14px}
+#app main .dhd p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+#app main .live{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-weight:500}
 #app main .live i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 #app main .live.off i{background:var(--bad)}
-@media(prefers-reduced-motion:no-preference){#app main .live:not(.off) i{animation:livep 2s ease-in-out infinite}}
-@keyframes livep{50%{opacity:.35}}
+:root:root #app main .dhd .dtop .btn{min-height:var(--ctl);height:var(--ctl)}
+:root:root #app main .dhd .dtop select{height:var(--ctl);min-height:var(--ctl)}
+:root:root #app main .dhd .dtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin:0}
+#app main .dtop label{display:grid;gap:6px;font-size:var(--fs-sm)}
+@media(min-width:1024px){.dhd{grid-template-columns:minmax(0,1fr) auto;align-items:end}:root:root #app main .dhd .dtop{grid-template-columns:270px auto}}
 
-/* Navigasi bagian (menempel di bawah header) */
-#app main .dnav{grid-column:1/-1;position:sticky;top:0;z-index:5;display:flex;gap:8px;margin:0 -12px 8px;padding:8px 12px;overflow-x:auto;scrollbar-width:none;background:var(--bg);border-bottom:1px solid var(--line)}
-#app main .dnav::-webkit-scrollbar{display:none}
-#app main .dnav button{flex:none;min-height:32px;padding:0 12px;border:1px solid var(--bd);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:12px;font-weight:500}
-#app main .dnav button:active{background:var(--soft)}
+/* Panel */
+#app main .pnl,:root:root #app main .trend{margin:0;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:var(--el1);min-width:0}
+:root:root #app main.v-dash h3{margin:0 0 12px;font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+:root:root #app main.v-dash h3.dsec{margin:30px 0 12px;font-size:var(--fs-lg)}
+#app main .dsec small{margin-left:4px;font-size:var(--fs-sm);font-weight:400}
+.dr{display:grid;gap:16px}
+@media(min-width:1024px){.dr-1{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr)}.dr-2{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);margin-top:16px}}
+@media(max-width:1023px){.dr-2{margin-top:12px}.dr{gap:12px}#app main .pnl,:root:root #app main .trend{padding:16px}}
+
+/* Angka utama */
+.hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 36px;margin-bottom:18px}
+#app main .hero-n{display:flex;align-items:baseline;gap:10px;padding:0;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer}
+:root:root #app main .hero-n b{font-size:clamp(44px,4.6vw,60px);line-height:1;font-weight:600;letter-spacing:-.02em}
+:root:root #app main .hero-n.k2 b{font-size:clamp(28px,2.6vw,34px)}
+#app main .hero-n span{font-size:var(--fs-md);color:var(--mut)}
+@media(hover:hover){#app main .hero-n:hover span{color:var(--brand);text-decoration:underline}}
+
+/* Umur barang: batang proporsi + tiga tombol berlabel (identitas tidak hanya dari warna) */
+:root:root #app main .agb{display:flex;gap:2px;height:14px;margin:0 0 12px;border-radius:0;background:none;overflow:visible}
+.agb i{display:block;min-width:4px}
+.agb i:first-child{border-radius:4px 0 0 4px}.agb i:last-child{border-radius:0 4px 4px 0}.agb i:only-child{border-radius:4px}
+.agb .a0{background:var(--bd)}.agb .a1{background:#E0A526}.agb .a2{background:var(--bad)}
+.agk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app main .agk button{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;box-shadow:inset 3px 0 0 var(--k)}
+.agk .a0{--k:var(--bd)}.agk .a1{--k:#E0A526}.agk .a2{--k:var(--bad)}
+:root:root #app main .agk b{font-size:var(--fs-title);font-weight:600;line-height:1.2}
+#app main .agk span{font-size:var(--fs-cap);color:var(--mut);line-height:1.35}
+#app main .agk button[aria-pressed=true]{border-color:var(--brand);background:var(--soft)}
+@media(hover:hover){#app main .agk button:hover{border-color:var(--brand)}}
 
 /* Perlu perhatian */
-#app main .prio{grid-column:1/-1;margin:4px 0 8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
-#app main .prio h3{margin:0 0 8px;font-size:12px;line-height:16px;font-weight:600;color:var(--mut)}
-#app main .prio ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-#app main .prio li>button,#app main .prio li>div{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:8px;background:var(--raised);color:var(--ink);font:inherit;font-size:13px;line-height:20px;text-align:left}
-#app main .prio li>button{cursor:pointer}
-#app main .prio li>button:active{background:var(--soft)}
+#app main .prio ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+:root:root #app main .prio li>button{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:58px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font-family:inherit;font-size:var(--fs-sm);line-height:1.4;text-align:left;cursor:pointer}
 #app main .prio span{flex:1;min-width:0}
 #app main .prio b{font-weight:600}
-#app main .prio em{flex:none;font-style:normal;font-size:12px;font-weight:500;color:var(--brand)}
-#app main .prio .d{flex:none;width:8px;height:8px;border-radius:50%;background:var(--mut)}
-#app main .prio .d.bad{background:var(--bad)}#app main .prio .d.warn{background:var(--warn)}#app main .prio .d.ok{background:var(--ok)}
-#app main p.prio{display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--mut)}
+#app main .prio em{flex:none;font-style:normal;font-weight:600;color:var(--brand)}
+#app main .d{flex:none;width:10px;height:10px;border-radius:50%;background:var(--mut)}
+#app main .d.bad{background:var(--bad)}#app main .d.warn{background:#E0A526}#app main .d.ok{background:var(--ok)}
+@media(hover:hover){:root:root #app main .prio li>button:hover{border-color:var(--brand);background:var(--soft)}}
+#app main .aman{display:flex;align-items:center;gap:10px;margin:0;color:var(--mut)}
 
-/* KPI: kartu kecil, angka jelas */
-#app main .kpi b{font-weight:600}
-#app main .kpi.kbtn.on,#app main .kpi.kbtn[aria-pressed=true]{background:var(--soft)}
-
-/* Lama di gudang + legenda */
-#app main .agb{height:12px;border-radius:6px;margin-bottom:8px}
-#app main .agl .chip{min-height:32px;font-size:12px}
-
-/* Batang per departemen */
-#app main .dbars{display:grid;gap:4px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
-#app main .dbars>b{font-size:12px;line-height:16px;font-weight:600;color:var(--mut);margin-bottom:4px}
-#app main .dbars button{display:grid;grid-template-columns:minmax(72px,30%) 1fr 32px;align-items:center;gap:8px;min-height:36px;padding:0 8px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:12px;text-align:left;cursor:pointer}
-#app main .dbars button i{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
-#app main .dbars button u{display:block;height:100%;border-radius:4px;background:var(--brand);text-decoration:none;transition:width .3s}
-#app main .dbars button em{font-style:normal;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
-#app main .dbars button[aria-pressed=true]{border-color:var(--brand);background:var(--soft)}
-@media(hover:hover){#app main .dbars button:hover{background:var(--raised)}}
+/* Kinerja: satu panel enam angka */
+:root:root #app main.v-dash .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--line);overflow:hidden;box-shadow:var(--el1)}
+:root:root #app main.v-dash .kpi{display:grid;align-content:start;gap:3px;padding:16px;border:0;border-radius:0;background:var(--paper);box-shadow:none}
+:root:root #app main.v-dash .kpi b{margin:4px 0 2px;font-size:calc(var(--fs-kpi) + 3px);font-weight:600;line-height:1.1;letter-spacing:-.01em}
+#app main .kpi b i{margin-left:5px;font-size:var(--fs-sm);font-style:normal;font-weight:500;letter-spacing:0;color:var(--mut)}
+:root:root #app main.v-dash .kpi small{font-size:var(--fs-cap)!important;line-height:1.4;min-height:0}
+:root:root #app main.v-dash .kpi .kl{font-size:var(--fs-sm)!important;font-weight:500;color:var(--mut)}
+#app main .kpi .dl{font-weight:600;color:var(--mut)}#app main .kpi .dl.ok{color:var(--ok)}#app main .kpi .dl.bad{color:var(--bad)}
+@media(min-width:700px){:root:root #app main.v-dash .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1280px){:root:root #app main.v-dash .kpis{grid-template-columns:repeat(6,minmax(0,1fr))}:root:root #app main.v-dash .kpi .kl{min-height:2.8em}}
 
 /* Grafik harian */
-#app main .trend{border-radius:12px;padding:12px}
-#app main .trend .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
-#app main .trend-mx{margin-left:8px;color:var(--faint);font-variant-numeric:tabular-nums}
-#app main .trend svg{height:140px}
-@media(min-width:1024px){#app main .trend svg{height:180px}}
+:root:root #app main .trend-h{margin:0 0 12px;font-size:var(--fs-md)}
+:root:root #app main .trend-h>b{font-weight:600}
+#app main .trend-lg{font-size:var(--fs-sm);color:var(--mut);gap:8px}
+#app main .trend-lg i{width:12px;height:12px;border-radius:3px}
+#app main .trend-lg .h{margin-left:10px}
+#app main :is(.trend-lg,.trend-t) .a{background:var(--s1)}#app main :is(.trend-lg,.trend-t) .h{background:var(--s2)}
+.trend-p{position:relative}
+:root:root #app main .trend svg{display:block;width:100%;height:220px;overflow:visible}
+#app main .trend .ba{fill:var(--s1);background:none}#app main .trend .bh{fill:var(--s2);background:none}
+#app main .trend .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:none}
+#app main .trend .ax{fill:var(--mut);font-size:12px}
+#app main .trend .day{outline:none;cursor:pointer}
+#app main .trend .day .hit{fill:transparent}
+#app main .trend .day.on .hit{fill:var(--soft)}
+#app main .trend .day:is(.on,:not(.on)) :is(.ba,.bh){opacity:1}
+.trend-t{position:absolute;top:-6px;z-index:2;display:grid;gap:3px;min-width:140px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);box-shadow:var(--el2);font-size:var(--fs-sm);color:var(--mut);transform:translateX(-50%);pointer-events:none}
+.trend-t i{display:inline-block;width:12px;height:3px;margin-right:8px;border-radius:2px;vertical-align:middle}
+#app main .trend-t b{font-weight:600;color:var(--ink)}
+.trend-d{margin-top:10px;font-size:var(--fs-sm)}
+.trend-d summary{display:inline-block;padding:6px 0;color:var(--brand);font-weight:500;cursor:pointer}
+.trend-d table{width:100%;max-width:420px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.trend-d :is(th,td){padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-weight:400}.trend-d :is(th,td):first-child{text-align:left}
 
-/* Desktop: tata letak dua kolom untuk perhatian dan batang departemen */
-@media(min-width:1024px){
-  #app main .dnav{position:static;margin:0 0 8px;padding:0;border:0;background:none}
-  #app main .prio ul{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+/* Peringkat pemohon */
+#app main .dbars{display:flex;flex-direction:column;gap:2px}
+#app main .dbars button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:9px 8px;margin:0 -8px;border:0;border-radius:8px;background:none;color:var(--ink);font-family:inherit;font-size:var(--fs-sm);text-align:left;cursor:pointer}
+#app main .dbars button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+#app main .dbars em{font-style:normal;color:var(--mut)}
+#app main .dbars i{grid-column:1/-1;display:block;height:8px;border-radius:0 4px 4px 0;background:var(--raised)}
+#app main .dbars u{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--s1)}
+@media(hover:hover){#app main .dbars button:hover{background:var(--soft)}}
+
+@media(min-width:1024px){:root:root #app main .tbl td.hd{border-bottom:1px solid var(--line)}:root:root #app main .tbl tbody tr:last-child td.hd{border-bottom:0}}
+
+/* Rincian bertab; saat dicetak semua panel keluar dengan judulnya */
+.dpn[hidden]{display:none}
+:root:root #app main.v-dash .dpn-h{display:none}
+:root:root #app main.v-dash .tw{border-radius:12px;margin-top:4px}
+@media print{
+  .dpn[hidden]{display:block!important}
+  :root:root #app main.v-dash .dpn-h{display:block!important;margin:16px 0 6px}
+  #app main .dtop,#app main .tabs,#app main .prio,#app main .trend-d,#app main .dfil{display:none!important}
+  #app main .trend-t{display:none}
+  :root:root #app main.v-dash .tw{overflow:visible;break-inside:auto;border:0;box-shadow:none}
+  :root:root #app main.v-dash .tbl{width:100%;min-width:0;table-layout:auto}
+  :root:root #app main.v-dash .tbl :is(td,th){white-space:normal;padding:4px 6px;font-size:10.5px;min-width:0}
+  :root:root #app main.v-dash .tbl :is(td,th) *{font-size:inherit;white-space:normal}
+  .tbl tr{break-inside:avoid}
+  .dr{display:block}.dr>*{margin-bottom:10px!important;break-inside:avoid}
 }
-@media(min-width:1024px){#app main .dbars{max-width:720px}}
-@media print{#app main .dnav,#app main .dstat,#app main .prio,#app main .dbars{display:none}}

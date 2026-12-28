@@ -1,18 +1,26 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp, useStatus } from '../store'
-import { Hd, Empty, Pill, Srl, useMore } from '../components/ui'
+import { Empty, Pill, useMore } from '../components/ui'
 import { D, TODAY, addDays, avg, days, dayDiff, f1, pmAktif, sum } from '../lib/utils'
 import { deptChoices, POLL_MS } from '../config'
 import './dash.css'
 
-const Kpi = ({ l, v, s }) => (
-  <div className="kpi"><small className="mut">{l}</small><b>{v}</b>{s ? <small className="mut">{s}</small> : null}</div>
+// Kartu angka. d = { n, teks, baik }: selisih dengan periode sebelumnya; baik true/false memberi warna, null = netral (naik/turun tidak berarti baik/buruk)
+const Kpi = ({ l, v, u, s, d }) => (
+  <div className="kpi">
+    <small className="kl">{l}</small>
+    <b>{v}{u ? <i>{u}</i> : null}</b>
+    {d ? <small className={'dl' + (d.n == 0 || d.baik == null ? '' : d.baik ? ' ok' : ' bad')}>{d.n > 0 ? '▲ ' : d.n < 0 ? '▼ ' : ''}{d.teks}</small> : null}
+    {s ? <small className="mut">{s}</small> : null}
+  </div>
 )
-const KpiBtn = ({ l, v, s, on, onClick }) => (
-  <button className={'kpi kbtn' + (on ? ' on' : '')} onClick={onClick} aria-pressed={on}>
-    <small className="mut">{l}</small><b>{v}</b><small className="mut">{s}</small>
-  </button>
-)
+// Selisih terhadap periode sebelumnya. lebih = true bila naik itu baik, false bila turun itu baik, null bila netral
+const beda = (kini, lalu, satuan, lebih) => {
+  if (kini == null || lalu == null || isNaN(kini) || isNaN(lalu)) return null
+  const n = Math.round((kini - lalu) * 10) / 10
+  return { n, baik: lebih == null ? null : n > 0 == lebih, teks: n == 0 ? 'tetap' : f1(Math.abs(n)) + (satuan ? ' ' + satuan : '') + ', tadinya ' + f1(lalu) + (satuan == 'poin' ? '%' : '') }
+}
 const jam = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':')
 const keBagian = id => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }
 const Th = ({ a }) => <tr>{a.map(x => <th key={x}>{x}</th>)}</tr>
@@ -24,46 +32,82 @@ const rowKey = fn => e => {
   }
 }
 
-// Grafik batang harian: barang tiba vs diserahkan. Sorot batang dengan hover atau fokus; nilai tampil di bawah grafik.
-function Trend({ kd, sr, ps: p0, pe }) {
+// Batas atas sumbu yang bulat (1, 2, 5, 10, 20, 50, ...) supaya garis bantu berangka enak dibaca
+const bulat = n => { const p = 10 ** Math.floor(Math.log10(Math.max(1, n))); return [1, 2, 4, 5, 10].map(k => k * p).find(x => x >= n) }
+const batang = (x, y, w, h) => { const r = Math.min(4, w / 2, h); return `M${x} ${y + h}V${y + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${y + h}z` }
+
+// Grafik batang harian: barang tiba vs diserahkan. Arahkan, ketuk, atau fokus ke satu hari untuk melihat angkanya; tabel angka tersedia di bawah.
+function Trend({ kd, sr, ps: p0, pe: p1 }) {
   const [hi, setHi] = useState(null)
+  const [W, setW] = useState(720)
+  const box = useRef(null)
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver == 'undefined') return
+    const o = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))))
+    o.observe(box.current)
+    return () => o.disconnect()
+  }, [])
+  let pe = p1
   let ps = dayDiff(p0, pe) < 6 ? addDays(pe, -6) : p0 // minimal 7 hari agar batang tidak raksasa
   const panjang = dayDiff(ps, pe) + 1 > 35
-  if (panjang) ps = addDays(pe, -34) // periode panjang (Semua): grafik menampilkan 35 hari terakhir
+  if (panjang) { // periode panjang (Semua): 35 hari terakhir yang ada aktivitasnya, supaya grafik tidak kosong saat gudang lama tidak bergerak
+    const akhir = [...kd, ...sr].reduce((m, x) => (x.tgl.slice(0, 10) > m ? x.tgl.slice(0, 10) : m), '')
+    if (akhir && akhir < pe) pe = akhir
+    ps = addDays(pe, -34)
+  }
   const n = Math.min(35, dayDiff(ps, pe) + 1)
   const rows = Array.from({ length: n }, (_, k) => {
     const d = addDays(ps, k)
     return { d, a: sum(kd.filter(x => x.tgl.slice(0, 10) == d), x => x.qty), h: sum(sr.filter(x => x.tgl.slice(0, 10) == d), x => x.qty) }
   })
-  const mx = Math.max(1, ...rows.flatMap(r => [r.a, r.h]))
-  const H = 110
-  const cur = hi != null ? rows[hi] : null
-  if (rows.every(r => !r.a && !r.h)) // periode tanpa aktivitas: cukup satu baris, bukan grafik kosong setinggi 270px
+  if (rows.every(r => !r.a && !r.h)) // periode tanpa aktivitas: satu keterangan, bukan grafik kosong
     return (
-      <div className="trend trend-kosong" style={{ gridColumn: '1/-1' }}>
+      <div className="trend trend-kosong">
         <b>Tiba dan diserahkan per hari</b>
         <small className="mut">Belum ada barang tiba atau diserahkan pada periode ini.</small>
       </div>
     )
+  const H = 220, L = 34, B = 24, T = 8
+  const mx = bulat(Math.max(...rows.flatMap(r => [r.a, r.h])))
+  const pita = (W - L) / n, bw = Math.max(2, Math.min(16, (pita - 6) / 2))
+  const y = v => T + (H - T - B) * (1 - v / mx)
+  const tiap = Math.ceil(n / Math.max(2, Math.floor((W - L) / 62)))
+  const cur = hi != null ? rows[hi] : null
   return (
-    <div className="trend" style={{ gridColumn: '1/-1' }}>
+    <div className="trend">
       <div className="trend-h">
-        <b>Tiba dan diserahkan per hari{panjang ? <small className="mut"> (35 hari terakhir)</small> : null}</b>
-        <span className="trend-lg"><i className="a" /> Tiba <i className="h" /> Diserahkan <span className="trend-mx">maks {mx}/hari</span></span>
+        <b>Tiba dan diserahkan per hari{panjang ? <small className="mut"> ({D(ps)} sampai {D(pe)})</small> : null}</b>
+        <span className="trend-lg"><i className="a" /> Tiba <i className="h" /> Diserahkan</span>
       </div>
-      <svg viewBox={`0 0 ${n * 24} ${H}`} preserveAspectRatio="none" role="group" aria-label="Grafik harian barang tiba dan diserahkan" onMouseLeave={() => setHi(null)}>
-        {[0.25, 0.5, 0.75].map(g => <line key={g} className="gl" x1="0" x2={n * 24} y1={H * g} y2={H * g} vectorEffect="non-scaling-stroke" aria-hidden="true" />)}
-        {rows.map((r, k) => (
-          <g key={r.d} tabIndex={0} role="img" aria-label={`${D(r.d)}: tiba ${r.a}, diserahkan ${r.h}`}
-            onMouseEnter={() => setHi(k)} onFocus={() => setHi(k)} onBlur={() => setHi(null)} className={hi == k ? 'on' : ''}>
-            <rect className="hit" x={k * 24} y="0" width="24" height={H} />
-            <rect className="ba" x={k * 24 + 3} y={H - (r.a / mx) * H} width="8" height={(r.a / mx) * H} rx="1" />
-            <rect className="bh" x={k * 24 + 12} y={H - (r.h / mx) * H} width="8" height={(r.h / mx) * H} rx="1" />
-          </g>
-        ))}
-      </svg>
-      <div className="trend-x" aria-hidden="true">{rows.map((r, k) => <span key={r.d}>{n <= 8 || k % Math.ceil(n / 8) == 0 ? D(r.d).split(' ').slice(0, 2).join(' ') : ''}</span>)}</div>
-      <small className="mut trend-v">{cur ? `${D(cur.d)}: tiba ${cur.a}, diserahkan ${cur.h}` : <><span className="hov">Arahkan kursor ke batang untuk melihat angka harian.</span><span className="tch">Ketuk batang untuk melihat angka harian.</span></>}</small>
+      <div className="trend-p" ref={box} onMouseLeave={() => setHi(null)}>
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Grafik harian barang tiba dan diserahkan">
+          {[0, mx / 2, mx].map(g => <g key={g} aria-hidden="true"><line className="gl" x1={L} x2={W} y1={y(g)} y2={y(g)} /><text className="ax" x={L - 8} y={y(g) + 4} textAnchor="end">{f1(g)}</text></g>)}
+          {rows.map((r, k) => {
+            const x = L + k * pita, t = x + pita / 2
+            return (
+              <g key={r.d} tabIndex={0} role="img" aria-label={`${D(r.d)}: tiba ${r.a}, diserahkan ${r.h}`} className={hi == k ? 'day on' : 'day'}
+                onMouseEnter={() => setHi(k)} onClick={() => setHi(k)} onFocus={() => setHi(k)} onBlur={() => setHi(null)}>
+                <rect className="hit" x={x} y={T} width={pita} height={H - T - B} rx="4" />
+                {r.a ? <path className="ba" d={batang(t - bw - 1, y(r.a), bw, y(0) - y(r.a))} /> : null}
+                {r.h ? <path className="bh" d={batang(t + 1, y(r.h), bw, y(0) - y(r.h))} /> : null}
+                {(n - 1 - k) % tiap == 0 ? <text className="ax" x={k == n - 1 && pita < 46 ? W : t} y={H - 6} textAnchor={k == n - 1 && pita < 46 ? 'end' : 'middle'} aria-hidden="true">{D(r.d).split(' ').slice(0, 2).join(' ')}</text> : null}
+              </g>
+            )
+          })}
+        </svg>
+        {cur ? (
+          <div className="trend-t" role="status" style={{ left: Math.min(W - 84, Math.max(84, L + hi * pita + pita / 2)) }}>
+            <span>{D(cur.d)}</span>
+            <span><i className="a" /><b>{cur.a}</b> tiba</span>
+            <span><i className="h" /><b>{cur.h}</b> diserahkan</span>
+          </div>
+        ) : null}
+      </div>
+      <details className="trend-d">
+        <summary>Lihat angka harian</summary>
+        <table><thead><tr><th>Tanggal</th><th>Tiba</th><th>Diserahkan</th></tr></thead>
+          <tbody>{rows.filter(r => r.a || r.h).map(r => <tr key={r.d}><td>{D(r.d)}</td><td>{r.a}</td><td>{r.h}</td></tr>)}</tbody></table>
+      </details>
     </div>
   )
 }
@@ -83,6 +127,13 @@ export function VDash() {
   const dqs = useDeferredValue(qs)
   const [fd, setFd] = useState('')
   const [so, setSo] = useState({ k: 'w', dir: -1 })
+  const [tb, setTb] = useState('brg') // panel rincian yang terbuka
+  const [ctk, setCtk] = useState(false) // sedang dicetak: tabel tampil utuh, tanpa tombol "Tampilkan lagi"
+  useEffect(() => {
+    const a = () => flushSync(() => setCtk(true)), b = () => setCtk(false)
+    window.addEventListener('beforeprint', a); window.addEventListener('afterprint', b)
+    return () => { window.removeEventListener('beforeprint', a); window.removeEventListener('afterprint', b) }
+  }, [])
 
   const m = useMemo(() => {
     const dayOfWeek = new Date(TODAY + 'T00:00:00Z').getUTCDay()
@@ -130,8 +181,19 @@ export function VDash() {
       }
     })
     const slP = sl.filter(x => inP(x.first))
+    // Periode pembanding: minggu dibanding minggu sebelumnya, selain itu panjang yang sama tepat sebelumnya. "Semua", atau periode yang mundur melewati data pertama, tidak punya pembanding.
+    const geser = pr == 'w0' || pr == 'w1' ? 7 : dayDiff(ps, pe) + 1
+    const p0 = addDays(ps, -geser), p1 = addDays(pe, -geser)
+    const inQ = d => !!d && d.slice(0, 10) >= p0 && d.slice(0, 10) <= p1
+    const slQ = sl.filter(x => inQ(x.first)), otQ = slQ.filter(x => x.est)
+    const rata = a => (a.length ? avg(a) : null)
+    const lalu = pr == 'all' || !awal || p0 < awal ? null : {
+      kd: sum(db.KD.filter(d => inQ(d.tgl)), d => d.qty), sr: sum(db.SR.filter(x => inQ(x.tgl)), x => x.qty), rm: db.RM.filter(x => inQ(x.at)).length,
+      lt: rata(slQ.map(x => x.lt).filter(v => v != null)), pk: rata(pk.filter(x => inQ(x.t)).map(x => x.v)),
+      ot: otQ.length ? (otQ.filter(x => !x.late).length / otQ.length) * 100 : null,
+    }
     return {
-      ps, pe, inP, w, kd, sr, rmP, pkP, slP,
+      p0, p1, lalu, ps, pe, inP, w, kd, sr, rmP, pkP, slP,
       slT: sl.filter(x => inP(x.first) || x.open),
       ot: slP.filter(x => x.est),
       deps: deptChoices(db.U.map(u => u.dept)),
@@ -139,7 +201,7 @@ export function VDash() {
     }
   }, [db, sel, pr])
 
-  const { ps, pe, inP, w, kd, sr, rmP, pkP, slP, slT, ot, deps, adm } = m
+  const { p0, p1, lalu, ps, pe, inP, w, kd, sr, rmP, pkP, slP, slT, ot, deps, adm } = m
   const qq = dqs.trim().toLowerCase()
   const lw = w
     .filter(x => (f == 'late' ? x.w >= 3 : f == 'urgent' ? x.i.urgent == 'Urgent' : f == 'import' ? x.i.tipe == 'Import' : f == 'none' ? !x.rm.length : f == 'a0' ? x.w < 3 : f == 'a1' ? x.w >= 3 && x.w < 7 : f == 'a2' ? x.w >= 7 : true))
@@ -158,105 +220,105 @@ export function VDash() {
         .map(p => ({ u: p.id, by: p.n, d: p.dept || '', a: [] }))
         .sort((x, y) => x.by.localeCompare(y.by, 'id'))
   const pics = [...pics0, ...kosong]
-  const [lwV, lwMore] = useMore(lw)
-  const [picV, picMore] = useMore(pics)
-  const [slV, slMore] = useMore(slT)
+  const [lwP, lwB] = useMore(lw), lwV = ctk ? lw : lwP, lwMore = ctk ? null : lwB
+  const [picP, picB] = useMore(pics), picV = ctk ? pics : picP, picMore = ctk ? null : picB
+  const [slB0, slB] = useMore(slT), slV = ctk ? slT : slB0, slMore = ctk ? null : slB
   const nUrg = w.filter(x => x.i.urgent == 'Urgent').length
   const nImp = w.filter(x => x.i.tipe == 'Import').length
   const a0 = w.filter(x => x.w < 3).length
   const a1 = w.filter(x => x.w >= 3 && x.w < 7).length
   const a2 = w.filter(x => x.w >= 7).length
-  const pct = n => (w.length ? (n / w.length) * 100 : 0)
   const nrAll = w.filter(x => !x.rm.length && x.w >= 3).length
   const slLate = slT.filter(x => x.late && x.open).length
 
+  const ltK = slP.map(x => x.lt).filter(v => v != null), pkV = pkP.map(x => x.v)
+  const otN = ot.filter(x => !x.late).length, otP = ot.length ? (otN / ot.length) * 100 : null
+  const kini = { lt: ltK.length ? avg(ltK) : null, pk: pkV.length ? avg(pkV) : null }
+  const orang = Object.values(w.reduce((o, x) => { (o[x.u] = o[x.u] || { u: x.u, by: x.by, n: 0, w: 0 }).n++; o[x.u].w = Math.max(o[x.u].w, x.w); return o }, {})).sort((p, q) => q.n - p.n || q.w - p.w)
+  const buka = (k, df) => { setTb(k); if (df != null) setUi({ df }); setTimeout(() => keBagian('d-rinci'), 50) }
+  const umur = [['a0', a0, 'Kurang dari 3 hari'], ['a1', a1, '3 sampai 6 hari'], ['a2', a2, '7 hari atau lebih']]
+  const dept = w.some(x => !deps.includes(x.d)) ? [...deps, ''] : deps // '' = departemen lain di data lama, supaya jumlahnya cocok dengan total
+  const TAB = [['brg', 'Belum diambil', w.length], ['pem', 'Pemohon', orang.length], ['srl', 'Kedatangan SRL', slT.length], ['dep', 'Departemen', dept.length], ['adm', 'Admin', adm.length]]
+
   return (
     <>
-      <Hd t="Dashboard Warehouse" s="Posisi barang di gudang dan kinerja per periode. Pengingat oleh Admin Warehouse." />
-      <div className="dstat" style={{ gridColumn: '1/-1' }}>
-        <span className={'live' + (net.ok ? '' : ' off')} role="status"><i aria-hidden="true" />{net.ok ? 'Tersinkron ' + jam(net.at) : 'Terputus, data per ' + jam(net.at)}</span>
-        <small className="mut">Diperbarui otomatis tiap {Math.round(POLL_MS / 1000)} detik</small>
-      </div>
-      <div className="dnav" role="group" aria-label="Loncat ke bagian">
-        {[['d-pos', 'Posisi'], ['d-kin', 'Kinerja'], ['d-brg', 'Barang'], ['d-pem', 'Pemohon'], ['d-dep', 'Departemen'], ['d-adm', 'Admin']].map(([id, t]) => <button key={id} type="button" onClick={() => keBagian(id)}>{t}</button>)}
+      <div className="hd dhd">
+        <div>
+          <h2>Dashboard Warehouse</h2>
+          <p className="mut"><span className={'live' + (net.ok ? '' : ' off')} role="status"><i aria-hidden="true" />{net.ok ? 'Tersinkron ' + jam(net.at) : 'Terputus, data per ' + jam(net.at)}</span><span className="m-hide">Diperbarui otomatis tiap {Math.round(POLL_MS / 1000)} detik</span></p>
+        </div>
+        <div className="grid dtop">
+          <label><span>Periode <small className="mut">({D(ps)} sampai {D(pe)})</small></span>
+            <select value={pr} onChange={e => setUi({ dp: e.target.value })}>
+              <option value="w0">Minggu ini</option>
+              <option value="w1">Minggu lalu</option>
+              <option value="w4">4 minggu terakhir</option>
+              <option value="m0">Bulan ini</option>
+              <option value="all">Semua (sejak data pertama)</option>
+            </select>
+          </label>
+          <button className="btn alt" onClick={() => window.print()}>Cetak / PDF</button>
+        </div>
       </div>
       <p className="print-only"><b>Periode: {D(ps)} sampai {D(pe)}</b>. Posisi barang per {D(TODAY)}. Dicetak {D(TODAY)}.</p>
-      <div className="grid dtop" style={{ gridColumn: '1/-1' }}>
-        <label><span>Periode <small className="mut">({D(ps)} sampai {D(pe)})</small></span>
-          <select value={pr} onChange={e => setUi({ dp: e.target.value })}>
-            <option value="w0">Minggu ini</option>
-            <option value="w1">Minggu lalu</option>
-            <option value="w4">4 minggu terakhir</option>
-            <option value="m0">Bulan ini</option>
-            <option value="all">Semua (sejak data pertama)</option>
-          </select>
-        </label>
-        <div style={{ alignSelf: 'end' }}>
-          <button className="btn alt" style={{ width: '100%' }} onClick={() => window.print()}><span className="m-hide">Cetak atau simpan PDF</span><span className="only-m-i">Cetak / PDF</span></button>
-        </div>
-      </div>
 
-      {(a2 || nrAll || slLate) ? (
-        <section className="prio" aria-label="Perlu perhatian">
-          <h3>Perlu perhatian</h3>
-          <ul>
-            {a2 ? <li><button type="button" onClick={() => { setUi({ df: 'a2' }); setTimeout(() => keBagian('d-brg'), 50) }}><i className="d bad" aria-hidden="true" /><span><b>{a2} barang</b> menunggu lebih dari seminggu</span><em>Lihat</em></button></li> : null}
-            {nrAll ? <li><button type="button" onClick={() => { setUi({ df: 'none' }); setTimeout(() => keBagian('d-brg'), 50) }}><i className="d warn" aria-hidden="true" /><span><b>{nrAll} barang</b> belum pernah diingatkan, sudah 3 hari atau lebih</span><em>Lihat</em></button></li> : null}
-            {slLate ? <li><div><i className="d warn" aria-hidden="true" /><span><b>{slLate} SRL</b> melewati estimasi kedatangan</span></div></li> : null}
-          </ul>
+      <div className="dr dr-1">
+        <section className="pnl" aria-label="Barang di gudang hari ini">
+          <h3>Di gudang hari ini, belum diambil</h3>
+          <div className="hero">
+            <button type="button" className="hero-n" onClick={() => buka('brg', '')}><b>{w.length}</b><span>barang</span></button>
+            <button type="button" className="hero-n k2" onClick={() => buka('pem')}><b>{orang.length}</b><span>Pemohon belum mengambil</span></button>
+          </div>
+          {w.length ? <>
+            <div className="agb" aria-hidden="true">{umur.map(([k, n]) => (n ? <i key={k} className={k} style={{ flex: n }} /> : null))}</div>
+            <div className="agk" role="group" aria-label="Lama barang di gudang. Ketuk untuk menyaring daftar">
+              {umur.map(([k, n, t]) => <button key={k} type="button" className={k} aria-pressed={f == k} onClick={() => buka('brg', f == k ? '' : k)}><b>{n}</b><span>{t}</span></button>)}
+            </div>
+          </> : <p className="mut">Semua barang yang tiba sudah diambil.</p>}
         </section>
-      ) : <p className="prio ok" role="status"><i className="d ok" aria-hidden="true" />Tidak ada yang mendesak: tidak ada barang menunggu lebih dari seminggu.</p>}
 
-      <span id="d-pos" className="anch" />
-      <Srl>Posisi hari ini</Srl>
+        <section className="pnl prio" aria-label="Perlu perhatian">
+          <h3>Perlu perhatian</h3>
+          {(a2 || nrAll || slLate) ? (
+            <ul>
+              {a2 ? <li><button type="button" onClick={() => buka('brg', 'a2')}><i className="d bad" aria-hidden="true" /><span><b>{a2} barang</b> menunggu 7 hari atau lebih</span><em>Lihat</em></button></li> : null}
+              {nrAll ? <li><button type="button" onClick={() => buka('brg', 'none')}><i className="d warn" aria-hidden="true" /><span><b>{nrAll} barang</b> belum pernah diingatkan, sudah 3 hari atau lebih</span><em>Lihat</em></button></li> : null}
+              {slLate ? <li><button type="button" onClick={() => buka('srl')}><i className="d warn" aria-hidden="true" /><span><b>{slLate} SRL</b> melewati estimasi kedatangan</span><em>Lihat</em></button></li> : null}
+            </ul>
+          ) : <p className="aman" role="status"><i className="d ok" aria-hidden="true" />Tidak ada yang mendesak.</p>}
+        </section>
+      </div>
+
+      <h3 className="dsec">Kinerja {{ w0: 'minggu ini', w1: 'minggu lalu', w4: '4 minggu terakhir', m0: 'bulan ini', all: 'sejak data pertama' }[pr]}{lalu ? <small className="mut"> dibanding {D(p0)} sampai {D(p1)}</small> : null}</h3>
       <div className="kpis">
-        <KpiBtn l="Belum diambil" v={w.length} s="barang di gudang" on={f == ''} onClick={() => setUi({ df: '' })} />
-        <KpiBtn l="Menunggu 3 hari atau lebih" v={a1 + a2} s={a2 + ' di antaranya 7 hari atau lebih'} on={f == 'late'} onClick={() => setUi({ df: 'late' })} />
-        <KpiBtn l="Belum pernah diingatkan" v={w.filter(x => !x.rm.length).length} s={'dari ' + w.length + ' barang'} on={f == 'none'} onClick={() => setUi({ df: 'none' })} />
-        <Kpi l="Pemohon belum mengambil" v={new Set(w.map(x => x.u)).size} s="orang pemohon" />
-      </div>
-      <div style={{ gridColumn: '1/-1', marginTop: 10 }}>
-        <div className="agb" role="group" aria-label="Lama barang di gudang. Ketuk bagian untuk menyaring tabel">
-          {[['a0', a0, 'var(--gray)', 'Kurang dari 3 hari'], ['a1', a1, 'var(--warn)', '3 sampai 6 hari'], ['a2', a2, 'var(--bad)', '7 hari atau lebih']].map(([k, n, c, t]) => (
-            <button key={k} type="button" style={{ width: pct(n) + '%', background: c }} aria-pressed={f == k} title={t + ': ' + n + ' barang'} aria-label={t + ': ' + n + ' barang'} onClick={() => setUi({ df: f == k ? '' : k })} />
-          ))}
-        </div>
-        <div className="chips agl">
-          {[['a0', a0, 'Kurang dari 3 hari'], ['a1', a1, '3 sampai 6 hari'], ['a2', a2, '7 hari atau lebih']].map(([k, n, t]) => (
-            <button key={k} type="button" className="chip" aria-pressed={f == k} onClick={() => setUi({ df: f == k ? '' : k })}>{t} ({n})</button>
-          ))}
-        </div>
+        <Kpi l="Barang tiba" v={f1(sum(kd, d => d.qty))} s={kd.length + ' pencatatan'} d={lalu && beda(sum(kd, d => d.qty), lalu.kd, '', null)} />
+        <Kpi l="Diserahkan" v={f1(sum(sr, s => s.qty))} s={sr.length + ' serah terima'} d={lalu && beda(sum(sr, s => s.qty), lalu.sr, '', null)} />
+        <Kpi l="Lead time kedatangan" v={kini.lt == null ? '-' : f1(kini.lt)} u={kini.lt == null ? '' : 'hari'} s="disetujui sampai tiba" d={lalu && beda(kini.lt, lalu.lt, 'hari', false)} />
+        <Kpi l="Lead time pengambilan" v={kini.pk == null ? '-' : f1(kini.pk)} u={kini.pk == null ? '' : 'hari'} s="tiba sampai diserahkan" d={lalu && beda(kini.pk, lalu.pk, 'hari', false)} />
+        <Kpi l="SRL tepat waktu" v={otP == null ? '-' : Math.round(otP) + '%'} s={ot.length ? otN + ' dari ' + ot.length + ' SRL' : 'belum ada SRL datang'} d={lalu && beda(otP == null ? null : Math.round(otP), lalu.ot == null ? null : Math.round(lalu.ot), 'poin', true)} />
+        <Kpi l="Pengingat terkirim" v={rmP.length} s="oleh admin warehouse" d={lalu && beda(rmP.length, lalu.rm, '', null)} />
       </div>
 
-      {w.length && deps.length ? (
-        <div className="dbars" style={{ gridColumn: '1/-1' }} role="group" aria-label="Barang belum diambil per departemen. Ketuk batang untuk menyaring tabel">
-          <b>Belum diambil per departemen</b>
-          {deps.map(d => {
-            const n = w.filter(x => x.d == d).length
-            const mxd = Math.max(1, ...deps.map(z => w.filter(x => x.d == z).length))
-            return (
-              <button key={d} type="button" aria-pressed={fd == d} onClick={() => { setFd(fd == d ? '' : d); setTimeout(() => keBagian('d-brg'), 50) }}>
-                <span>{d}</span><i><u style={{ width: (n / mxd) * 100 + '%' }} /></i><em>{n}</em>
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
-
-      <span id="d-kin" className="anch" />
-      <Srl>Kinerja periode</Srl>
-      <Trend kd={kd} sr={sr} ps={ps} pe={pe} />
-      <div className="kpis">
-        <Kpi l="Barang tiba" v={sum(kd, d => d.qty)} s={kd.length + ' pencatatan'} />
-        <Kpi l="Diserahkan" v={sum(sr, s => s.qty)} s={sr.length + ' serah terima'} />
-        <Kpi l="Lead time kedatangan" v={f1(avg(slP.map(x => x.lt).filter(v => v != null))) + (slP.length ? ' hari' : '')} s="disetujui sampai datang pertama" />
-        <Kpi l="Lead time pengambilan" v={f1(avg(pkP.map(x => x.v))) + (pkP.length ? ' hari' : '')} s="datang sampai diserahkan" />
-        <Kpi l="SRL tepat waktu" v={ot.length ? Math.round((ot.filter(x => !x.late).length / ot.length) * 100) + '%' : '-'} s={ot.length ? ot.filter(x => !x.late).length + ' dari ' + ot.length + ' SRL' : 'belum ada SRL datang'} />
-        <Kpi l="Pengingat terkirim" v={rmP.length} s="oleh admin warehouse" />
+      <div className="dr dr-2">
+        <Trend kd={kd} sr={sr} ps={ps} pe={pe} />
+        <section className="pnl dbars" aria-label="Pemohon dengan barang menunggu terbanyak">
+          <h3>Barang menunggu terbanyak</h3>
+          {orang.length ? orang.slice(0, 5).map(o => (
+            <button key={o.u} type="button" onClick={() => setUi({ dpic: o.u })}>
+              <span>{o.by}</span><em>{o.n} barang, {o.w} hari</em><i aria-hidden="true"><u style={{ width: (o.n / orang[0].n) * 100 + '%' }} /></i>
+            </button>
+          )) : <p className="mut">Tidak ada pemohon yang menunggu.</p>}
+        </section>
       </div>
 
-      <span id="d-brg" className="anch" />
-      <Srl>Sudah sampai, belum diambil</Srl>
+      <span id="d-rinci" className="anch" />
+      <h3 className="dsec">Rincian</h3>
+      <div className="tabs" role="group" aria-label="Pilih rincian">
+        {TAB.map(([k, l, n]) => <button key={k} type="button" aria-pressed={tb == k} onClick={() => setTb(k)}>{l}<span>{n}</span></button>)}
+      </div>
+
+      <section className="dpn" hidden={tb != 'brg'} aria-label="Sudah sampai, belum diambil">
+        <h3 className="dpn-h">Sudah sampai, belum diambil</h3>
       <div className="grid dfil" style={{ gridColumn: '1/-1' }}>
         <label>Tampilkan
           <select value={f} onChange={e => setUi({ df: e.target.value })}>
@@ -282,11 +344,11 @@ export function VDash() {
         </label>
       </div>
       <div className="chips" style={{ gridColumn: '1/-1' }}>
-        <button type="button" className="chip" aria-pressed={!fd} onClick={() => setFd('')}>Semua dept</button>
-        {deps.map(d => <button key={d} type="button" className="chip" aria-pressed={fd == d} onClick={() => setFd(fd == d ? '' : d)}>{d} ({w.filter(x => x.d == d).length})</button>)}
+        {deps.length > 1 ? <button type="button" className="chip" aria-pressed={!fd} onClick={() => setFd('')}>Semua dept</button> : null}
+        {(deps.length > 1 ? deps : []).map(d => <button key={d} type="button" className="chip" aria-pressed={fd == d} onClick={() => setFd(fd == d ? '' : d)}>{d} ({w.filter(x => x.d == d).length})</button>)}
         {(f || fd || qs) && <button type="button" className="chip lnk-reset" onClick={() => { setUi({ df: '' }); setFd(''); setQs('') }}>Hapus semua filter</button>}
       </div>
-      <p className="mut" style={{ gridColumn: '1/-1', margin: '6px 0 6px' }}>{lw.length} dari {w.length} barang. <span className="m-hide">Ketuk kartu atau grafik untuk menyaring, klik judul kolom untuk mengurutkan, ketuk baris untuk detail barang.</span><span className="only-m-i">Ketuk kartu atau grafik untuk menyaring, ketuk barang untuk detail.</span></p>
+      <p className="mut" style={{ gridColumn: '1/-1', margin: '6px 0 6px' }}>{lw.length} dari {w.length} barang. <span className="m-hide">Klik judul kolom untuk mengurutkan, ketuk baris untuk detail barang.</span><span className="only-m-i">Ketuk barang untuk detail.</span></p>
       {lw.length ? (
         <div className="tw tw-c" tabIndex={0} role="region" aria-label="Barang yang sudah sampai dan belum diambil">
           <table className="tbl cards">
@@ -325,8 +387,9 @@ export function VDash() {
       )}
       {lwMore}
 
-      <span id="d-pem" className="anch" />
-      <Srl>Pemohon yang belum mengambil ({pics.length} orang)</Srl>
+      </section>
+      <section className="dpn" hidden={tb != 'pem'} aria-label="Barang menunggu per pemohon">
+        <h3 className="dpn-h">Barang menunggu per pemohon</h3>
       {pics.length ? (
         <div className="tw tw-c" tabIndex={0} role="region" aria-label="Barang menunggu per pemohon">
           <table className="tbl cards">
@@ -356,7 +419,9 @@ export function VDash() {
       )}
       {picMore}
 
-      <Srl>Lead time kedatangan per SRL</Srl>
+      </section>
+      <section className="dpn" hidden={tb != 'srl'} aria-label="Lead time kedatangan per SRL">
+        <h3 className="dpn-h">Lead time kedatangan per SRL</h3>
       {slT.length ? (
         <div className="tw tw-c" tabIndex={0} role="region" aria-label="Kinerja kedatangan per SRL">
           <table className="tbl cards">
@@ -385,18 +450,20 @@ export function VDash() {
       )}
       {slMore}
 
-      <span id="d-dep" className="anch" />
-      <Srl>Per departemen</Srl>
+      </section>
+      <section className="dpn" hidden={tb != 'dep'} aria-label="Per departemen">
+        <h3 className="dpn-h">Per departemen</h3>
       <div className="tw tw-c" tabIndex={0} role="region" aria-label="Ringkasan per departemen">
         <table className="tbl cards">
           <thead><Th a={['Dept', 'Belum diambil', 'Rata-rata menunggu', 'Pengingat (periode)', 'Lead time pengambilan (periode)']} /></thead>
           <tbody>
-            {deps.map(d => {
-              const a = w.filter(x => x.d == d)
-              const p = pkP.filter(x => x.d == d)
+            {dept.map(d => {
+              const ini = x => (d ? x.d == d : !deps.includes(x.d))
+              const a = w.filter(ini)
+              const p = pkP.filter(ini)
               return (
                 <tr key={d}>
-                  <td className="ttl">{d}</td><td data-l="Belum diambil">{a.length}</td>
+                  <td className="ttl">{d || 'Departemen lain'}</td><td data-l="Belum diambil">{a.length}</td>
                   <td data-l="Rata-rata menunggu">{a.length ? f1(avg(a.map(x => x.w))) + ' hari' : '-'}</td>
                   <td data-l="Pengingat (periode)">{sum(a, x => x.rm.filter(r => inP(r.at)).length)}</td>
                   <td data-l="Lead time pengambilan">{p.length ? f1(avg(p.map(x => x.v))) + ' hari' : '-'}</td>
@@ -407,8 +474,9 @@ export function VDash() {
         </table>
       </div>
 
-      <span id="d-adm" className="anch" />
-      <Srl>Aktivitas admin warehouse (periode)</Srl>
+      </section>
+      <section className="dpn" hidden={tb != 'adm'} aria-label="Aktivitas admin warehouse (periode)">
+        <h3 className="dpn-h">Aktivitas admin warehouse (periode)</h3>
       <div className="tw tw-c" tabIndex={0} role="region" aria-label="Kinerja admin warehouse">
         <table className="tbl cards">
           <thead><Th a={['Admin', 'Kedatangan dicatat', 'Pengingat terkirim']} /></thead>
@@ -419,6 +487,7 @@ export function VDash() {
           </tbody>
         </table>
       </div>
+      </section>
     </>
   )
 }
