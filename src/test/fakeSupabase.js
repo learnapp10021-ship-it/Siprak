@@ -45,6 +45,16 @@ export function fakeClient(seed, { user = 'andi.prod', migrated = true, withMeta
         return { data: out, error: null }
       }
       if (hooks.beforeWrite) hooks.beforeWrite(t, op, payload)
+      if (op === 'insert' && Array.isArray(payload)) { // insert banyak baris: atomik, seperti PostgREST
+        const key = Object.values(TABLES).find(x => x.t === t)?.key || 'tx'
+        for (const p of payload) {
+          if (hooks.failInsertOn && hooks.failInsertOn(t, p)) return { data: null, error: { message: 'jaringan putus' } }
+          if (all.some(r => r[key] === p[key])) return { data: null, error: { message: 'duplicate key', code: '23505' } }
+        }
+        payload.forEach(p => all.push({ seq: ++seq, ...p }))
+        bump(t)
+        return { data: payload, error: null }
+      }
       if (op === 'insert') {
         if (hooks.failInsertOn && hooks.failInsertOn(t, payload)) return { data: null, error: { message: 'jaringan putus' } }
         const key = Object.values(TABLES).find(x => x.t === t)?.key || 'tx'

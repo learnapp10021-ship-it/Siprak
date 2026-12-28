@@ -473,20 +473,51 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     if (error) throw errOf(error, TX_TABLE)
   }
 
-  // Jalankan rencana. Mengembalikan 'ok' | 'conflict'.
+  // Beberapa baris baru di tabel yang sama dikirim dalam SATU insert (urutan seq terjaga, atomik di server).
+  // Gagal karena sebab apa pun: ulang satu per satu lewat applyIns yang idempoten, supaya konflik per baris tetap dikenali.
+  async function insGroup(list) {
+    const kunci = r => Object.keys(r).sort().join()
+    if (list.length > 1 && list.every(op => kunci(op.row) === kunci(list[0].row))) {
+      const { error } = await client.from(TABLES[list[0].k].t).insert(list.map(op => op.row))
+      if (!error) return list.map(op => ({ type: 'ins', op, r: 'done' }))
+    }
+    const out = []
+    for (const op of list) {
+      try { out.push({ type: 'ins', op, r: await applyIns(op) }) } catch (e) { out.push({ type: 'ins', op, e }); break }
+      if (out.at(-1).r === 'conflict') break
+    }
+    return out
+  }
+
+  // Jalankan fungsi paralel dengan batas, menunggu SEMUA selesai (tidak ada penulisan yang masih berjalan saat kembali).
+  async function paralel(list, fn, batas = 6) {
+    const out = []
+    let i = 0
+    await Promise.all(Array.from({ length: Math.min(batas, list.length) }, async () => {
+      while (i < list.length) { const x = list[i++]; out.push(await fn(x)) }
+    }))
+    return out
+  }
+
+  // Jalankan rencana: insert, lalu update, lalu delete; di dalam tiap tahap berjalan paralel. Mengembalikan 'ok' | 'conflict'.
   async function execute(ops, txId, done = []) {
-    const list = [
-      ...ops.ins.map(op => ({ type: 'ins', op })),
-      ...ops.upd.map(op => ({ type: 'upd', op })),
-      ...ops.del.map(op => ({ type: 'del', op })),
+    const perTabel = {}
+    ops.ins.forEach(op => (perTabel[op.k] = perTabel[op.k] || []).push(op))
+    const satu = (type, fn) => async op => { try { return { type, op, r: await fn(op) } } catch (e) { return { type, op, e } } }
+    const tahap = [
+      async () => (await paralel(Object.values(perTabel), insGroup)).flat(),
+      () => paralel(ops.upd, satu('upd', applyUpd)),
+      () => paralel(ops.del, satu('del', applyDel)),
     ]
-    for (const it of list) {
-      const r = await (it.type === 'ins' ? applyIns : it.type === 'upd' ? applyUpd : applyDel)(it.op)
-      if (r === 'conflict') {
+    for (const t of tahap) {
+      const hasil = await t()
+      hasil.forEach(h => { if (h.r === 'done') done.push({ type: h.type, op: h.op }) })
+      if (hasil.some(h => h.r === 'conflict')) {
         await revert(done)
         return 'conflict'
       }
-      if (r === 'done') done.push(it)
+      const gagal = hasil.find(h => h.e)
+      if (gagal) throw gagal.e
     }
     return 'ok'
   }
@@ -530,7 +561,10 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
         if (fast) return fast
       }
 
+      // Data dibaca bersamaan dengan pemeriksaan tx (menghemat satu putaran jaringan); hanya dipakai bila tx ini benar-benar baru
+      const awal = readAll().then(v => ({ v }), e => ({ e }))
       let prior = await getTx(tx)
+      const baru = !prior
       if (prior && prior.status === 'OK') return withSnap({ ok: true, verified: true, replay: true, msg: prior.msg && prior.msg[0] !== '{' ? prior.msg : '' })
       if (prior && prior.status === 'PENDING') {
         // Percobaan sebelumnya terputus: lanjutkan rencana yang SAMA (tidak menjalankan aksi lagi)
@@ -549,7 +583,7 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
 
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
         // percobaan ulang setelah konflik: baca segar (termasuk master) agar kunci optimistik berpijak pada data terbaru
-        const { snap, raw, cols, ver } = await readAll({ fresh: attempt > 0 })
+        const { snap, raw, cols, ver } = attempt === 0 && baru ? await awal.then(x => { if (x.e) throw x.e; return x.v }) : await readAll({ fresh: attempt > 0 })
         const actor = snap.U.find(u => u.id === s.id)
         if (!actor || actor.off) return { ok: false, rejected: true, err: 'Akun tidak ditemukan atau nonaktif.', snap: { ver: ver ?? Date.now(), ...snap } }
 
@@ -594,8 +628,9 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
           await client.from(TX_TABLE).delete().eq('tx', tx)
           continue
         }
-        await setTx(tx, { status: 'OK', msg })
-        return withSnap({ ok: true, verified: true, msg })
+        // Penulisan sudah selesai: menandai OK dan membaca ulang boleh bersamaan. Gagal menandai tetap dianggap belum pasti.
+        const [, hasil] = await Promise.all([setTx(tx, { status: 'OK', msg }), withSnap({ ok: true, verified: true, msg })])
+        return hasil
       }
       return retry('Data sedang sering berubah oleh pengguna lain. Coba lagi.', { busy: false })
     } catch (e) {

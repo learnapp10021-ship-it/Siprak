@@ -46,6 +46,20 @@ describe('Supabase adapter', () => {
     expect(f.tables.item.length).toBe(seedItemCount + 1)
   })
 
+  it('request banyak barang: urutan barang terjaga dan semua tersimpan; insert gabungan yang gagal diulang per baris', async () => {
+    const kode = ['SRG-001', 'LAS-021', 'GRD-101', 'BOR-201', 'BOR-202']
+    const banyak = kode.map(k => ({ ...lines()[0], kode: k }))
+    for (const gagal of [false, true]) {
+      const f = fakeClient(buildSeed())
+      let n = 0
+      if (gagal) f.hooks.failInsertOn = t => t === 'item' && n++ === 0 // percobaan pertama (gabungan) putus
+      const r = await createSupaApi(f.client, { masterCache: null }).write({ tx: tx(41), name: 'saveRequest', args: [{ status: 'Menunggu Approval', lines: banyak }] })
+      expect(r.ok, r.err).toBe(true)
+      expect(f.tables.item.slice(-5).map(x => x.kode)).toEqual(kode)
+      expect(f.tables.item.length).toBe(seedItemCount + 5)
+    }
+  })
+
   it('hak akses: pelaku tidak berwenang ditolak, data tidak berubah', async () => {
     const f = fakeClient(buildSeed(), { user: 'andi.prod' })
     const api = createSupaApi(f.client, { masterCache: null })

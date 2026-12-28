@@ -414,7 +414,7 @@ nav button[aria-current=true]{color:var(--brand);border-top-color:var(--brand)}
 .savebar .acts{margin-top:0}
 .savebar .btn{min-height:38px}
 .savebar .btn.alt{background:var(--paper)}
-#app.saving .btn,#app.saving nav button,#app.saving .mi,#app.saving .kbtn{pointer-events:none;opacity:.55}
+
 .boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);padding:24px;z-index:50}
 .boot-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh1);padding:28px 24px;max-width:380px;width:100%;text-align:center}
 .boot-card h1{font-size:17px;margin-bottom:6px}.boot-card p{margin:8px 0}.boot-card .btn{margin-top:10px}
@@ -655,7 +655,7 @@ button,a,select,input,textarea,label,.kbtn,.clk,.chip,.pk-row,.mi,.urow{touch-ac
 /* Dialog menerima fokus lewat kode: jangan tampilkan cincin fokus pada kontainernya */
 .sheet:focus,.drawer:focus{outline:none}
 /* Saat menyimpan, tombol aksi kecil di tabel juga dikunci (sebelumnya hanya .btn, menu, dan kartu) */
-#app.saving .eb{pointer-events:none;opacity:.55}
+
 /* Layar sentuh (HP, tablet, laptop layar sentuh): area ketuk minimal 44 px.
    Desktop dengan mouse tetap padat; tombol .eb.sm sebelumnya hanya 22 px, di bawah minimum WCAG 2.2 (24 px). */
 @media(pointer:coarse){

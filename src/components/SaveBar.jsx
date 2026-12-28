@@ -33,7 +33,7 @@ export function SaveBar() {
   const apa = AKSI[saving.name] || 'data'
   if (saving.phase == 'sending')
     return (
-      <div className="savebar" role="status" aria-live="polite">
+      <div className={'savebar' + (lama || saving.note ? ' lama' : '')} role="status" aria-live="polite">
         <span className="spin" aria-hidden="true" />
         <div>
           <b>Menyimpan {apa}…</b>

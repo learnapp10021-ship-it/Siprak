@@ -221,3 +221,29 @@
 @media(max-width:1023px){:root:root #app main .rs-hero.rs-hero{margin-top:10px}}
 @media(min-width:700px){:root:root #app .sheet{border-radius:16px;padding:22px 24px}}
 :root:root #app .sheet h2{font-size:var(--fs-title);margin-bottom:6px}
+
+/* ---------- Gerak dan respons ---------- */
+/* Tombol yang sedang diproses: lingkaran berputar di tombol itu saja, sisa layar tetap bisa dipakai */
+:root:root #app button[data-sibuk]{position:relative;color:transparent!important;pointer-events:none}
+:root:root #app button[data-sibuk]::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border:2.5px solid var(--brand);border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+:root:root #app .btn[data-sibuk]:not(.alt):not(.ghost)::after{border-color:#fff;border-right-color:transparent}
+/* Status menyimpan: label kecil melayang, muncul hanya bila lebih dari 0,4 detik, tidak menutupi bilah atas */
+.savebar:not(.warn):not(.bad){top:auto;left:50%;right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);padding:10px 18px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);box-shadow:0 8px 28px rgba(17,24,39,.16);animation:sbIn .18s .4s ease-out backwards}
+.savebar:not(.warn):not(.bad):not(.lama) small{display:none}
+.savebar.lama{border-radius:14px!important}
+@keyframes sbIn{from{opacity:0;translate:-50% 8px}}
+@media(max-width:1023px){.savebar:not(.warn):not(.bad){bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}}
+/* Isi halaman masuk cepat dan rata: tanpa jeda berantai antar kartu */
+:root:root #app main{animation:masuk .14s ease-out backwards}
+@keyframes masuk{from{opacity:.35}}
+:root:root #app main :is(.row,.his-row){animation:none}
+:root:root #app .sheet{animation-duration:.16s}
+/* Umpan balik sentuh dan arahan penunjuk */
+:root:root #app :is(button,select,[role=option],a){touch-action:manipulation}
+:root:root #app :is(.btn,.eb,.chip,.hd-btn):active:not(:disabled){transform:scale(.97)}
+:root:root #app :is(.eb,.hd-btn,.usw button,.tsw button){cursor:pointer;transition:background-color .12s,border-color .12s,color .12s,transform .08s}
+@media(hover:hover){
+  :root:root #app main :is(.srlpick .kbtn,.his-row):hover{border-color:var(--brand)}
+  :root:root #app :is(input,select,textarea):hover:not(:disabled):not(:focus){border-color:var(--mut)}
+}
+@media(prefers-reduced-motion:reduce){:root:root #app main,.savebar{animation:none!important}}

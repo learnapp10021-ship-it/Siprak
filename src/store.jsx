@@ -350,6 +350,11 @@ export function AppProvider({ children, initialUi: init }) {
       const fp = name + '|' + JSON.stringify(args)
       const live = inflight.current.get(fp)
       if (live) return live // tombol ditekan berkali-kali: pakai hasil yang sama, jangan kirim lagi
+      // Hanya tombol yang ditekan yang menunjukkan proses; layar lain tetap bisa dipakai (penulisan mengantre satu per satu)
+      // Safari tidak memberi fokus pada tombol yang diklik, jadi sumber klik dibaca dari peristiwanya dulu
+      const el = typeof window != 'undefined' ? (window.event?.target?.closest?.('button') || document.activeElement) : null
+      const btn = el && el.tagName == 'BUTTON' ? el : null
+      if (REMOTE && btn) btn.setAttribute('data-sibuk', '')
       const p = enqueue(async () => {
         const old = REMOTE ? outbox.find(fp) : null // klik ulang aksi yang belum pasti = retry (tx sama)
         if (REMOTE && !old) {
@@ -359,7 +364,7 @@ export function AppProvider({ children, initialUi: init }) {
         const entry = old || { tx: api.newTx(), fp, name, args, me: uiRef.current.me, at: Date.now() }
         if (REMOTE) outbox.put(entry)
         return runLoop(entry)
-      }).finally(() => inflight.current.delete(fp))
+      }).finally(() => { inflight.current.delete(fp); if (btn) btn.removeAttribute('data-sibuk') })
         .then(ok => {
           // Pencatatan kedatangan manual: kabari Admin Dept lewat WhatsApp (sama seperti impor QAD). Tidak menunggu dan tidak memblokir.
           if (ok && NOTIF_DATANG.has(name) && api.wa) kirimNotifKedatangan(api.wa, toast, { tunda: 1800 })
