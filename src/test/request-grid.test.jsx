@@ -85,9 +85,10 @@ describe('Buat request di desktop', () => {
     expect(container.querySelector('.nrc.bad')).toBeTruthy()
     expect(container.querySelector('[aria-invalid="true"]')).toBeTruthy()
   })
-  it('di HP tetap kartu yang bisa dilipat (tanpa form desktop)', async () => {
+  it('di HP satu barang tampil langsung sebagai kartu (tanpa form desktop, tanpa baris lipat)', async () => {
     const { container } = await open(false)
     expect(container.querySelector('.nrw')).toBeNull()
-    expect(container.querySelector('.ln-top')).toBeTruthy()
+    expect(container.querySelector('.ln-body:not([hidden])')).toBeTruthy()
+    expect(container.querySelector('.ln-top')).toBeNull()
   })
 })

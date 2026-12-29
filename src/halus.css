@@ -90,3 +90,20 @@
   :root:root[data-ukuran=xl] #app main.v-stk .tblw :is(th,td):last-child{position:sticky;right:0;background:var(--paper)}
   :root:root[data-ukuran=xl] #app main.v-stk .tblw th:last-child{background:var(--raised)}
 }
+
+/* ---------- Form Buat request di HP: satu tombol utama, isian lain ringkas ---------- */
+@media(max-width:1023px){
+  :root:root #app main.v-new .ln-open>.ln-body:first-child{border-top:0;padding-top:16px}
+  :root:root #app main.v-new .ln-body>.f:first-child{margin-top:0}
+  :root:root #app main.v-new .ln-top+.ln-body>.f:first-child{margin-top:16px}
+  :root:root #app main.v-new .frm-d{border:0;border-top:1px solid var(--line);border-radius:0}
+  :root:root #app main.v-new .frm-d summary{padding:0;color:var(--mut)}
+  :root:root #app main.v-new .frm-d>.f{padding:4px 0 8px}
+  :root:root #app main.v-new .pml-s:not(.ok){display:none}
+  :root:root #app main.v-new .frm-k .qd{display:flex;flex-wrap:nowrap;gap:8px}
+  :root:root #app main.v-new .frm-k .qd button{flex:1 1 auto;min-width:0;padding:0 6px;font-size:var(--fs-sm);white-space:normal;line-height:1.2}
+  :root:root #app main.v-new .frm-k .qd:has(>:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
+  .ln-hps{display:flex;justify-content:center;margin-top:8px}
+  :root:root #app main.v-new .ln-hps .btn{border-color:transparent;background:none;box-shadow:none;color:var(--bad)}
+  :root:root #app main.v-new .ln-tbh{display:block;width:100%;min-height:48px;margin-top:4px;text-align:center;text-decoration:none;font-size:var(--fs-md);font-weight:560}
+}

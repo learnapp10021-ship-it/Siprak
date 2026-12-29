@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useApp, useStatus, newLine } from '../store'
 import { Hd, Judul, Empty, Pill, ReqCard, Confirm, useMore } from '../components/ui'
-import { lineErrors, TIPE, URGENT } from '../lib/actions'
+import { lineErrors, TIPE } from '../lib/actions'
 import { useOwnRequests } from '../lib/useOwnRequests'
 import { NewWide, Cepat } from './NewRequestWide'
 import { ItemPicker } from '../components/ItemPicker'
@@ -9,7 +9,7 @@ import { PemohonPicker } from '../components/PemohonPicker'
 import { StokPill, StokCek, StokMini } from '../components/StokInfo'
 import { useMedia } from '../lib/useMedia'
 import { CATS, CAT_ORDER, bySiapFirst, itemCat, reqSummary } from '../lib/reqStage'
-import { D, TODAY, addDays, days, samaDept, pmAktif, gabungStok } from '../lib/utils'
+import { D, TODAY, addDays, days, samaDept, pmAktif, gabungStok, stokTerakhir } from '../lib/utils'
 import './reqsaya.css'
 
 // Hanya request yang belum 100%. Yang sudah selesai, ditolak, atau dibatalkan pindah ke tab Histori.
@@ -208,10 +208,11 @@ export function VNew() {
 
   if (wide) return <NewWide db={db} sel={sel} me={me} pm={pm} f={f} set={set} setUi={setUi} tried={tried} save={save} sats={sats} />
 
+  const satu = f.length == 1
   const dipilih = pm.list.find(p => p.id == pm.value)
   return (
     <>
-      <Hd t="Buat request" s={adm ? 'Isi dari atas ke bawah. Setelah disimpan, langsung lanjut ke Buat ERO.' : 'Isi dari atas ke bawah, lalu ajukan'} />
+      <Hd t="Buat request" />
       <div className={'row frm-pm' + (pm.err ? ' bad' : '')}>
         {dipilih && !ganti ? (
           <div className="frm-sel">
@@ -220,14 +221,14 @@ export function VNew() {
           </div>
         ) : (
         <div className="f">
-          <label htmlFor="nr-pemohon">{pm.need ? 'Pemohon (wajib)' : 'Pemohon'}</label>
-          <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={v => { pm.set(v); setGanti(false); dismissToast() }} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} />
+          {pm.need ? <label htmlFor="nr-pemohon">Pemohon (wajib)</label> : <b>Pemohon: {me.n}</b>}
+          {pm.need ? <PemohonPicker id="nr-pemohon" items={pm.list} value={pm.value} onChange={v => { pm.set(v); setGanti(false); dismissToast() }} invalid={!!pm.err} describedBy={pm.err ? 'nr-pemohon-e' : undefined} /> : null}
           <Err id="nr-pemohon-e" m={pm.err} />
-          {!pm.need ? <p className="mut">Belum ada nama pemohon untuk departemen {me.dept}. {adm ? 'Tambahkan' : 'Admin Dept menambahkannya'} di menu Pengguna & Pemohon. Sementara, request tercatat atas nama akun Anda.</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pengguna & Pemohon.</p> : null}
+          {!pm.need ? <p className="mut">{adm ? 'Daftar pemohon belum diisi. Tambahkan di menu Pengguna & Pemohon.' : 'Request tercatat atas nama akun Anda.'}</p> : !pm.list.length ? <p className="mut">Belum ada pemohon aktif. Minta Admin Dept menambahkan atau mengaktifkan di menu Pengguna & Pemohon.</p> : null}
         </div>
         )}
       </div>
-      <StokMini M={db.M} />
+      {stokTerakhir(db.M) ? <StokMini M={db.M} /> : null}
       {f.map((x, i) => {
         const m = !x.baru && x.kode && sel.mi(x.kode)
         const min = x.baru ? TODAY : m ? addDays(TODAY, +m.lead) : TODAY
@@ -235,9 +236,20 @@ export function VNew() {
         const E = tried ? lineErrors(sel, x) : {}
         const full = !Object.keys(lineErrors(sel, x)).length
         const id = k => `nr-${i}-${k}`
+        const buka = satu || open == i // satu barang: form langsung tampil tanpa baris lipat
+        const isi = [x.tipe && x.tipe != 'Local' ? x.tipe : '', !nonBuf && x.pakai ? 'Pakai ' + D(x.pakai) : '', x.spek, x.mesin, x.ket].filter(Boolean).length
+        const tglPakai = (
+              <div className="frm-k">
+                <label htmlFor={id('pakai')}>Tanggal pakai {nonBuf ? '(wajib)' : '(opsional)'}</label>
+                {x.datang ? <Cepat label="Pilih tanggal pakai cepat" value={x.pakai} onPick={v => set(i, 'pakai', v)} opts={[['Sama dengan tanggal butuh', x.datang], ['+1 minggu', addDays(x.datang, 7)]]} /> : null}
+                <input id={id('pakai')} type="date" value={x.pakai} onChange={e => set(i, 'pakai', e.target.value)} {...bad(E.pakai, id('pakai') + '-e')} />
+                {x.pakai && !E.pakai ? <span className="hint tgl">{tglPanjang(x.pakai)}</span> : null}
+                <Err id={id('pakai') + '-e'} m={E.pakai} />
+              </div>
+        )
         return (
-          <div className={'row ln' + (open == i ? ' ln-open' : '')} key={i}>
-            <button type="button" className="ln-top" aria-expanded={open == i} aria-controls={`ln-${i}`} onClick={() => setOpen(open == i ? -1 : i)}>
+          <div className={'row ln' + (buka ? ' ln-open' : '')} key={i}>
+            {satu ? null : <button type="button" className="ln-top" aria-expanded={open == i} aria-controls={`ln-${i}`} onClick={() => setOpen(open == i ? -1 : i)}>
               <span className="ln-no" aria-hidden="true">{i + 1}</span>
               <span className="ln-main">
                 <b className="ln-n">{m ? m.n : x.baru ? x.nama || 'Item baru' : 'Barang belum dipilih'}</b>
@@ -247,8 +259,8 @@ export function VNew() {
               </span>
               <span className={'ln-st ' + (full ? 't-ok' : tried ? 't-bad' : 't-gray')}>{full ? 'Lengkap' : 'Lengkapi'}</span>
               <i className="itm-ch" aria-hidden="true" />
-            </button>
-            <div className="ln-body" id={`ln-${i}`} hidden={open != i}>
+            </button>}
+            <div className="ln-body" id={`ln-${i}`} hidden={!buka}>
             <div className="f">
               {x.baru ? (
                 <>
@@ -282,10 +294,12 @@ export function VNew() {
                   )}
                 </>
               )}
-              <label className="chk">
-                <input type="checkbox" checked={!!x.baru} onChange={e => set(i, 'baru', e.target.checked)} />
-                Item baru (belum ada article number)
-              </label>
+              {x.kode ? null : (
+                <label className="chk">
+                  <input type="checkbox" checked={!!x.baru} onChange={e => set(i, 'baru', e.target.checked)} />
+                  Item baru (belum terdaftar)
+                </label>
+              )}
               {x.baru ? <p className="mut qnew">Kode sementara (NEW-0001, dst) dibuat otomatis. Admin Warehouse mengisi article number setelah kodenya dibuat.</p> : null}
 
               <div className="frm-k">
@@ -309,22 +323,18 @@ export function VNew() {
                 <Err id={id('datang') + '-e'} m={E.datang} />
               </div>
 
-              <div className="frm-k">
-                <label htmlFor={id('pakai')}>Tanggal pakai {nonBuf ? '(wajib)' : '(opsional)'}</label>
-                {x.datang ? <Cepat label="Pilih tanggal pakai cepat" value={x.pakai} onPick={v => set(i, 'pakai', v)} opts={[['Sama dengan tanggal butuh', x.datang], ['+1 minggu', addDays(x.datang, 7)]]} /> : null}
-                <input id={id('pakai')} type="date" value={x.pakai} onChange={e => set(i, 'pakai', e.target.value)} {...bad(E.pakai, id('pakai') + '-e')} />
-                {x.pakai && !E.pakai ? <span className="hint tgl">{tglPanjang(x.pakai)}</span> : null}
-                <Err id={id('pakai') + '-e'} m={E.pakai} />
-              </div>
+              {nonBuf ? tglPakai : null}
 
-              <div className="seg-row">
-                <Seg label="Prioritas" value={x.urgent || 'Non Urgent'} opts={URGENT} onChange={v => set(i, 'urgent', v)} />
-                <Seg label="Type" value={x.tipe || 'Local'} opts={TIPE} onChange={v => set(i, 'tipe', v)} />
-              </div>
+              <label className="chk">
+                <input type="checkbox" checked={x.urgent == 'Urgent'} onChange={e => set(i, 'urgent', e.target.checked ? 'Urgent' : 'Non Urgent')} />
+                Urgent
+              </label>
 
-              <details className="frm-d" ref={el => { if (el && (E.spek || E.mesin || E.ket)) el.open = true }}>
-                <summary>Detail tambahan (opsional){[x.spek, x.mesin, x.ket].filter(Boolean).length ? <small className="mut"> {[x.spek, x.mesin, x.ket].filter(Boolean).length} terisi</small> : null}</summary>
+              <details className="frm-d" ref={el => { if (el && (E.spek || E.mesin || E.ket || (!nonBuf && E.pakai))) el.open = true }}>
+                <summary>Pilihan lain (opsional){isi ? <small className="mut"> {isi} terisi</small> : null}</summary>
                 <div className="f">
+                  {nonBuf ? null : tglPakai}
+                  <Seg label="Type" value={x.tipe || 'Local'} opts={TIPE} onChange={v => set(i, 'tipe', v)} />
                   <label>Spek/Type (opsional)
                     <input id={id('spek')} value={x.spek || ''} onChange={e => set(i, 'spek', e.target.value)} {...bad(E.spek, id('spek') + '-e')} />
                     <Err id={id('spek') + '-e'} m={E.spek} />
@@ -340,18 +350,19 @@ export function VNew() {
                 </div>
               </details>
             </div>
-            <div className="acts">
-              {f.length < 50 && <button type="button" className="btn alt" onClick={() => { setUi(s => ({ draft: [...s.draft.slice(0, i + 1), { ...s.draft[i] }, ...s.draft.slice(i + 1)] })); setOpen(i + 1) }}>Salin barang ini</button>}
-              {f.length > 1 && <Confirm className="btn bad" onConfirm={() => { setUi(s => ({ draft: s.draft.filter((_, n) => n != i) })); setOpen(-1) }}>Hapus barang ini</Confirm>}
-              <button type="button" className="btn alt" onClick={() => setOpen(-1)}>Selesai</button>
-            </div>
+            {satu ? null : (
+              <div className="ln-hps">
+                <Confirm className="btn bad" onConfirm={() => { setUi(s => ({ draft: s.draft.filter((_, n) => n != i) })); setOpen(-1) }}>Hapus barang ini</Confirm>
+              </div>
+            )}
             </div>
           </div>
         )
       })}
-      <div className="acts">
-        <button className="btn alt grow" disabled={f.length >= 50} onClick={() => { setUi(s => ({ draft: [...s.draft, newLine()] })); setOpen(f.length) }}>Tambah barang</button>
-      </div>
+      {/* Muncul setelah semua barang lengkap, supaya selama mengisi hanya ada satu tombol: simpan */}
+      {f.length < 50 && f.every(x => !Object.keys(lineErrors(sel, x)).length) ? (
+        <button type="button" className="lnk ln-tbh" onClick={() => { setTried(false); setUi(s => ({ draft: [...s.draft, newLine()] })); setOpen(f.length) }}>+ Tambah barang lain</button>
+      ) : null}
       {f.length >= 50 ? <p className="mut">Maksimal 50 barang per request.</p> : null}
       <div className="fbar" role="group" aria-label="Simpan request">
         <span className="fbar-n"><b>{f.length}</b> barang</span>

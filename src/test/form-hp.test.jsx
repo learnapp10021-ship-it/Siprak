@@ -29,7 +29,9 @@ describe('Form request HP', () => {
   it('barang diisi sebelum prioritas; stok dari tabel stok tampil; jumlah dan tanggal bisa diisi hanya dengan ketukan', async () => {
     const c = await buka()
     const cb = c.querySelector('#nr-0-kode')
-    expect(cb.compareDocumentPosition(screen.getByRole('group', { name: 'Prioritas' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(cb.compareDocumentPosition(screen.getByRole('checkbox', { name: 'Urgent' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Selama belum lengkap, hanya ada satu tombol utama
+    ;['+ Tambah barang lain', 'Tambah barang', 'Salin barang ini', 'Selesai'].forEach(n => expect(screen.queryByRole('button', { name: n })).toBeNull())
     fireEvent.focus(cb)
     fireEvent.change(cb, { target: { value: 'LAS-021' } })
     fireEvent.keyDown(cb, { key: 'Enter' })
@@ -42,7 +44,12 @@ describe('Form request HP', () => {
     expect(c.querySelector('#nr-0-datang').value).toBe(addDays(TODAY, 14))
     fireEvent.click(screen.getByRole('button', { name: 'Sama dengan tanggal butuh' }))
     expect(c.querySelector('#nr-0-pakai').value).toBe(addDays(TODAY, 14))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Urgent' }))
+    // Lengkap: tombol tambah muncul; barang pertama terlipat dengan statusnya
+    fireEvent.click(screen.getByRole('button', { name: '+ Tambah barang lain' }))
     expect(c.querySelector('.ln-st').textContent).toBe('Lengkap')
+    expect(c.querySelector('.ln-s').textContent).toMatch(/Urgent/)
+    expect(c.querySelectorAll('.ln-body:not([hidden])')).toHaveLength(1)
   })
 
   it('barang tidak ditemukan: bisa langsung diajukan sebagai item baru dengan nama yang diketik', async () => {

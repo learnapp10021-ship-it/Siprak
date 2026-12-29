@@ -99,17 +99,27 @@ describe('hapus barang di draft butuh konfirmasi dua ketukan', () => {
   it('ketukan pertama hanya meminta konfirmasi, kedua menghapus', async () => {
     await openApp(userOf('User').id)
     fireEvent.click(screen.getByRole('button', { name: 'Buat request' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Tambah barang' }))
+    await waitFor(() => expect(document.querySelector('#nr-0-kode')).toBeTruthy())
+    const isi = (id, value) => fireEvent.change(document.querySelector(id), { target: { value } })
+    fireEvent.focus(document.querySelector('#nr-0-kode'))
+    isi('#nr-0-kode', 'LAS-021')
+    fireEvent.keyDown(document.querySelector('#nr-0-kode'), { key: 'Enter' })
+    isi('#nr-0-qty', '2')
+    fireEvent.click(screen.getByRole('button', { name: '+2 minggu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sama dengan tanggal butuh' }))
+    expect(screen.queryByRole('button', { name: 'Hapus barang ini' })).toBeNull() // satu barang: tidak ada yang perlu dihapus
+    fireEvent.click(screen.getByRole('button', { name: '+ Tambah barang lain' }))
     // Barang baru terbuka, barang pertama jadi baris ringkas: hanya satu tombol Hapus yang aktif
-    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
+    expect(document.querySelectorAll('.ln-top')).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Hapus barang ini' })).toHaveLength(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'Hapus barang ini' }))
     expect(screen.getByRole('button', { name: /Yakin/ })).toBeTruthy() // belum terhapus: menunggu ketukan kedua
-    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(2)
+    expect(document.querySelectorAll('.ln-top')).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: /Yakin/ }))
-    expect(screen.getAllByRole('button', { name: /^Barang belum dipilih/ })).toHaveLength(1) // tinggal 1 barang
+    expect(document.querySelectorAll('.ln')).toHaveLength(1) // tinggal 1 barang, langsung tampil
+    expect(document.querySelector('#nr-0-qty').value).toBe('2')
   })
 })
 

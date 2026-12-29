@@ -68,10 +68,12 @@ describe('Form request: pilihan Pemohon', () => {
     await waitFor(() => expect(container.querySelector('.nrw #nr-pemohon')).toBeTruthy())
   })
 
-  it('departemen tanpa daftar pemohon tetap melihat kolom Pemohon (tidak wajib) dengan petunjuk ke Admin Dept', async () => {
+  it('departemen tanpa daftar pemohon: request atas nama akun sendiri, tanpa kolom pencarian yang kosong', async () => {
     const { container } = await masuk('andi.prod', false, 'Buat request')
-    await waitFor(() => expect(container.querySelector('#nr-pemohon')).toBeTruthy())
-    expect(screen.getByText(/Belum ada nama pemohon untuk departemen/)).toBeTruthy()
+    await waitFor(() => expect(container.querySelector('#nr-0-kode')).toBeTruthy())
+    expect(container.querySelector('#nr-pemohon')).toBeNull()
+    expect(screen.getByText(/^Pemohon: /)).toBeTruthy()
+    expect(screen.getByText(/Request tercatat atas nama akun Anda/)).toBeTruthy()
     expect(screen.queryByText('Pemohon (wajib)')).toBeNull()
   })
 })
