@@ -151,3 +151,9 @@
 .login-pl button{flex:1 1 auto;min-width:0;white-space:nowrap;min-height:44px;padding:4px 6px;border:0;border-radius:9px;background:none;color:var(--mut);font:inherit;font-size:15px;font-weight:540;line-height:1.2;cursor:pointer;transition:background-color .14s,color .14s}
 .login-pl button[aria-pressed=true]{background:var(--paper);color:var(--brand);font-weight:620;box-shadow:0 1px 3px rgba(16,24,40,.14)}
 .login-pl button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+
+/* ---------- Penyimpanan: salinan ke Spreadsheet ---------- */
+.sal-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0 12px;margin:0;padding:0;border:0}
+.sal-l legend{padding:0;margin-bottom:4px;font-size:var(--fs-sm);font-weight:540}
+.sal-s{margin:8px 0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
+.sal a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

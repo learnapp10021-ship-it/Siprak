@@ -86,6 +86,7 @@ begin
     select k, coalesce(n, ''), coalesce(sat, ''), coalesce(buf, ''), coalesce(kons, ''), coalesce(lead, ''), coalesce(cls, ''), coalesce(spek, ''), '1', 'BAGI-MASTER'
     from public.master where k not like 'NEW-%%' on conflict (k) do nothing$q$, p_kode);
   perform public.nrb_pasang_bagi(p_kode);
+  perform public.nrb_pasang_salinan(p_kode);
   -- ID pengguna plant asal tidak boleh menyerupai akun plant ini (mencegah pengambilalihan akun)
   execute format('alter table public.users drop constraint if exists %I', 'nrb_bukan_' || p_kode);
   execute format('alter table public.users add constraint %I check (lower(id) not like %L)', 'nrb_bukan_' || p_kode, p_kode || '.%');
@@ -93,54 +94,87 @@ begin
 end $PASANG$;
 revoke all on function public.nrb_pasang_plant(text, text) from public, anon, authenticated;
 
--- 5) Salinan data untuk Google Spreadsheet. Hanya bisa dibaca dengan kunci rahasia; di database kunci disimpan sebagai sidik (sha256).
-create table if not exists public.nrb_salinan_kunci (id int primary key default 1 check (id = 1), sidik text not null);
-alter table public.nrb_salinan_kunci enable row level security;
-revoke all on public.nrb_salinan_kunci from public, anon, authenticated;
--- Membuat kunci baru (kunci lama langsung tidak berlaku). Hanya dari SQL Editor; kuncinya tampil sekali.
-create or replace function public.nrb_kunci_salinan() returns text
-language plpgsql security definer set search_path = '' as $$
-declare k text := encode(extensions.gen_random_bytes(24), 'hex');
-begin
-  insert into public.nrb_salinan_kunci (id, sidik) values (1, encode(sha256(convert_to(k, 'UTF8')), 'hex')) on conflict (id) do update set sidik = excluded.sidik;
-  return k;
+-- 5) Salinan data untuk Google Spreadsheet, diatur SENDIRI oleh admin tiap plant dari menu Penyimpanan.
+--    Kunci milik satu plant hanya bisa membaca plant itu. Di database kunci disimpan sebagai sidik (sha256); kuncinya tampil sekali saat dibuat.
+drop function if exists public.nrb_kunci_salinan();
+drop function if exists public.nrb_salinan(text, text, text);
+do $$ begin
+  -- versi awal memakai satu kunci untuk semua plant (fungsi cek-nya tidak mengembalikan apa pun)
+  if to_regclass('public.nrb_salinan_kunci') is not null then drop function if exists public.nrb_salinan_cek(text); drop table public.nrb_salinan_kunci; end if;
 end $$;
-revoke all on function public.nrb_kunci_salinan() from public, anon, authenticated;
-create or replace function public.nrb_salinan_cek(p_kunci text) returns void
+create table if not exists public.nrb_salinan_akses (skema text primary key references public.nrb_plant (skema) on delete cascade, sidik text not null unique,
+  oleh text not null default '', dibuat text not null default '', url text not null default '', terakhir text not null default '', status text not null default '');
+alter table public.nrb_salinan_akses enable row level security;
+revoke all on public.nrb_salinan_akses from public, anon, authenticated;
+-- Kunci -> plant pemiliknya
+create or replace function public.nrb_salinan_cek(p_kunci text) returns text
 language plpgsql stable security definer set search_path = '' as $$
+declare s text;
 begin
-  if not exists (select 1 from public.nrb_salinan_kunci s where s.sidik = encode(sha256(convert_to(coalesce(p_kunci, ''), 'UTF8')), 'hex')) then
-    raise exception 'Kunci salinan salah.' using errcode = '42501';
-  end if;
+  select a.skema into s from public.nrb_salinan_akses a where a.sidik = encode(sha256(convert_to(coalesce(p_kunci, ''), 'UTF8')), 'hex');
+  if s is null then raise exception 'Kunci salinan salah.' using errcode = '42501'; end if;
+  return s;
 end $$;
 revoke all on function public.nrb_salinan_cek(text) from public, anon, authenticated;
+-- Dipakai fungsi tiap plant di bawah; p_skema tidak pernah datang dari pengguna
+create or replace function public.nrb_salinan_atur(p_skema text, p_aksi text, p_peran text, p_uid text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare k text; a public.nrb_salinan_akses; w text := to_char(now() at time zone 'Asia/Jakarta', 'YYYY-MM-DD"T"HH24:MI');
+begin
+  if p_peran is null or p_peran not in ('Admin Warehouse', 'Admin Dept') then raise exception 'Hanya admin yang boleh mengatur salinan Spreadsheet.' using errcode = '42501'; end if;
+  if p_aksi = 'buat' then
+    k := encode(extensions.gen_random_bytes(24), 'hex');
+    insert into public.nrb_salinan_akses (skema, sidik, oleh, dibuat) values (p_skema, encode(sha256(convert_to(k, 'UTF8')), 'hex'), p_uid, w)
+      on conflict (skema) do update set sidik = excluded.sidik, oleh = excluded.oleh, dibuat = excluded.dibuat, url = '', terakhir = '', status = '';
+    return jsonb_build_object('kunci', k);
+  elsif p_aksi = 'putus' then delete from public.nrb_salinan_akses where skema = p_skema; end if;
+  select * into a from public.nrb_salinan_akses where skema = p_skema;
+  return jsonb_build_object('ada', a.skema is not null, 'oleh', a.oleh, 'dibuat', a.dibuat, 'url', a.url, 'terakhir', a.terakhir, 'status', a.status);
+end $$;
+revoke all on function public.nrb_salinan_atur(text, text, text, text) from public, anon, authenticated;
+create or replace function public.nrb_pasang_salinan(p text) returns void language plpgsql set search_path = '' as $$
+declare n text;
+begin
+  foreach n in array array['info', 'buat', 'putus'] loop
+    execute format('create or replace function %1$I.nrb_salinan_%2$s() returns jsonb language sql security definer set search_path = %3$L as $f$ select public.nrb_salinan_atur(%1$L, %2$L, %1$I.nrb_peran(), %1$I.nrb_uid()) $f$', p, n, '');
+    execute format('revoke all on function %I.nrb_salinan_%s() from public, anon', p, n);
+    execute format('grant execute on function %I.nrb_salinan_%s() to authenticated', p, n);
+  end loop;
+end $$;
+revoke all on function public.nrb_pasang_salinan(text) from public, anon, authenticated;
+-- Skrip melapor setelah menyalin, supaya admin melihat status dan tautannya di aplikasi
+create or replace function public.nrb_salinan_lapor(p_kunci text, p_url text, p_status text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s text := public.nrb_salinan_cek(p_kunci);
+begin
+  update public.nrb_salinan_akses set status = left(coalesce(p_status, ''), 300), terakhir = to_char(now() at time zone 'Asia/Jakarta', 'YYYY-MM-DD"T"HH24:MI'),
+    url = case when p_url ~ '^https://docs\.google\.com/spreadsheets/d/[A-Za-z0-9_-]+' then left(p_url, 300) else url end where skema = s;
+end $$;
+revoke all on function public.nrb_salinan_lapor(text, text, text) from public;
+grant execute on function public.nrb_salinan_lapor(text, text, text) to anon;
 
 -- Penanda versi per plant: Spreadsheet hanya mengunduh bagian yang berubah
 create or replace function public.nrb_salinan_versi(p_kunci text) returns jsonb
 language plpgsql stable security definer set search_path = '' set statement_timeout = '60s' as $$
-declare p record; m jsonb; mon text; hasil jsonb := '[]';
+declare p record; m jsonb; mon text; hasil jsonb; s text := public.nrb_salinan_cek(p_kunci);
 begin
-  perform public.nrb_salinan_cek(p_kunci);
-  for p in select * from public.nrb_plant order by urut loop
+  for p in select * from public.nrb_plant where skema = s loop
     execute format('select to_jsonb(x) from %I.meta x where id = 1', p.skema) into m;
     execute format('select count(*) || ''|'' || coalesce(max(imp_at), '''') || ''|'' || coalesce(max(batch), '''') from %I.monitor', p.skema) into mon;
     if to_regclass(p.skema || '.monitor_dok') is not null then
       execute format('select $1 || ''|'' || count(*) || ''|'' || coalesce(max(at), '''') || ''|'' || coalesce(md5(string_agg(id || ro || po, '','' order by id)), '''') from %I.monitor_dok', p.skema) into mon using mon;
     end if;
-    hasil := hasil || jsonb_build_object('kode', p.skema, 'nama', p.nama, 'versi', jsonb_build_object(
+    hasil := jsonb_build_object('kode', p.skema, 'nama', p.nama, 'versi', jsonb_build_object(
       'transaksi', m ->> 'ver', 'katalog', (m ->> 'mver') || '|' || coalesce(m ->> 'sver', ''), 'monitoring', md5(mon)));
   end loop;
   return hasil;
 end $$;
 
 -- Isi satu lembar: { kolom: [[judul, jenis t|n|d]], baris: [[...]] }. Kolom pertama selalu ID baris.
-create or replace function public.nrb_salinan(p_kunci text, p_plant text, p_lembar text) returns jsonb
+create or replace function public.nrb_salinan(p_kunci text, p_lembar text) returns jsonb
 language plpgsql stable security definer set search_path = '' set statement_timeout = '60s' as $$
-declare s text; kol text; sql text; brs jsonb; stok text := '';
+declare s text := public.nrb_salinan_cek(p_kunci); kol text; sql text; brs jsonb; stok text := '';
 begin
-  perform public.nrb_salinan_cek(p_kunci);
-  select skema into s from public.nrb_plant where skema = p_plant;
-  if s is null then raise exception 'Plant tidak dikenal.'; end if;
   case p_lembar
   when 'Request' then
     kol := 'ID:t,No Request:t,Tanggal:d,Departemen:t,Pemohon:t,Kode:t,Nama barang:t,Qty:n,Satuan:t,Tanggal butuh:d,Tanggal pakai:d,Prioritas:t,Type:t,Status:t,Tahap:t,No SRL:t,No RO:t,Estimasi datang:d,Qty datang:n,Datang terakhir:d,Qty diserahkan:n,Diserahkan terakhir:d,Alasan:t,Spek:t,Mesin:t,Keterangan:t';
@@ -186,15 +220,16 @@ begin
   return jsonb_build_object('kolom', (select jsonb_agg(jsonb_build_array(split_part(c, ':', 1), split_part(c, ':', 2)) order by o) from unnest(string_to_array(kol, ',')) with ordinality x(c, o)), 'baris', brs);
 end $$;
 revoke all on function public.nrb_salinan_versi(text) from public;
-revoke all on function public.nrb_salinan(text, text, text) from public;
+revoke all on function public.nrb_salinan(text, text) from public;
 grant execute on function public.nrb_salinan_versi(text) to anon;
-grant execute on function public.nrb_salinan(text, text, text) to anon;
+grant execute on function public.nrb_salinan(text, text) to anon;
 
 -- 6) Pasang
 insert into public.nrb_plant (skema, nama, urut) values ('public', 'Lemah Abang', 1) on conflict (skema) do nothing;
 select public.nrb_pasang_plant('ngoro', 'Ngoro');
 select public.nrb_pasang_plant('gresik', 'Gresik');
 select public.nrb_pasang_bagi('public');
+select public.nrb_pasang_salinan('public');
 notify pgrst, 'reload schema';
 
 -- 7) Hasil: "PERLU DICEK" berarti tabel atau fungsi plant asal itu mungkin masih bisa dipakai akun plant lain
@@ -207,4 +242,4 @@ where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', '
 union all
 select 'PERLU DICEK: fungsi ' || f.proname from pg_proc f
 where f.pronamespace = 'public'::regnamespace and f.prosecdef and f.prorettype <> 'trigger'::regtype and has_function_privilege('authenticated', f.oid, 'execute')
-  and f.prosrc !~ 'nrb_(peran|caller|butuh_admin|wa_butuh_wh)\(' and f.proname not in ('nrb_plants', 'login_users', 'nrb_peran', 'nrb_caller', 'nrb_dept_pengguna', 'nrb_uid', 'nrb_set_pin', 'nrb_salinan', 'nrb_salinan_versi');
+  and f.prosrc !~ 'nrb_(peran|caller|butuh_admin|wa_butuh_wh)\(' and f.proname not in ('nrb_plants', 'login_users', 'nrb_peran', 'nrb_caller', 'nrb_dept_pengguna', 'nrb_uid', 'nrb_set_pin', 'nrb_salinan', 'nrb_salinan_versi', 'nrb_salinan_lapor');

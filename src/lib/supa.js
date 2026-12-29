@@ -171,6 +171,15 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache, plant
     if (error) throw new Error(error.message || String(error))
     return data
   }
+  // Salinan otomatis ke Google Spreadsheet, diatur admin tiap plant. null = fungsinya belum dipasang di database ini.
+  async function salinan(aksi = 'info') {
+    const { data, error } = await client.rpc('nrb_salinan_' + aksi)
+    if (error) {
+      if (/schema cache|does not exist|Could not find/i.test(error.message || '')) return null
+      throw new Error(error.message || String(error))
+    }
+    return data
+  }
   async function exportTables() {
     const out = {}
     for (const k of KEYS) out[TABLES[k].t] = (await fetchTable(k)).map(({ seq, ...r }) => r)
@@ -663,5 +672,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache, plant
     }
   }
 
-  return { sync, write, newTx, session, signIn, setPin, signOut, loginUsers, plants, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, monitorAlasanList, monitorAlasanSet, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, setPin, signOut, loginUsers, plants, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, monitorAlasanList, monitorAlasanSet, dbUsage, backupNow, salinan, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
 }

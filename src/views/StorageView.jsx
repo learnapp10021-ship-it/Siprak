@@ -3,6 +3,7 @@ import { useApp } from '../store'
 import { sys } from '../lib/api'
 import { Hd, Pill } from '../components/ui'
 import { tglJam, lalu, minsAgo } from '../lib/utils'
+import { SalinanSheet } from '../components/SalinanSheet'
 import { fmtBytes, statusOf, unduhBackup } from '../lib/storage'
 
 const LABEL = { ok: ['t-ok', 'Aman'], warn: ['t-warn', 'Perlu diperhatikan'], bad: ['t-bad', 'Hampir penuh'] }
@@ -62,7 +63,7 @@ export function VSys({ api = sys }) {
   const [tone, lbl] = s ? LABEL[s.level] : ['t-gray', 'Memuat']
   return (
     <>
-      <Hd t="Penyimpanan" s="Sisa ruang database dan backup data." />
+      <Hd t="Penyimpanan" s="Sisa ruang database, backup, dan salinan Spreadsheet." />
       {st.err ? <div className="login-err" role="alert">{st.err}</div> : null}
       {u ? (
         <div className="row sto-card">
@@ -104,6 +105,7 @@ export function VSys({ api = sys }) {
           <button className="btn alt" onClick={load} disabled={st.k == 'load' || !!busy}>Muat ulang</button>
         </div>
       </div>
+      {api?.salinan ? <SalinanSheet api={api} /> : null}
     </>
   )
 }

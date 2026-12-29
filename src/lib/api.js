@@ -109,4 +109,4 @@ export const monitor = supa ? { import: supa.monitorImport, list: supa.monitorLi
 export const wa = supa ? { get: supa.waGet, set: supa.waSet, test: supa.waTest, hasil: supa.waHasil, log: supa.waLog, kedatangan: supa.waKedatangan } : null
 
 // Penyimpanan database dan backup (hanya jalur Supabase): ukuran database, snapshot manual, ekspor semua tabel.
-export const sys = supa ? { usage: supa.dbUsage, backupNow: supa.backupNow, exportAll: supa.exportTables } : null
+export const sys = supa ? { usage: supa.dbUsage, backupNow: supa.backupNow, salinan: supa.salinan, exportAll: supa.exportTables } : null

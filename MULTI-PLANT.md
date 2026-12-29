@@ -27,14 +27,19 @@ Mengubah nama atau lead time barang di satu plant otomatis berlaku di semua plan
 
 Berkas SQL ini sudah memuat `migrasi-akun-pin.sql` dan `migrasi-kunci-akses.sql`. Bila satu bagian gagal, semuanya dibatalkan dan database tetap seperti semula.
 
-## B. Salinan otomatis ke Spreadsheet (sekali)
+## B. Salinan otomatis ke Spreadsheet (tiap plant mengatur sendiri)
 
-1. SQL Editor: `select nrb_kunci_salinan();` lalu salin hasilnya. Kunci ini bisa membaca data semua plant, jadi jangan dibagikan.
-2. Buka script.google.com, **Project baru**, hapus isinya, tempel `spreadsheet/Salinan.gs`.
-3. Ganti `TEMPEL_KUNCI_DI_SINI` dengan kunci tadi. Pilih fungsi **pasang**, tekan **Run**, beri izin.
-4. Tiga Spreadsheet muncul di Google Drive, satu per plant. Bagikan file Spreadsheet ke tiap plant sebagai **Viewer**. Jangan membagikan project Apps Script-nya.
+Dilakukan admin plant masing-masing, di laptop, dengan akun Google plant itu:
 
-Diperbarui tiap jam, dan hanya bagian yang berubah yang diunduh. Request, kedatangan, dan serah terima yang sudah dihapus dari aplikasi tetap tersimpan dengan tanda "Sudah tidak ada di aplikasi". Salinan ini satu arah: mengubah Spreadsheet tidak mengubah aplikasi. Bila gagal, Google mengirim email ke pemilik skrip.
+1. Buka aplikasi, menu **Penyimpanan > Salinan ke Spreadsheet**, tekan **Hubungkan Spreadsheet**.
+2. Pilih yang mau disalin. Isi tautan bila ingin memakai file yang sudah ada; kosongkan untuk dibuatkan file baru.
+3. Tekan **Buat skrip**, lalu **Salin skrip**.
+4. Buka script.google.com, project baru, hapus isinya, tempel. Pilih fungsi **pasang**, tekan **Run**, beri izin.
+5. Kembali ke menu Penyimpanan: statusnya menjadi **Aktif** dan ada tombol **Buka Spreadsheet**.
+
+Skrip berisi kunci yang hanya bisa membaca data plant itu. Bagikan file Spreadsheet-nya saja (sebagai Viewer), bukan project Apps Script-nya. **Hentikan** atau **Atur ulang** langsung mematikan kunci lama.
+
+Diperbarui tiap jam, dan hanya bagian yang berubah yang diunduh. Request, kedatangan, dan serah terima yang sudah dihapus dari aplikasi tetap tersimpan dengan tanda "Sudah tidak ada di aplikasi". Salinan ini satu arah: mengubah Spreadsheet tidak mengubah aplikasi.
 
 ## Menambah plant keempat
 
@@ -43,7 +48,7 @@ select nrb_pasang_plant('cibitung', 'Cibitung');
 select cibitung.nrb_admin_pertama('Nama Admin', '000000');
 ```
 
-Lalu tambahkan `cibitung` di Exposed schemas. Spreadsheet-nya dibuat sendiri pada jam berikutnya.
+Lalu tambahkan `cibitung` di Exposed schemas.
 
 ## Batasan
 

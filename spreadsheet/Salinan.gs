@@ -1,13 +1,16 @@
-// NRB: salinan data otomatis ke Google Spreadsheet. Satu file untuk tiap plant, diperbarui tiap jam.
-// Cara pasang ada di MULTI-PLANT.md. Singkatnya: isi KUNCI, pilih fungsi "pasang", tekan Run.
-const KUNCI = 'TEMPEL_KUNCI_DI_SINI'
-const URL_DB = 'https://zwmdmtsuqazjoerplnec.supabase.co'
-const KEY_DB = 'sb_publishable_cRL4TFD1RctEi6U7dLxx9w_yTp-w0j_'
+// NRB: salinan data otomatis ke Google Spreadsheet untuk SATU plant, diperbarui tiap jam.
+// Skrip ini dibuat dari aplikasi: menu Penyimpanan > Salinan ke Spreadsheet. Semua isian di bawah sudah terisi dari sana.
+// Cara pasang: pilih fungsi "pasang" di atas, tekan Run, lalu beri izin.
+const KUNCI = '__KUNCI__' // hanya bisa membaca data plant ini; jangan dibagikan
+const URL_DB = '__URL_DB__'
+const KEY_DB = '__KEY_DB__'
+const FILE = '__FILE__' // ID Spreadsheet tujuan; kosong = dibuatkan file baru
+const PILIHAN = '__PILIHAN__'.split(',') // lembar yang disalin
 
 const ZONA = 'Asia/Jakarta'
 // Riwayat: baris yang sudah tidak ada di aplikasi TETAP disimpan dan diberi tanda, jadi Spreadsheet menjadi arsip jangka panjang.
 // Lembar lain adalah potret keadaan terbaru.
-const LEMBAR = [
+const SEMUA = [
   { n: 'Request', versi: ['transaksi', 'katalog'], riwayat: true },
   { n: 'Kedatangan', versi: ['transaksi', 'katalog'], riwayat: true },
   { n: 'Serah terima', versi: ['transaksi', 'katalog'], riwayat: true },
@@ -16,6 +19,7 @@ const LEMBAR = [
   { n: 'Pemohon', versi: ['transaksi'] },
   { n: 'Pengguna', versi: ['transaksi'] },
 ]
+const LEMBAR = SEMUA.filter(l => PILIHAN.indexOf(l.n) >= 0)
 const KOLOM_TANDA = 'Catatan arsip'
 const TANDA = 'Sudah tidak ada di aplikasi'
 
@@ -24,33 +28,32 @@ function pasang() {
   const hasil = salin()
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'salin').forEach(t => ScriptApp.deleteTrigger(t))
   ScriptApp.newTrigger('salin').timeBased().everyHours(1).create()
-  hasil.forEach(h => console.log(h.nama + ': ' + h.url))
-  console.log('Selesai. Salinan diperbarui otomatis tiap jam.')
+  console.log('Selesai. Salinan ' + hasil.nama + ' diperbarui otomatis tiap jam: ' + hasil.url)
 }
 
 // Dipanggil jadwal tiap jam. Hanya bagian yang berubah yang diunduh.
 function salin() {
   const kunci = LockService.getScriptLock()
-  if (!kunci.tryLock(5000)) return []
+  if (!kunci.tryLock(30000)) throw new Error('Salinan lain masih berjalan. Coba lagi sebentar.')
   try {
     const P = PropertiesService.getScriptProperties()
+    const plant = panggil_('nrb_salinan_versi', {})
+    const ss = file_(P, plant)
     const galat = []
-    const hasil = panggil_('nrb_salinan_versi', {}).map(plant => {
-      const ss = file_(P, plant)
-      LEMBAR.forEach(l => {
-        const kode = 'v|' + plant.kode + '|' + l.n
-        const versi = l.versi.map(v => plant.versi[v]).join('/')
-        if (P.getProperty(kode) === versi && ss.getSheetByName(l.n)) return
-        try {
-          tulis_(ss, l, panggil_('nrb_salinan', { p_plant: plant.kode, p_lembar: l.n }))
-          P.setProperty(kode, versi) // hanya setelah berhasil; bila gagal, dicoba lagi pada jam berikutnya
-        } catch (e) { galat.push(plant.nama + ', ' + l.n + ': ' + e.message) }
-      })
-      info_(ss, plant, galat.filter(g => g.indexOf(plant.nama + ',') === 0))
-      return { nama: plant.nama, url: ss.getUrl() }
+    LEMBAR.forEach(l => {
+      const kode = 'v|' + ss.getId() + '|' + plant.kode + '|' + l.n
+      const versi = l.versi.map(v => plant.versi[v]).join('/')
+      const sudah = P.getProperty(kode)
+      if (sudah === versi && ss.getSheetByName(l.n)) return
+      try {
+        tulis_(ss, l, panggil_('nrb_salinan', { p_lembar: l.n }), !!sudah)
+        P.setProperty(kode, versi) // hanya setelah berhasil; bila gagal, dicoba lagi pada jam berikutnya
+      } catch (e) { galat.push(l.n + ': ' + e.message) }
     })
+    info_(ss, plant, galat)
+    panggil_('nrb_salinan_lapor', { p_url: ss.getUrl(), p_status: galat.length ? 'Gagal. ' + galat.join(' | ') : 'Berhasil' })
     if (galat.length) throw new Error('Sebagian salinan gagal. ' + galat.join(' | ')) // Google mengirim email ke pemilik skrip
-    return hasil
+    return { nama: plant.nama, url: ss.getUrl() }
   } finally { kunci.releaseLock() }
 }
 
@@ -60,14 +63,14 @@ function panggil_(fungsi, isi) {
     payload: JSON.stringify(Object.assign({ p_kunci: KUNCI }, isi)), muteHttpExceptions: true,
   })
   const teks = r.getContentText()
-  if (r.getResponseCode() === 200) return JSON.parse(teks)
-  if (/Kunci salinan salah/.test(teks)) throw new Error('KUNCI salah. Buat kunci baru di Supabase: select nrb_kunci_salinan();')
+  if (r.getResponseCode() === 200 || r.getResponseCode() === 204) return teks ? JSON.parse(teks) : null
+  if (/Kunci salinan salah/.test(teks)) throw new Error('Kunci sudah tidak berlaku. Buat skrip baru di aplikasi: menu Penyimpanan > Salinan ke Spreadsheet.')
   if (/Could not find the function/.test(teks)) throw new Error('Database belum dipasang. Jalankan pasang-3-plant.sql di Supabase.')
   throw new Error('Database menjawab ' + r.getResponseCode() + ': ' + teks.slice(0, 200))
 }
 
 function file_(P, plant) {
-  const id = P.getProperty('file|' + plant.kode)
+  const id = FILE || P.getProperty('file|' + plant.kode)
   if (id) return SpreadsheetApp.openById(id) // file terhapus: berhenti dengan galat, tidak diam-diam membuat arsip baru yang kosong
   const ss = SpreadsheetApp.create('NRB ' + plant.nama + ' - salinan data')
   ss.setSpreadsheetTimeZone(ZONA)
@@ -83,12 +86,15 @@ const nilai_ = (v, jenis) => {
   return s.charAt(0) === '=' ? "'" + s : s // teks biasa, tidak pernah dijalankan sebagai rumus
 }
 
-function tulis_(ss, l, data) {
+function tulis_(ss, l, data, pernah) {
   const judul = data.kolom.map(k => k[0]).concat(l.riwayat ? [KOLOM_TANDA] : [])
   const lebar = judul.length
   let baris = data.baris.map(b => b.map((v, i) => nilai_(v, data.kolom[i][1])).concat(l.riwayat ? [''] : []))
   const sh = ss.getSheetByName(l.n) || ss.insertSheet(l.n)
   const lama = Math.max(sh.getLastRow() - 1, 0)
+  // File yang sudah ada: lembar lain yang kebetulan bernama sama tidak boleh tertimpa
+  if (!pernah && sh.getLastRow() > 0 && sh.getRange(1, 1, 1, 2).getValues()[0].join('|') !== judul.slice(0, 2).join('|'))
+    throw new Error('lembar "' + l.n + '" sudah berisi data lain. Ganti nama lembar itu, lalu jalankan lagi')
   if (l.riwayat && lama) {
     const ada = new Set(baris.map(b => String(b[0])))
     const kepala = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
@@ -114,7 +120,7 @@ function tulis_(ss, l, data) {
 }
 
 function info_(ss, plant, galat) {
-  const sh = ss.getSheetByName('Info') || ss.insertSheet('Info', 0)
+  const sh = ss.getSheetByName('Info NRB') || ss.insertSheet('Info NRB', 0)
   sh.getRange(1, 1, 5, 2).setValues([
     ['Salinan data NRB', plant.nama],
     ['Terakhir diperiksa', Utilities.formatDate(new Date(), ZONA, 'dd-MM-yyyy HH:mm') + ' WIB'],

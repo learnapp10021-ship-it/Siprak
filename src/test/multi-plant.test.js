@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { klien, projectKosong } from './pgSupabase'
 import { createSupaApi, emailOf, idOf, newTx } from '../lib/supa'
 import { TODAY, addDays } from '../lib/utils'
+import { LEMBAR, buatSkrip, idFile } from '../components/SalinanSheet'
 
 const baca = f => fs.readFileSync(f, 'utf8')
 const SQL = baca('supabase/pasang-3-plant.sql')
@@ -154,7 +155,7 @@ describe('Tiga plant dalam satu database', () => {
 
 // ---------- Salinan Spreadsheet: Salinan.gs yang sebenarnya, dengan tiruan layanan Google ----------
 describe('Salinan ke Spreadsheet', () => {
-  const props = {}, berkas = {}, pemicu = []
+  const berkas = {}
   let jawab = {}, panggilan = []
   const lembar = nama => {
     const s = { nama, d: [], f: {}, maxR: 1000, maxC: 26 }
@@ -174,36 +175,52 @@ describe('Salinan ke Spreadsheet', () => {
     })
   }
   const buku = nama => { const L = [lembar('Sheet1')], id = 'F' + Object.keys(berkas).length; return (berkas[id] = { nama, L, getId: () => id, getUrl: () => 'https://sheets/' + id, setSpreadsheetTimeZone() {}, getSheets: () => L, getSheetByName: n => L.find(x => x.nama == n) || null, insertSheet: n => { L.push(lembar(n)); return L.at(-1) }, deleteSheet: s => L.splice(L.indexOf(s), 1) }) }
-  const jalankan = (fn, kunci) => new Function('PropertiesService', 'LockService', 'SpreadsheetApp', 'UrlFetchApp', 'Utilities', 'ScriptApp', 'console', baca('spreadsheet/Salinan.gs').replace('TEMPEL_KUNCI_DI_SINI', kunci) + `\nreturn ${fn}()`)(
-    { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = String(v) } }) }, { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
-    { create: buku, openById: id => { if (!berkas[id]) throw new Error('tidak ada'); return berkas[id] } },
-    { fetch: (url, o) => { const f = url.split('/').pop(), p = JSON.parse(o.payload), k = [f, p.p_plant, p.p_lembar].filter(Boolean).join('|'); panggilan.push(k); const j = p.p_kunci == jawab.kunci ? jawab[k] : { galat: 'Kunci salinan salah.' }; return { getResponseCode: () => (j.galat ? 403 : 200), getContentText: () => JSON.stringify(j.galat ? { message: j.galat } : j) } } },
-    { parseDate: s => new Date(s + 'T00:00:00+07:00'), formatDate: () => 'waktu' },
-    { getProjectTriggers: () => [...pemicu], deleteTrigger: t => pemicu.splice(pemicu.indexOf(t), 1), newTrigger: h => ({ timeBased: () => ({ everyHours: () => ({ create: () => pemicu.push({ getHandlerFunction: () => h }) }) }) }) }, { log() {} })
-  const LEMBAR = ['Request', 'Kedatangan', 'Serah terima', 'Monitoring', 'Katalog', 'Pemohon', 'Pengguna']
-  const siapkan = async kunci => {
-    const anon = klien(db), ambil = async (f, a) => { const r = await anon.rpc(f, { p_kunci: kunci, ...a }); if (r.error) throw new Error(r.error.message); return r.data }
-    jawab = { kunci, nrb_salinan_versi: await ambil('nrb_salinan_versi', {}) }
-    for (const p of jawab.nrb_salinan_versi) for (const l of LEMBAR) jawab[`nrb_salinan|${p.kode}|${l}`] = await ambil('nrb_salinan', { p_plant: p.kode, p_lembar: l })
+  // tiap plant punya project Apps Script sendiri: properti, jadwal, dan kunci terpisah
+  const proyek = {}
+  const jalankan = (plant, fn, { kunci = proyek[plant].kunci, ...opsi } = {}) => {
+    const { props, pemicu } = proyek[plant]
+    return new Function('PropertiesService', 'LockService', 'SpreadsheetApp', 'UrlFetchApp', 'Utilities', 'ScriptApp', 'console', buatSkrip({ kunci, url: 'https://db', key: 'k', ...opsi }) + `\nreturn ${fn}()`)(
+      { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = String(v) } }) }, { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+      { create: buku, openById: id => { if (!berkas[id]) throw new Error('tidak ada'); return berkas[id] } },
+      { fetch: (url, o) => { const f = url.split('/').pop(), p = JSON.parse(o.payload); panggilan.push([f, p.p_lembar].filter(Boolean).join('|'))
+        if (p.p_kunci != proyek[plant].kunci) return { getResponseCode: () => 403, getContentText: () => JSON.stringify({ message: 'Kunci salinan salah.' }) }
+        if (f == 'nrb_salinan_lapor') { lapor.push([p.p_kunci, p.p_url, p.p_status]); return { getResponseCode: () => 204, getContentText: () => '' } }
+        return { getResponseCode: () => 200, getContentText: () => JSON.stringify(jawab[[f, p.p_lembar].filter(Boolean).join('|')]) } } },
+      { parseDate: s => new Date(s + 'T00:00:00+07:00'), formatDate: () => 'waktu' },
+      { getProjectTriggers: () => [...pemicu], deleteTrigger: t => pemicu.splice(pemicu.indexOf(t), 1), newTrigger: h => ({ timeBased: () => ({ everyHours: () => ({ create: () => pemicu.push({ getHandlerFunction: () => h }) }) }) }) }, { log() {} })
+  }
+  const lapor = []
+  const siapkan = async plant => { // ambil jawaban database sungguhan dengan kunci plant itu
+    const anon = klien(db), ambil = async (f, a) => { const r = await anon.rpc(f, { p_kunci: proyek[plant].kunci, ...a }); if (r.error) throw new Error(r.error.message); return r.data }
+    jawab = { nrb_salinan_versi: await ambil('nrb_salinan_versi', {}) }
+    for (const l of LEMBAR) jawab['nrb_salinan|' + l] = await ambil('nrb_salinan', { p_lembar: l })
     panggilan = []
   }
   const isi = (nama, l) => { const s = Object.values(berkas).find(b => b.nama.includes(nama)).getSheetByName(l), [h, ...r] = s.d; return r.filter(x => x.length).map(x => Object.fromEntries(h.map((k, i) => [k, x[i]]))) }
-  let kunci
 
-  it('tanpa kunci yang benar, salinan tidak bisa dibaca siapa pun; kunci hanya dibuat dari SQL Editor', async () => {
-    kunci = (await db.query('select nrb_kunci_salinan() k')).rows[0].k
-    for (const c of [klien(db), S['public.admin'].c]) {
-      expect((await c.rpc('nrb_salinan', { p_kunci: 'salah', p_plant: 'public', p_lembar: 'Request' })).error).toBeTruthy()
-      expect((await c.rpc('nrb_salinan_versi', { p_kunci: '' })).error).toBeTruthy()
-      expect((await c.rpc('nrb_kunci_salinan')).error).toBeTruthy()
+  it('hanya admin plant itu yang bisa membuat kunci, dan kunci hanya membuka plant itu', async () => {
+    await orang('ngoro', 'agus', 'Agus', 'Spv Warehouse', '340987')
+    await expect(S['ngoro.agus'].api.salinan('buat')).rejects.toThrow(/Hanya admin/)
+    expect((await klien(db, 'ngoro').rpc('nrb_salinan_buat')).error).toBeTruthy()
+    expect((await S['ngoro.admin'].c.schema('gresik').rpc('nrb_salinan_buat')).error).toBeTruthy()
+    expect((await S['ngoro.admin'].c.rpc('nrb_salinan_atur', { p_skema: 'gresik', p_aksi: 'buat', p_peran: 'Admin Warehouse', p_uid: 'x' })).error).toBeTruthy()
+    expect((await S['ngoro.admin'].c.schema('public').rpc('nrb_salinan_atur', { p_skema: 'gresik', p_aksi: 'buat', p_peran: 'Admin Warehouse', p_uid: 'x' })).error).toBeTruthy()
+    for (const [p, a] of [['public', 'admin'], ['ngoro', 'yani'], ['gresik', 'admin']]) {
+      expect(await S[p + '.' + a].api.salinan()).toMatchObject({ ada: false })
+      proyek[p] = { kunci: (await S[p + '.' + a].api.salinan('buat')).kunci, props: {}, pemicu: [] }
+      expect(await S[p + '.' + a].api.salinan()).toMatchObject({ ada: true, oleh: a, terakhir: '' })
     }
+    expect((await klien(db).rpc('nrb_salinan_versi', { p_kunci: proyek.ngoro.kunci })).data.kode).toBe('ngoro')
+    for (const k of ['', 'salah']) expect((await klien(db).rpc('nrb_salinan', { p_kunci: k, p_lembar: 'Request' })).error).toBeTruthy()
+    expect((await S['public.admin'].c.from('nrb_salinan_akses').select('*')).error).toBeTruthy()
+    expect(idFile('')).toBe('')
+    expect(idFile('https://docs.google.com/spreadsheets/d/1de7umqK4ntQWcRKeopt-a9wyLKX6/edit#gid=0')).toBe('1de7umqK4ntQWcRKeopt-a9wyLKX6')
+    expect(idFile('https://contoh.com/x')).toBe(null)
   })
 
-  it('satu file per plant, isinya hanya data plant itu, jadwal tidak dobel', async () => {
-    await siapkan(kunci)
-    jalankan('pasang', kunci); jalankan('pasang', kunci)
-    expect(pemicu).toHaveLength(1)
-    expect(Object.values(berkas).map(b => b.nama)).toEqual(['Lemah Abang', 'Ngoro', 'Gresik', 'Cibitung'].map(n => `NRB ${n} - salinan data`))
+  it('tiap plant memasang sendiri; isinya hanya data plant itu dan jadwal tidak dobel', async () => {
+    for (const p of ['public', 'ngoro', 'gresik']) { await siapkan(p); jalankan(p, 'pasang'); jalankan(p, 'pasang'); expect(proyek[p].pemicu).toHaveLength(1); expect(JSON.stringify(jawab)).not.toMatch(/628123/) }
+    expect(Object.values(berkas).map(b => b.nama)).toEqual(['Lemah Abang', 'Ngoro', 'Gresik'].map(n => `NRB ${n} - salinan data`))
     const [r] = isi('Lemah Abang', 'Request')
     expect(r).toMatchObject({ Pemohon: 'Agus LA', Kode: 'BRG-1', 'Nama barang': 'Bearing 6204 ZZ', Qty: 4, 'No SRL': 'SRL-1', 'Qty datang': 4, 'Qty diserahkan': 4 })
     expect(r['Tanggal butuh']).toBeInstanceOf(Date)
@@ -211,28 +228,56 @@ describe('Salinan ke Spreadsheet', () => {
     expect(isi('Lemah Abang', 'Katalog').find(x => x.Kode == 'BRG-1').Stock).toBe(77)
     expect(isi('Ngoro', 'Katalog').find(x => x.Kode == 'BRG-1').Stock).toBe(12)
     expect(isi('Gresik', 'Katalog').find(x => x.Kode == '000123')['Nama barang']).toBe('=Baut') // nol di depan utuh, bukan rumus
-    expect(JSON.stringify(jawab)).not.toMatch(/628123/) // nomor WA tidak ikut disalin
   })
 
   it('jam berikutnya hanya mengunduh yang berubah; data yang hilang dari aplikasi tetap tersimpan sebagai arsip', async () => {
-    await siapkan(kunci)
-    jalankan('salin', kunci)
-    expect(panggilan).toEqual(['nrb_salinan_versi'])
+    await siapkan('ngoro')
+    jalankan('ngoro', 'salin')
+    expect(panggilan).toEqual(['nrb_salinan_versi', 'nrb_salinan_lapor'])
     await db.exec(`delete from ngoro.serahterima; delete from ngoro.kedatangan; delete from ngoro.item where kode = 'BRG-1'`)
-    await siapkan(kunci)
-    jalankan('salin', kunci)
-    expect(panggilan.every(p => p == 'nrb_salinan_versi' || p.includes('|ngoro|'))).toBe(true)
+    await siapkan('ngoro')
+    jalankan('ngoro', 'salin'); jalankan('ngoro', 'salin')
     const r = isi('Ngoro', 'Request')
     expect(r).toHaveLength(2)
     expect(r.find(x => x.Kode == 'BRG-1')).toMatchObject({ Qty: 9, 'Catatan arsip': 'Sudah tidak ada di aplikasi' })
     expect(isi('Ngoro', 'Serah terima')).toHaveLength(1)
-    jalankan('salin', kunci)
-    expect(isi('Ngoro', 'Request')).toHaveLength(2)
   })
 
-  it('kunci diganti: skrip berhenti dengan pesan jelas dan salinan lama tidak hilang', async () => {
-    const n = isi('Lemah Abang', 'Request').length
-    expect(() => jalankan('salin', 'kunci-lama')).toThrow(/KUNCI salah/)
-    expect(isi('Lemah Abang', 'Request')).toHaveLength(n)
+  it('status dan tautan tampil di aplikasi plant itu saja', async () => {
+    const url = 'https://docs.google.com/spreadsheets/d/1de7umqK4ntQWcRKeopt/edit'
+    expect(lapor.at(-1)[2]).toBe('Berhasil')
+    expect((await klien(db).rpc('nrb_salinan_lapor', { p_kunci: proyek.ngoro.kunci, p_url: url, p_status: 'Berhasil' })).error).toBe(null)
+    expect(await S['ngoro.admin'].api.salinan()).toMatchObject({ url, status: 'Berhasil' })
+    expect((await S['gresik.admin'].api.salinan()).url).toBe('')
+    await klien(db).rpc('nrb_salinan_lapor', { p_kunci: proyek.ngoro.kunci, p_url: 'javascript:alert(1)', p_status: 'Berhasil' })
+    expect((await S['ngoro.admin'].api.salinan()).url).toBe(url)
   })
+
+  it('file yang sudah ada: hanya lembar terpilih yang ditambah, lembar lain dengan nama sama tidak tertimpa', async () => {
+    const b = buku('File Gresik'), id = b.getId()
+    b.insertSheet('Katalog').getRange(1, 1, 1, 2).setValues([['Catatan', 'Saya']])
+    proyek.gresik.props = {}
+    await siapkan('gresik')
+    expect(() => jalankan('gresik', 'salin', { file: id, lembar: ['Request', 'Katalog'] })).toThrow(/sudah berisi data lain/)
+    expect(b.getSheets().map(s => s.nama)).toEqual(['Info NRB', 'Katalog', 'Request'].sort((x, y) => b.getSheets().findIndex(s => s.nama == x) - b.getSheets().findIndex(s => s.nama == y)))
+    expect(b.getSheetByName('Katalog').d[0].slice(0, 2)).toEqual(['Catatan', 'Saya'])
+    expect(lapor.at(-1)[2]).toMatch(/^Gagal\. Katalog/)
+  })
+
+  it('kunci diganti atau dihentikan: skrip lama langsung mati, salinan lama tidak hilang, plant lain tidak terganggu', async () => {
+    const n = isi('Lemah Abang', 'Request').length
+    const lama = proyek.public.kunci
+    await S['public.admin'].api.salinan('buat')
+    expect((await klien(db).rpc('nrb_salinan_versi', { p_kunci: lama })).error).toBeTruthy()
+    expect(() => jalankan('public', 'salin', { kunci: 'kunci-lama' })).toThrow(/tidak berlaku/)
+    expect(isi('Lemah Abang', 'Request')).toHaveLength(n)
+    expect(await S['ngoro.admin'].api.salinan('putus')).toMatchObject({ ada: false })
+    expect((await klien(db).rpc('nrb_salinan_versi', { p_kunci: proyek.ngoro.kunci })).error).toBeTruthy()
+    expect((await klien(db).rpc('nrb_salinan_versi', { p_kunci: proyek.gresik.kunci })).error).toBe(null)
+  })
+
+  it('pemasangan ulang tidak memutus salinan yang sudah berjalan', async () => {
+    await db.exec(SQL)
+    expect((await klien(db).rpc('nrb_salinan_versi', { p_kunci: proyek.gresik.kunci })).data.nama).toBe('Gresik')
+  }, 60000)
 })
