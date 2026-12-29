@@ -3,6 +3,7 @@ import nrbMark from '../assets/nrb-mark.svg'
 import { useThemeColor } from '../lib/themeColor'
 import { UkuranSwitch } from './UkuranSwitch'
 import { PLANT } from '../config'
+import { daftarPlant } from '../lib/plant'
 
 const ORDER = ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']
 
@@ -13,7 +14,7 @@ const groupByRole = users =>
 
 // Masuk. Jalur database (signIn + loadUsers): pilih nama dari daftar pengguna aktif, lalu PIN angka.
 // Jalur lokal (onPick): pilih pengguna saja, hanya untuk pengembangan.
-export function Login({ users = [], onPick, signIn, loadUsers }) {
+export function Login({ users = [], onPick, signIn, loadUsers, loadPlants, plant, onPlant, onNama }) {
   useThemeColor()
   const [uid, setUid] = useState('')
   const [pw, setPw] = useState('')
@@ -44,6 +45,22 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
     }
     return () => { live = false }
   }, [signIn, loadUsers])
+
+  // Pilihan plant: hanya tampil bila databasenya berisi lebih dari satu plant
+  const [plants, setPlants] = useState(() => (loadPlants ? daftarPlant.baca() : []))
+  useEffect(() => {
+    if (!loadPlants) return
+    let live = true
+    loadPlants().then(a => {
+      if (!live) return
+      if (!a.length) return // gagal dimuat atau hanya satu plant: biarkan seperti terakhir
+      setPlants(a)
+      daftarPlant.simpan(a)
+      const p = a.find(x => x.kode == plant)
+      if (a.length > 1 && p) onNama?.(p)
+    }, () => {})
+    return () => { live = false }
+  }, [loadPlants, plant, onNama])
 
   const roles = groupByRole(list || [])
 
@@ -90,8 +107,13 @@ export function Login({ users = [], onPick, signIn, loadUsers }) {
       <img className="login-mark" src={nrbMark} width="58" height="56" alt="" decoding="async" />
       <h1 className="login-t">NRB</h1>
       <p className="login-sub">Nota Request Barang</p>
-      {PLANT ? <p className="login-plant">{PLANT}</p> : null}
+      {PLANT && plants.length < 2 ? <p className="login-plant">{PLANT}</p> : null}
       <form className="login-card" onSubmit={submit} noValidate>
+        {plants.length > 1 ? (
+          <div className="login-pl" role="group" aria-label="Plant">
+            {plants.map(p => <button key={p.kode} type="button" aria-pressed={p.kode == plant} onClick={() => p.kode != plant && onPlant(p)}>{p.nama}</button>)}
+          </div>
+        ) : null}
         {err ? <div className="login-err" role="alert">{err}</div> : null}
         {signIn && loadErr ? (
           <div className="login-err" role="alert">

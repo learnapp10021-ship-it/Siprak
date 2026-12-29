@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { API_URL as URL_, SUPABASE_URL, SUPABASE_KEY, DEMO_OK } from '../config'
 import { createSupaApi, newTx as newTxSupa } from './supa'
+import { ASAL, KODE } from './plant'
 const KEY = import.meta.env.VITE_API_KEY || ''
 
 // Backend yang dipakai: Supabase (utama) > Apps Script (lama) > demo lokal (hanya jika diizinkan).
@@ -23,7 +24,10 @@ export const CONFIG_ERROR = unsafeKey
     ? 'Database belum dikonfigurasi. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY saat build.'
     : ''
 const supa = SUPA && !unsafeKey
-  ? createSupaApi(createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } }))
+  ? createSupaApi(createClient(SUPABASE_URL, SUPABASE_KEY, {
+    db: { schema: KODE },
+    auth: { persistSession: true, autoRefreshToken: true, ...(KODE === ASAL ? {} : { storageKey: 'nrb-sesi-' + KODE }) },
+  }), { plant: KODE })
   : null
 // Pengguna wajib login (Supabase Auth) bila memakai Supabase.
 export const AUTH = supa

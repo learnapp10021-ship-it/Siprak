@@ -1,5 +1,7 @@
 # Pasang NRB untuk plant lain
 
+> Untuk menambah plant di dalam aplikasi dan database yang sama (Ngoro, Gresik), pakai [`MULTI-PLANT.md`](MULTI-PLANT.md). Panduan di bawah hanya untuk pemasangan yang benar-benar terpisah.
+
 Satu plant = satu database Supabase + satu project Vercel. **Kodenya cukup satu**: semua plant memakai repo ini, jadi setiap perbaikan otomatis sampai ke semua plant. Data tiap plant terpisah total.
 
 Yang dibutuhkan: akun Supabase, akun Vercel yang terhubung ke GitHub ini, dan daftar nama penggunanya.

@@ -1,7 +1,8 @@
+import { kunci } from './plant'
 // Outbox: transaksi yang sudah dikirim tetapi belum pasti hasilnya disimpan di perangkat.
 // Tujuannya satu: pengiriman ulang SELALU memakai ID transaksi yang sama, bahkan setelah halaman
 // dimuat ulang atau tombol ditekan lagi, sehingga server dapat mengenali dan tidak menulis dua kali.
-const K = 'siprak.outbox.v1'
+const K = kunci('siprak.outbox.v1')
 const MAX_AGE = 24 * 3600e3
 const REUSE_MS = 30 * 60e3
 

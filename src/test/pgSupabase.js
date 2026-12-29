@@ -24,8 +24,10 @@ export async function projectKosong() {
 }
 
 const q = c => '"' + String(c).replace(/"/g, '""') + '"'
-export function klien(db) {
+// schema: sama dengan opsi db.schema di supabase-js (plant tambahan)
+export function klien(db, schema = 'public') {
   let user = ''
+  const S = q(schema)
   const jalan = fn => db.transaction(async t => {
     await t.query(`select set_config('request.jwt.claims', $1, true)`, [user ? JSON.stringify({ email: user + '@login.siprak.app', role: 'authenticated' }) : ''])
     await t.exec(`set local role ${user ? 'authenticated' : 'anon'}`)
@@ -45,13 +47,13 @@ export function klien(db) {
       then(ok, no) {
         return jalan(async x => {
           const p = []
-          if (op === 'select') return (await x.query(`select ${kolom} from public.${q(t)}${where(p)}${urut} limit ${hi - lo + 1} offset ${lo}`, p)).rows
+          if (op === 'select') return (await x.query(`select ${kolom} from ${S}.${q(t)}${where(p)}${urut} limit ${hi - lo + 1} offset ${lo}`, p)).rows
           if (op === 'insert') {
             const ks = Object.keys(isi[0])
-            return (await x.query(`insert into public.${q(t)} (${ks.map(q).join(',')}) values ${isi.map(r => '(' + ks.map(k => (p.push(r[k]), '$' + p.length)).join(',') + ')').join(',')}`, p)).rows
+            return (await x.query(`insert into ${S}.${q(t)} (${ks.map(q).join(',')}) values ${isi.map(r => '(' + ks.map(k => (p.push(r[k]), '$' + p.length)).join(',') + ')').join(',')}`, p)).rows
           }
           const set = op === 'update' ? Object.entries(isi).map(([k, v]) => (p.push(v), `${q(k)} = $${p.length}`)).join(', ') : ''
-          const sql = (op === 'update' ? `update public.${q(t)} set ${set}` : `delete from public.${q(t)}`) + where(p) + (balik ? ' returning *' : '')
+          const sql = (op === 'update' ? `update ${S}.${q(t)} set ${set}` : `delete from ${S}.${q(t)}`) + where(p) + (balik ? ' returning *' : '')
           return (await x.query(sql, p)).rows
         }).then(ok, no)
       },
@@ -60,10 +62,12 @@ export function klien(db) {
   }
   return {
     from,
+    schema: s => { const k = klien(db, s); k._masuk(user); return k },
+    _masuk: u => { user = u },
     rpc: (fn, args = {}) => jalan(async x => {
       const ks = Object.keys(args)
-      const r = (await x.query(`select * from public.${q(fn)}(${ks.map((k, i) => `${q(k)} => $${i + 1}`).join(', ')})`, ks.map(k => (args[k] && typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k])))).rows
-      return fn === 'login_users' ? r : r[0]?.[fn]
+      const r = (await x.query(`select * from ${S}.${q(fn)}(${ks.map((k, i) => `${q(k)} => $${i + 1}`).join(', ')})`, ks.map(k => (args[k] && typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k])))).rows
+      return ['login_users', 'nrb_plants'].includes(fn) ? r : r[0]?.[fn]
     }),
     auth: {
       getSession: async () => ({ data: { session: user ? { user: { email: user + '@login.siprak.app' } } : null }, error: null }),

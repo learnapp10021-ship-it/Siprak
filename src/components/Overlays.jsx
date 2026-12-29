@@ -1,3 +1,4 @@
+import { PLANT } from '../config'
 import { useState } from 'react'
 import { TABS, useApp } from '../store'
 import { Pill, copyText } from './ui'
@@ -19,7 +20,7 @@ export function Drawer({ cnt }) {
     <>
       <div className="scrim" onClick={close} />
       <Dialog as="aside" className="drawer" label="Menu">
-        <div className="dh"><b>{me.n}</b><small>{me.role}, {me.dept}</small></div>
+        <div className="dh"><b>{me.n}</b><small>{me.role}, {me.dept}{PLANT ? ', ' + PLANT : ''}</small></div>
         {tabs.map(t => (
           <button key={t[0]} className="mi" aria-current={t[0] == ui.tab ? 'true' : undefined} onClick={() => setUi({ tab: t[0], menu: false, eu: null })}>
             {t[1]}{cnt[t[0]] ? ' (' + cnt[t[0]] + ')' : ''}

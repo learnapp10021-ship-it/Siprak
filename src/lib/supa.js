@@ -16,6 +16,7 @@ import { actions } from './actions'
 import { createMasterCache } from './masterCache'
 import { PERM, BIND } from './perm'
 import { cleanMaster } from './utils'
+import { ASAL } from './plant'
 
 export const TABLES = {
   U: { t: 'users', key: 'id' },
@@ -48,8 +49,13 @@ const PAGE = 1000
 const MAX_ATTEMPTS = 4
 export const AUTH_DOMAIN = 'login.siprak.app'
 
-export const emailOf = (id, domain = AUTH_DOMAIN) => `${String(id).trim().toLowerCase()}@${domain}`
-export const idOf = email => String(email || '').split('@')[0]
+// Akun plant tambahan berawalan kode plantnya (ngoro.andi@...), jadi akun satu plant tidak dikenali plant lain. Aturan yang sama ditegakkan di database.
+const awalan = plant => (plant && plant !== ASAL ? plant + '.' : '')
+export const emailOf = (id, domain = AUTH_DOMAIN, plant = ASAL) => `${awalan(plant)}${String(id).trim().toLowerCase()}@${domain}`
+export const idOf = (email, plant = ASAL) => {
+  const n = String(email || '').split('@')[0], a = awalan(plant)
+  return n.startsWith(a) ? n.slice(a.length) : ''
+}
 
 const nowStr = () => {
   const d = new Date(Date.now() + 7 * 3600e3) // WIB
@@ -71,9 +77,9 @@ function errOf(error, ctx) {
   return e
 }
 
-export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}) {
+export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache, plant = ASAL } = {}) {
   // Cache master di perangkat (IndexedDB). masterCache: null = nonaktif (tes); tidak diisi = bawaan per proyek.
-  const mcache = masterCache === undefined ? createMasterCache(String((client && client.supabaseUrl) || 'default'), { need: DEFAULT_COLS.M }) : masterCache
+  const mcache = masterCache === undefined ? createMasterCache(String((client && client.supabaseUrl) || 'default') + (plant === ASAL ? '' : '#' + plant), { need: DEFAULT_COLS.M }) : masterCache
   let memMaster = null // { mver, rows } baris master mentah terakhir (seq ikut) yang diketahui sesuai mver itu
   let memStok = null // { sver, rows } isi tabel stok terakhir
   let loadedSver = null
@@ -83,12 +89,13 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     const { data, error } = await client.auth.getSession()
     if (error) throw errOf(error, 'sesi')
     const u = data?.session?.user
-    return u ? { id: idOf(u.email) } : null
+    const id = u && idOf(u.email, plant)
+    return id ? { id } : null
   }
   async function signIn(id, pin) {
     const uid = String(id || '').trim().toLowerCase()
     if (!uid || !pin) return { ok: false, err: 'Isi ID pengguna dan PIN.' }
-    const { error } = await client.auth.signInWithPassword({ email: emailOf(uid, domain), password: String(pin) })
+    const { error } = await client.auth.signInWithPassword({ email: emailOf(uid, domain, plant), password: String(pin) })
     if (error) {
       const m = /invalid login|credentials/i.test(error.message) ? 'ID atau PIN salah.' : /rate|too many/i.test(error.message) ? 'Terlalu banyak percobaan. Tunggu beberapa menit.' : 'Tidak bisa masuk: ' + error.message
       return { ok: false, err: m }
@@ -114,8 +121,15 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
       .filter(u => u && u.id)
       .map(u => ({ id: String(u.id), n: String(u.n ?? u.id), dept: String(u.dept ?? ''), role: String(u.role ?? '') }))
   }
+  // Daftar plant untuk layar login. Database dengan satu plant (fungsi belum dipasang): daftar kosong, pilihan plant tidak ditampilkan.
+  async function plants() {
+    if (typeof client.schema !== 'function') return []
+    const { data, error } = await client.schema(ASAL).rpc('nrb_plants')
+    if (error) return []
+    return (Array.isArray(data) ? data : []).filter(p => p && p.kode && p.nama).map(p => ({ kode: String(p.kode), nama: String(p.nama) }))
+  }
   function onAuth(cb) {
-    const { data } = client.auth.onAuthStateChange((_e, s) => cb(s?.user ? { id: idOf(s.user.email) } : null))
+    const { data } = client.auth.onAuthStateChange((_e, s) => cb(s?.user && idOf(s.user.email, plant) ? { id: idOf(s.user.email, plant) } : null))
     return () => data?.subscription?.unsubscribe?.()
   }
 
@@ -649,5 +663,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache } = {}
     }
   }
 
-  return { sync, write, newTx, session, signIn, setPin, signOut, loginUsers, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, monitorAlasanList, monitorAlasanSet, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, setPin, signOut, loginUsers, plants, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, monitorAlasanList, monitorAlasanSet, dbUsage, backupNow, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
 }

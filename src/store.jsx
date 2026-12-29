@@ -5,6 +5,7 @@ import { makeSel } from './lib/selectors'
 import { actions } from './lib/actions'
 import * as api from './lib/api'
 import { outbox } from './lib/outbox'
+import { KODE, gantiPlant, kunci, simpanPlant } from './lib/plant'
 import { TODAY, refreshToday } from './lib/utils'
 import { POLL_MS } from './config'
 import { incomingNotes } from './lib/notes'
@@ -44,7 +45,7 @@ const initialUi = {
 }
 
 // Sesi masuk (sementara tanpa kata sandi): id pengguna diingat di perangkat ini.
-const SESSION_KEY = 'siprak.me'
+const SESSION_KEY = kunci('siprak.me')
 const readSession = () => {
   try { return localStorage.getItem(SESSION_KEY) || '' } catch { return '' }
 }
@@ -55,7 +56,7 @@ const writeSession = id => {
   } catch { /* mode privat: abaikan */ }
 }
 // Cache lokal: aplikasi langsung tampil dari data terakhir, lalu disegarkan dari server di belakang layar.
-const CACHE_KEY = 'siprak.cache.v2'
+const CACHE_KEY = kunci('siprak.cache.v2')
 const readCache = () => {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY))
@@ -428,7 +429,7 @@ export function AppProvider({ children, initialUi: init }) {
 
   if (api.CONFIG_ERROR) return <Boot state="error" err={api.CONFIG_ERROR} />
   if (AUTH && authed == 'checking') return <Boot state="loading" />
-  if (AUTH && authed == 'out') return <Login signIn={signIn} loadUsers={AUTH.loginUsers} />
+  if (AUTH && authed == 'out') return <Login signIn={signIn} loadUsers={AUTH.loginUsers} loadPlants={AUTH.plants} plant={KODE} onPlant={gantiPlant} onNama={simpanPlant} />
   if (boot.state != 'ready' || !db)
     return <Boot state={boot.state == 'error' ? 'error' : 'loading'} err={boot.err} retry={() => { setBoot({ state: 'loading', err: '' }); load() }} />
   if (!me && db.U.length) return <Login users={db.U} onPick={login} />

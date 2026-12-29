@@ -145,3 +145,9 @@
   .po-h li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
   :root:root #app main .po-h .lnk{text-decoration:none;min-height:44px}
 }
+
+/* ---------- Pilihan plant di layar login ---------- */
+.login-pl{display:flex;gap:4px;margin:0 0 14px;padding:4px;border-radius:12px;background:var(--soft)}
+.login-pl button{flex:1 1 auto;min-width:0;white-space:nowrap;min-height:44px;padding:4px 6px;border:0;border-radius:9px;background:none;color:var(--mut);font:inherit;font-size:15px;font-weight:540;line-height:1.2;cursor:pointer;transition:background-color .14s,color .14s}
+.login-pl button[aria-pressed=true]{background:var(--paper);color:var(--brand);font-weight:620;box-shadow:0 1px 3px rgba(16,24,40,.14)}
+.login-pl button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
