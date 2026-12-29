@@ -45,22 +45,29 @@ export function UserSheet({ pin: simpanPin = setPin }) {
   const { db, ui, setUi, me, act, toast } = useApp()
   const nw = ui.eu == 'new'
   const wh = me.role == 'Admin Warehouse'
-  const u = nw ? { n: '', id: '', role: 'User', boss: '', dept: wh ? ui.ud : me.dept } : db.U.find(x => x.id == ui.eu)
+  const u = nw ? { n: '', id: '', role: 'User', boss: '', dept: wh ? ui.ud || DEPTS[0] : me.dept } : db.U.find(x => x.id == ui.eu)
   const deps = [...new Set([...DEPTS, 'Warehouse', u.dept].filter(Boolean))] // departemen yang dilayani (nilai lama pengguna lama tetap bisa dilihat)
   const roles = wh ? ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse'] : ['User', 'Atasan', 'Admin Dept']
   const bos = db.U.filter(x => x.role == 'Atasan' && x.id != u.id && (wh || x.dept == u.dept))
   const ttl = ui.self ? 'Profil saya' : nw ? 'Tambah pengguna' : 'Ubah pengguna'
-  const [f, setF] = useState({ p: nw && simpanPin ? pinAcak() : '', n: u.n, e: u.id, w: disp(db.HP[u.id]), r: u.role, b: u.boss || '', d: u.dept, a: !u.off })
+  const [f, setF] = useState({ p: nw && simpanPin ? pinAcak() : '', n: u.n, e: u.id, w: disp(db.HP[u.id]), r: u.role, b: u.boss || (nw && bos.length == 1 ? bos[0].id : ''), d: u.dept, a: !u.off })
   const set = (k, v) => setF(s => ({ ...s, [k]: v }))
+  // Pengguna baru: departemen mengikuti role (tim warehouse selalu Warehouse), tetap bisa diubah
+  const gantiRole = r => setF(s => {
+    const w = x => /Warehouse$/.test(x)
+    return { ...s, r, d: nw && w(r) != w(s.r) ? (w(r) ? 'Warehouse' : DEPTS[0]) : s.d }
+  })
   const [jadi, setJadi] = useState(false)
   const close = () => setUi({ eu: null, self: false })
   const save = async () => {
     if (simpanPin && f.p && !PIN_OK.test(f.p)) { toast('PIN harus 3 sampai 6 angka.', true); return }
     if (simpanPin && nw && !f.p) { toast('Isi PIN 3 sampai 6 angka untuk pengguna baru.', true); return }
+    if (!f.n.trim()) { toast('Isi nama.', true); return }
+    if (!ui.self && f.r == 'User' && !f.b) { toast(bos.length ? 'Pilih atasan untuk User.' : 'Belum ada Atasan di departemen ini. Tambahkan Atasan dulu.', true); return }
     const id = nw ? idBaru(db, f.n) : u.id
     const ok = await act('saveUser', {
       mode: nw ? 'new' : 'edit', self: ui.self, id, n: f.n.trim(), rawWa: f.w.trim(),
-      role: f.r, boss: f.b, dept: wh ? f.d.trim() : undefined,
+      role: f.r, boss: f.r == 'User' ? f.b : u.boss || '', dept: wh ? f.d.trim() : undefined,
       active: nw || ui.self || u.id == ui.me ? undefined : f.a, me,
       // versi baris yang sedang dilihat: jika orang lain sudah mengubahnya, simpan ditolak (tidak menimpa)
       baseV: nw ? undefined : u._v,
@@ -68,7 +75,7 @@ export function UserSheet({ pin: simpanPin = setPin }) {
     if (!ok) return
     if (simpanPin && f.p) {
       const r = await simpanPin(id, f.p)
-      if (!r.ok) { toast(`Data ${f.n.trim()} tersimpan, tetapi PIN belum: ${r.err}`, true); if (nw) setUi({ eu: id }); return }
+      if (!r.ok) { toast(`Data ${f.n.trim()} tersimpan, tetapi PIN belum: ${/PIN harus 6 angka/.test(r.err) ? 'database masih meminta 6 angka. Isi PIN 6 angka, atau jalankan pasang-3-plant.sql terbaru.' : r.err}`, true); if (nw) setUi({ eu: id }); return }
       if (!ui.self) { setJadi(true); return } // PIN tidak bisa dilihat lagi: tampilkan sampai ditutup sendiri
       toast('PIN Anda sudah diganti.')
     }
@@ -103,20 +110,25 @@ export function UserSheet({ pin: simpanPin = setPin }) {
               </span>
             </label>
           ) : null}
-          <label>No. WhatsApp untuk pengingat<input inputMode="tel" value={f.w} onChange={e => set('w', e.target.value)} placeholder="08xxxxxxxxxx" /></label>
+          <label>No. WhatsApp (opsional, untuk pengingat)<input inputMode="tel" value={f.w} onChange={e => set('w', e.target.value)} placeholder="08xxxxxxxxxx" /></label>
           {!ui.self && (
             <>
               <div className="grid">
                 <label>Role
-                  <select value={f.r} onChange={e => set('r', e.target.value)}>{roles.map(r => <option key={r}>{r}</option>)}</select>
+                  <select value={f.r} onChange={e => gantiRole(e.target.value)}>{roles.map(r => <option key={r}>{r}</option>)}</select>
                 </label>
-                <label>Atasan (wajib untuk User)
-                  <select value={f.b} onChange={e => set('b', e.target.value)}>
-                    <option value="">Tidak ada</option>
-                    {bos.map(b => <option key={b.id} value={b.id}>{b.n}</option>)}
-                  </select>
-                </label>
+                {f.r == 'User' && bos.length ? (
+                  <label>Atasan yang menyetujui
+                    <select value={f.b} onChange={e => set('b', e.target.value)}>
+                      <option value="">Pilih atasan</option>
+                      {bos.map(b => <option key={b.id} value={b.id}>{b.n}</option>)}
+                    </select>
+                  </label>
+                ) : null}
               </div>
+              {f.r == 'User' && !bos.length ? (
+                <p className="usr-info" role="note">User butuh Atasan untuk menyetujui request, dan departemen ini belum punya. <button type="button" className="lnk" onClick={() => set('r', 'Atasan')}>Buat sebagai Atasan</button></p>
+              ) : null}
               {wh && (
                 <label>Departemen
                   <input list="dl" value={f.d} onChange={e => set('d', e.target.value)} placeholder="Pilih atau ketik departemen baru" />

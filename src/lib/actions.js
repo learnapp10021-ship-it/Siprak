@@ -97,12 +97,11 @@ export const actions = {
       const e = String(id || email || '').trim().toLowerCase() || idBaru(d, n)
       if (!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(e)) return { err: 'ID login hanya boleh huruf, angka, titik, atau strip.' }
       if (d.U.find(u => String(u.id).toLowerCase() == e)) return { err: 'ID login sudah dipakai. Pilih yang lain.' }
-      if (!w) return { err: 'Nomor WhatsApp wajib diisi untuk pengguna baru.' }
       if (role == 'User' && !boss) return { err: 'Pilih atasan untuk user, supaya request bisa disetujui.' }
       const dp = me.role == 'Admin Warehouse' ? dept : me.dept
       if (!dp) return { err: 'Isi departemen.' }
       d.U.push({ id: e, n, dept: dp, role, boss: boss || '' })
-      d.HP[e] = w
+      if (w) d.HP[e] = w
       return { ok: 'Pengguna ditambahkan.' }
     }
     if (!self && role == 'User' && !boss) return { err: 'Pilih atasan untuk user, supaya request bisa disetujui.' }
