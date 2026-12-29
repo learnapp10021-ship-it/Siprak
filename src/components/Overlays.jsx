@@ -36,8 +36,10 @@ export function Drawer({ cnt }) {
   )
 }
 
-// PIN acak 6 angka yang tidak mudah ditebak
-export const pinAcak = () => { for (;;) { const p = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'); if (!/^(.)\1{5}$/.test(p) && !['123456', '654321'].includes(p)) return p } }
+// PIN 3-6 angka; aturan yang sama ditegakkan di database (nrb_akun_tulis)
+export const PIN_OK = /^\d{3,6}$/
+const MUDAH = ['123', '321', '1234', '4321', '12345', '54321', '123456', '654321']
+export const pinAcak = () => { for (;;) { const p = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000).padStart(3, '0'); if (!/^(.)\1+$/.test(p) && !MUDAH.includes(p)) return p } }
 
 export function UserSheet({ pin: simpanPin = setPin }) {
   const { db, ui, setUi, me, act, toast } = useApp()
@@ -53,8 +55,8 @@ export function UserSheet({ pin: simpanPin = setPin }) {
   const [jadi, setJadi] = useState(false)
   const close = () => setUi({ eu: null, self: false })
   const save = async () => {
-    if (simpanPin && f.p && !/^\d{6}$/.test(f.p)) { toast('PIN harus 6 angka.', true); return }
-    if (simpanPin && nw && !f.p) { toast('Isi PIN 6 angka untuk pengguna baru.', true); return }
+    if (simpanPin && f.p && !PIN_OK.test(f.p)) { toast('PIN harus 3 sampai 6 angka.', true); return }
+    if (simpanPin && nw && !f.p) { toast('Isi PIN 3 sampai 6 angka untuk pengguna baru.', true); return }
     const id = nw ? idBaru(db, f.n) : u.id
     const ok = await act('saveUser', {
       mode: nw ? 'new' : 'edit', self: ui.self, id, n: f.n.trim(), rawWa: f.w.trim(),
@@ -94,9 +96,9 @@ export function UserSheet({ pin: simpanPin = setPin }) {
         <div className="f">
           <label>Nama<input value={f.n} onChange={e => set('n', e.target.value)} /></label>
           {simpanPin ? (
-            <label>{nw ? 'PIN login (6 angka)' : 'PIN baru (kosongkan kalau tidak diganti)'}
+            <label>{nw ? 'PIN login (3 sampai 6 angka)' : 'PIN baru (kosongkan kalau tidak diganti)'}
               <span className="pin-b">
-                <input inputMode="numeric" autoComplete="off" maxLength={6} value={f.p} placeholder="6 angka" onChange={e => set('p', e.target.value.replace(/\D/g, ''))} />
+                <input inputMode="numeric" autoComplete="off" maxLength={6} value={f.p} placeholder="3 sampai 6 angka" onChange={e => set('p', e.target.value.replace(/\D/g, ''))} />
                 <button type="button" className="btn alt" onClick={() => set('p', pinAcak())}>Acak</button>
               </span>
             </label>

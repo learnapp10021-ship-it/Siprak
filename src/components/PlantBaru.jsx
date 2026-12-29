@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { plantLain } from '../lib/api'
 import { useApp } from '../store'
-import { pinAcak } from './Overlays'
+import { PIN_OK, pinAcak } from './Overlays'
 import { copyText } from './ui'
 
 // Admin Warehouse plant asal menyiapkan admin pertama plant lain. Kartu hilang sendiri setelah semua plant punya admin.
@@ -45,8 +45,8 @@ function Baris({ p, api, toast, onJadi }) {
   return (
     <form className="pln-f f" onSubmit={buat}>
       <label>Nama admin {p.nama}<input value={n} onChange={e => setN(e.target.value)} placeholder="Nama lengkap" autoComplete="off" /></label>
-      <label>PIN {p.nama} (6 angka)<input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="off" /></label>
-      <button className="btn" disabled={busy || !n.trim() || pin.length != 6}>{busy ? 'Membuat…' : 'Buat admin'}</button>
+      <label>PIN {p.nama} (3 sampai 6 angka)<input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="off" /></label>
+      <button className="btn" disabled={busy || !n.trim() || !PIN_OK.test(pin)}>{busy ? 'Membuat…' : 'Buat admin'}</button>
     </form>
   )
 }

@@ -15,4 +15,4 @@ end $$;
 revoke all on function public.nrb_admin_pertama(text, text, text) from public, anon, authenticated;
 notify pgrst, 'reload schema';
 
-select 'Pemasangan selesai. Langkah berikutnya: select nrb_admin_pertama(''Nama Admin'', ''PIN 6 angka'');' as hasil;
+select 'Pemasangan selesai. Langkah berikutnya: select nrb_admin_pertama(''Nama Admin'', ''PIN 3-6 angka'');' as hasil;

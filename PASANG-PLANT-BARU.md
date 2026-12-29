@@ -10,7 +10,7 @@ Yang dibutuhkan: akun Supabase, akun Vercel yang terhubung ke GitHub ini, dan da
 
 1. **New project**. Nama bebas, misalnya `nrb-cibitung`. Region: Singapore.
 2. Buka **SQL Editor**, tempel seluruh isi `supabase/pasang-plant-baru.sql`, tekan **Run**. Hasil akhirnya harus "Pemasangan selesai".
-3. Masih di SQL Editor, buat Admin Warehouse pertama (ganti nama dan PIN 6 angka):
+3. Masih di SQL Editor, buat Admin Warehouse pertama (ganti nama dan PIN 3 sampai 6 angka):
 
    ```sql
    select nrb_admin_pertama('Nama Admin', '000000');

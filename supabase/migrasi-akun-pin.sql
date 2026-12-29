@@ -10,8 +10,8 @@ create or replace function public.nrb_akun_tulis(p_id text, p_pin text) returns 
 language plpgsql security definer set search_path = '' as $$
 declare v_email text := lower(btrim(p_id)) || '@login.siprak.app'; v_uid uuid;
 begin
-  if p_pin is null or p_pin !~ '^[0-9]{6}$' then raise exception 'PIN harus 6 angka.'; end if;
-  if p_pin ~ '^(.)\1{5}$' or p_pin in ('123456', '654321') then raise exception 'PIN terlalu mudah ditebak. Pakai kombinasi lain.'; end if;
+  if p_pin is null or p_pin !~ '^[0-9]{3,6}$' then raise exception 'PIN harus 3 sampai 6 angka.'; end if;
+  if p_pin ~ '^(.)\1+$' or p_pin in ('123', '321', '1234', '4321', '12345', '54321', '123456', '654321') then raise exception 'PIN terlalu mudah ditebak. Pakai kombinasi lain.'; end if;
   select u.id into v_uid from auth.users u where u.email = v_email limit 1;
   if v_uid is null then
     v_uid := gen_random_uuid();
