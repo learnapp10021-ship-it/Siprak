@@ -98,6 +98,7 @@ export const newTx = supa ? newTxSupa : newTxAS
 
 // Buat/ganti PIN login pengguna (hanya jalur Supabase)
 export const setPin = supa ? supa.setPin : null
+export const plantLain = supa ? { daftar: supa.plantTanpaAdmin, buat: supa.buatAdminPlant } : null
 
 // Unggahan laporan QAD (hanya jalur Supabase; fungsinya dijalankan server dan membatasi ke Admin Warehouse).
 export const qad = supa ? { kedatangan: supa.uploadKedatangan, serah: supa.uploadSerah } : null

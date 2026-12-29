@@ -5,7 +5,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 
 // Tiruan lingkungan project Supabase kosong: peran, skema auth/extensions, dan auth.jwt()
 const LINGKUNGAN = `
-create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create role authenticator noinherit login; create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 create schema auth; create schema extensions; grant usage on schema public, extensions, auth to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;

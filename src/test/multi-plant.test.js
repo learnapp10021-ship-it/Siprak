@@ -59,7 +59,8 @@ describe('Tiga plant dalam satu database', () => {
       foreach t in array array['users','master','request','item'] loop execute format('create policy auth_select on public.%I for select to authenticated using (true)', t); end loop; end $$;`)
     sebelum = await isiTabel('public')
     const r = await db.exec(SQL)
-    expect(r.at(-1).rows).toEqual([{ hasil: 'Selesai: Lemah Abang, Ngoro, Gresik' }]) // tidak ada "PERLU DICEK"
+    expect(r.at(-1).rows).toEqual([{ hasil: 'Selesai: Lemah Abang, Ngoro, Gresik' }]) // tidak ada "PERLU DICEK" maupun langkah manual
+    await masuk('public', 'yani', '570214')
     for (const p of ['ngoro', 'gresik']) {
       await db.query(`select ${p}.nrb_admin_pertama('Admin ${p}', '739164', 'admin')`)
       expect((await masuk(p, 'admin', '739164')).ok).toBe(true)
@@ -137,11 +138,37 @@ describe('Tiga plant dalam satu database', () => {
     expect((await snap('public.yani')).M.some(x => x.k.startsWith('NEW-'))).toBe(false)
   })
 
+  it('schema plant terbuka otomatis tanpa menutup yang sudah terbuka; bila tidak diizinkan, hasilnya memberi langkah manual', async () => {
+    const isi = async () => (await db.query(`select c from pg_roles r, unnest(r.rolconfig) c where rolname = 'authenticator'`)).rows.map(x => x.c)
+    expect(await isi()).toEqual(['pgrst.db_schemas=public, ngoro, gresik'])
+    await db.exec(`create schema lain; alter role authenticator set pgrst.db_schemas = 'public, lain, sudahdihapus'`)
+    await db.exec(SQL)
+    expect(await isi()).toEqual(['pgrst.db_schemas=public, lain, ngoro, gresik']) // schema yang tidak ada dibuang: bisa mematikan API
+    await db.exec('alter role authenticator rename to lainnya')
+    expect((await db.exec(SQL)).at(-1).rows.map(x => x.hasil).join()).toMatch(/LANGKAH MANUAL/)
+    await db.exec('alter role lainnya rename to authenticator')
+  }, 60000)
+
   it('dijalankan ulang: aman, data dan akun tidak berubah', async () => {
     const a = [await isiTabel('public'), await isiTabel('ngoro')]
     await db.exec(SQL)
     expect([await isiTabel('public'), await isiTabel('ngoro')]).toEqual(a)
     expect((await masuk('ngoro', 'admin', '739164')).ok).toBe(true)
+  }, 60000)
+
+  it('admin pertama plant baru dibuat dari aplikasi, sekali saja, hanya oleh Admin Warehouse plant asal', async () => {
+    await db.query(`select nrb_pasang_plant('karawang', 'Karawang')`)
+    const a = S['public.admin'].api
+    expect(await a.plantTanpaAdmin()).toEqual([{ kode: 'karawang', nama: 'Karawang', admin: false }])
+    expect(await S['public.yani'].api.plantTanpaAdmin()).toEqual([])
+    expect(await S['ngoro.admin'].api.plantTanpaAdmin()).toEqual([])
+    for (const s of ['public.yani', 'ngoro.admin']) expect((await S[s].c.schema('public').rpc('nrb_plant_admin', { p_plant: 'karawang', p_nama: 'X', p_pin: '739164' })).error).toBeTruthy()
+    expect((await a.buatAdminPlant('karawang', 'Rudi', '123456')).err).toMatch(/mudah ditebak/)
+    expect(await a.buatAdminPlant('karawang', 'Rudi Hartono', '739164')).toEqual({ ok: true })
+    expect((await masuk('karawang', 'rudi', '739164')).ok).toBe(true)
+    for (const p of ['karawang', 'ngoro']) expect((await a.buatAdminPlant(p, 'Rudi Hartono', '918273')).err).toMatch(/sudah punya admin/)
+    expect((await a.buatAdminPlant('auth', 'X', '918273')).ok).toBe(false)
+    await db.exec(`drop schema karawang cascade; delete from nrb_plant where skema = 'karawang'`)
   }, 60000)
 
   it('plant keempat cukup satu perintah; kode yang berbahaya ditolak', async () => {

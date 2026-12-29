@@ -37,7 +37,7 @@ export function Drawer({ cnt }) {
 }
 
 // PIN acak 6 angka yang tidak mudah ditebak
-const pinAcak = () => { for (;;) { const p = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'); if (!/^(.)\1{5}$/.test(p) && !['123456', '654321'].includes(p)) return p } }
+export const pinAcak = () => { for (;;) { const p = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'); if (!/^(.)\1{5}$/.test(p) && !['123456', '654321'].includes(p)) return p } }
 
 export function UserSheet({ pin: simpanPin = setPin }) {
   const { db, ui, setUi, me, act, toast } = useApp()

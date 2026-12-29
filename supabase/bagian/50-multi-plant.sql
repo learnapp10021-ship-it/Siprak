@@ -64,6 +64,55 @@ begin
 end $$;
 revoke all on function public.nrb_pasang_bagi(text) from public, anon, authenticated;
 
+-- Membuka schema semua plant untuk aplikasi (sama dengan mengisi "Exposed schemas" di dashboard). Schema yang sudah terbuka dipertahankan.
+-- Setelah ini daftar schema diatur dari sini, bukan dari dashboard. Kembali ke pengaturan dashboard:
+--   alter role authenticator reset pgrst.db_schemas; notify pgrst, 'reload config';
+create or replace function public.nrb_buka_schema() returns text language plpgsql set search_path = '' as $$
+declare lama text; semua text;
+begin
+  select split_part(c, '=', 2) into lama from pg_catalog.pg_roles r, unnest(r.rolconfig) c where r.rolname = 'authenticator' and c like 'pgrst.db_schemas=%';
+  select string_agg(s, ', ' order by o) into semua from (
+    select s, min(o) as o from (
+      select btrim(x, ' "') as s, n as o from unnest(string_to_array(coalesce(lama, 'public, graphql_public'), ',')) with ordinality y(x, n)
+      union all select p.skema, 100 + p.urut from public.nrb_plant p) z
+    where s <> '' and to_regnamespace(quote_ident(s)) is not null group by s) w;
+  execute format('alter role authenticator set pgrst.db_schemas = %L', semua);
+  perform pg_notify('pgrst', 'reload config');
+  perform pg_notify('pgrst', 'reload schema');
+  return semua;
+exception when others then return null; -- tidak diizinkan: diisi manual di dashboard
+end $$;
+revoke all on function public.nrb_buka_schema() from public, anon, authenticated;
+
+-- Admin pertama plant lain dibuat dari aplikasi oleh Admin Warehouse plant asal, HANYA selama plant itu belum punya admin.
+create or replace function public.nrb_plant_status() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare p record; ada boolean; hasil jsonb := '[]';
+begin
+  if public.nrb_peran() is distinct from 'Admin Warehouse' then raise exception 'Hanya Admin Warehouse.' using errcode = '42501'; end if;
+  for p in select * from public.nrb_plant where skema <> 'public' order by urut loop
+    execute format('select exists (select 1 from %I.users where role = ''Admin Warehouse'' and coalesce("off", '''') <> ''Y'')', p.skema) into ada;
+    hasil := hasil || jsonb_build_array(jsonb_build_object('kode', p.skema, 'nama', p.nama, 'admin', ada));
+  end loop;
+  return hasil;
+end $$;
+create or replace function public.nrb_plant_admin(p_plant text, p_nama text, p_pin text) returns text language plpgsql security definer set search_path = '' as $$
+declare x jsonb; klaim text := current_setting('request.jwt.claims', true);
+begin
+  perform pg_advisory_xact_lock(hashtext('nrb-plant-admin'));
+  select v into x from jsonb_array_elements(public.nrb_plant_status()) v where v ->> 'kode' = p_plant;
+  if x is null then raise exception 'Plant tidak dikenal.'; end if;
+  if (x ->> 'admin')::boolean then raise exception 'Plant % sudah punya admin. Pengguna lain ditambah oleh admin plant itu.', x ->> 'nama' using errcode = '42501'; end if;
+  -- pemanggil bukan pengguna plant tujuan: identitasnya dilepas hanya selama admin pertama dibuat (hak sudah diperiksa di atas)
+  perform set_config('request.jwt.claims', '', true);
+  execute format('select %I.nrb_admin_pertama($1, $2)', p_plant) using p_nama, p_pin;
+  perform set_config('request.jwt.claims', coalesce(klaim, ''), true);
+  return btrim(p_nama);
+end $$;
+revoke all on function public.nrb_plant_status() from public, anon;
+revoke all on function public.nrb_plant_admin(text, text, text) from public, anon;
+grant execute on function public.nrb_plant_status() to authenticated;
+grant execute on function public.nrb_plant_admin(text, text, text) to authenticated;
+
 -- 4) Pemasang satu plant. Menambah plant keempat cukup: select nrb_pasang_plant('cibitung', 'Cibitung');  Aman diulang.
 create or replace function public.nrb_pasang_plant(p_kode text, p_nama text) returns text
 language plpgsql set search_path = '' as $PASANG$
@@ -90,7 +139,8 @@ begin
   -- ID pengguna plant asal tidak boleh menyerupai akun plant ini (mencegah pengambilalihan akun)
   execute format('alter table public.users drop constraint if exists %I', 'nrb_bukan_' || p_kode);
   execute format('alter table public.users add constraint %I check (lower(id) not like %L)', 'nrb_bukan_' || p_kode, p_kode || '.%');
-  return 'Plant ' || btrim(p_nama) || ' siap. Buat adminnya: select ' || p_kode || '.nrb_admin_pertama(''Nama Admin'', ''PIN 6 angka'');';
+  perform public.nrb_buka_schema();
+  return 'Plant ' || btrim(p_nama) || ' siap. Buat adminnya di aplikasi: menu Pengguna.';
 end $PASANG$;
 revoke all on function public.nrb_pasang_plant(text, text) from public, anon, authenticated;
 
@@ -235,6 +285,9 @@ notify pgrst, 'reload schema';
 -- 7) Hasil: "PERLU DICEK" berarti tabel atau fungsi plant asal itu mungkin masih bisa dipakai akun plant lain
 select 'Selesai: ' || string_agg(nama, ', ' order by urut) as hasil from public.nrb_plant
 union all
+select 'LANGKAH MANUAL: tambahkan schema plant di Integrations > Data API > Settings > Exposed schemas'
+where not exists (select 1 from pg_roles r, unnest(r.rolconfig) c where r.rolname = 'authenticator' and c like 'pgrst.db_schemas=%ngoro%gresik%')
+union all
 select 'PERLU DICEK: tabel ' || c.relname from pg_class c
 where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm') and has_table_privilege('authenticated', c.oid, 'select')
   and (not c.relrowsecurity or exists (select 1 from pg_policies y where y.schemaname = 'public' and y.tablename = c.relname and y.permissive = 'PERMISSIVE'
@@ -242,4 +295,4 @@ where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', '
 union all
 select 'PERLU DICEK: fungsi ' || f.proname from pg_proc f
 where f.pronamespace = 'public'::regnamespace and f.prosecdef and f.prorettype <> 'trigger'::regtype and has_function_privilege('authenticated', f.oid, 'execute')
-  and f.prosrc !~ 'nrb_(peran|caller|butuh_admin|wa_butuh_wh)\(' and f.proname not in ('nrb_plants', 'login_users', 'nrb_peran', 'nrb_caller', 'nrb_dept_pengguna', 'nrb_uid', 'nrb_set_pin', 'nrb_salinan', 'nrb_salinan_versi', 'nrb_salinan_lapor');
+  and f.prosrc !~ 'nrb_(peran|caller|butuh_admin|wa_butuh_wh)\(' and f.proname not in ('nrb_plants', 'login_users', 'nrb_peran', 'nrb_caller', 'nrb_dept_pengguna', 'nrb_uid', 'nrb_set_pin', 'nrb_salinan', 'nrb_salinan_versi', 'nrb_salinan_lapor', 'nrb_plant_admin');

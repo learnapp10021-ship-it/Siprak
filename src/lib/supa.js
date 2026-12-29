@@ -116,12 +116,25 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache, plant
   // Daftar pengguna aktif untuk layar login (rpc boleh dipanggil tanpa login). Hanya id, nama, dept, role.
   async function loginUsers() {
     const { data, error } = await client.rpc('login_users')
-    if (error) throw errOf(error, 'daftar pengguna')
+    if (error) {
+      if (error.code === 'PGRST106' || /invalid schema/i.test(error.message || '')) throw Object.assign(new Error('Plant ini belum dibuka di Supabase. Tambahkan schema "' + plant + '" di Integrations > Data API > Settings > Exposed schemas.'), { jelas: true })
+      throw errOf(error, 'daftar pengguna')
+    }
     return (Array.isArray(data) ? data : [])
       .filter(u => u && u.id)
       .map(u => ({ id: String(u.id), n: String(u.n ?? u.id), dept: String(u.dept ?? ''), role: String(u.role ?? '') }))
   }
   // Daftar plant untuk layar login. Database dengan satu plant (fungsi belum dipasang): daftar kosong, pilihan plant tidak ditampilkan.
+  // Plant yang belum punya admin, dan pembuat admin pertamanya (hanya Admin Warehouse plant asal; dicek database). [] = tidak ada / belum dipasang.
+  async function plantTanpaAdmin() {
+    if (plant !== ASAL) return []
+    const { data, error } = await client.rpc('nrb_plant_status')
+    return error || !Array.isArray(data) ? [] : data.filter(p => !p.admin)
+  }
+  async function buatAdminPlant(kode, nama, pin) {
+    const { error } = await client.rpc('nrb_plant_admin', { p_plant: kode, p_nama: nama, p_pin: pin })
+    return error ? { ok: false, err: error.message || 'Admin gagal dibuat.' } : { ok: true }
+  }
   async function plants() {
     if (typeof client.schema !== 'function') return []
     const { data, error } = await client.schema(ASAL).rpc('nrb_plants')
@@ -672,5 +685,5 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache, plant
     }
   }
 
-  return { sync, write, newTx, session, signIn, setPin, signOut, loginUsers, plants, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, monitorAlasanList, monitorAlasanSet, dbUsage, backupNow, salinan, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
+  return { sync, write, newTx, session, signIn, setPin, signOut, loginUsers, plants, plantTanpaAdmin, buatAdminPlant, uploadKedatangan, uploadSerah, monitorImport, monitorList, monitorDokList, monitorDokSet, monitorAlasanList, monitorAlasanSet, dbUsage, backupNow, salinan, exportTables, waGet, waSet, waTest, waHasil, waLog, waKedatangan, onAuth, _readAll: readAll }
 }

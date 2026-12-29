@@ -9,21 +9,18 @@ Satu alamat aplikasi dan satu database. Di layar login, orang memilih plantnya d
 
 Mengubah nama atau lead time barang di satu plant otomatis berlaku di semua plant.
 
-## A. Pasang di database (sekali, di laptop, di luar jam sibuk)
+## A. Pasang di database (sekali, di luar jam sibuk)
 
 1. Buka aplikasi sebagai admin, menu **Penyimpanan**, tekan **Unduh backup (Excel)**.
 2. Supabase, project SIPRAK, **SQL Editor**. Tempel seluruh isi `supabase/pasang-3-plant.sql`, tekan **Run**. Bila muncul peringatan "destructive", itu karena aturan akses lama diganti; lanjutkan.
-   Hasilnya harus `Selesai: Lemah Abang, Ngoro, Gresik`. Bila ada baris `PERLU DICEK`, jangan lanjut dulu: tabel atau fungsi itu mungkin masih bisa dibuka plant lain.
-3. **Integrations > Data API > Settings**, bagian **Exposed schemas**: tambahkan `ngoro` dan `gresik`, simpan. Jangan hapus `public`.
-4. Kembali ke SQL Editor, buat admin tiap plant (ganti nama dan PIN 6 angka):
+3. Lihat hasilnya:
+   - `Selesai: Lemah Abang, Ngoro, Gresik`: beres.
+   - `LANGKAH MANUAL`: buka **Integrations > Data API > Settings**, tambahkan `ngoro` dan `gresik` di **Exposed schemas** tanpa menghapus `public`.
+   - `PERLU DICEK`: jangan lanjut dulu. Tabel atau fungsi itu mungkin masih bisa dibuka plant lain.
+4. Di aplikasi, login sebagai Admin Warehouse Lemah Abang, menu **Pengguna**, bagian **Siapkan plant lain**: isi nama admin Ngoro dan Gresik, lalu kirim PIN-nya.
+5. Pastikan **Authentication > Sign In / Providers > Allow new users to sign up** di Supabase mati.
 
-   ```sql
-   select ngoro.nrb_admin_pertama('Nama Admin Ngoro', '000000');
-   select gresik.nrb_admin_pertama('Nama Admin Gresik', '000000');
-   ```
-
-5. Pastikan **Authentication > Sign In / Providers > Allow new users to sign up** mati.
-6. Buka aplikasi. Pilihan plant sudah muncul. Admin tiap plant menambah penggunanya di menu **Pengguna**.
+Setelah itu daftar schema dikelola lewat SQL, bukan dashboard. Mengembalikannya: `alter role authenticator reset pgrst.db_schemas; notify pgrst, 'reload config';` lalu isi Exposed schemas di dashboard.
 
 Berkas SQL ini sudah memuat `migrasi-akun-pin.sql` dan `migrasi-kunci-akses.sql`. Bila satu bagian gagal, semuanya dibatalkan dan database tetap seperti semula.
 
@@ -45,10 +42,9 @@ Diperbarui tiap jam, dan hanya bagian yang berubah yang diunduh. Request, kedata
 
 ```sql
 select nrb_pasang_plant('cibitung', 'Cibitung');
-select cibitung.nrb_admin_pertama('Nama Admin', '000000');
 ```
 
-Lalu tambahkan `cibitung` di Exposed schemas.
+Lalu buat adminnya di menu **Pengguna** seperti langkah A.4.
 
 ## Batasan
 

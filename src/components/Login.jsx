@@ -7,6 +7,8 @@ import { daftarPlant } from '../lib/plant'
 
 const ORDER = ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']
 
+const pesanMuat = e => (e && e.jelas ? e.message : 'Daftar pengguna tidak bisa dimuat. Periksa koneksi, lalu coba lagi.')
+
 const groupByRole = users =>
   [...new Set([...ORDER, ...users.map(u => u.role)])]
     .map(r => [r, users.filter(u => u.role == r).sort((a, b) => String(a.n).localeCompare(String(b.n)))])
@@ -31,7 +33,7 @@ export function Login({ users = [], onPick, signIn, loadUsers, loadPlants, plant
     setLoadErr('')
     return loadUsers().then(
       a => setList(a),
-      () => setLoadErr('Daftar pengguna tidak bisa dimuat. Periksa koneksi, lalu coba lagi.')
+      e => setLoadErr(pesanMuat(e))
     )
   }, [signIn, loadUsers])
 
@@ -40,7 +42,7 @@ export function Login({ users = [], onPick, signIn, loadUsers, loadPlants, plant
     if (signIn && loadUsers) {
       loadUsers().then(
         a => live && setList(a),
-        () => live && setLoadErr('Daftar pengguna tidak bisa dimuat. Periksa koneksi, lalu coba lagi.')
+        e => live && setLoadErr(pesanMuat(e))
       )
     }
     return () => { live = false }
@@ -128,6 +130,7 @@ export function Login({ users = [], onPick, signIn, loadUsers, loadPlants, plant
             autoComplete="current-password" inputMode={signIn ? 'numeric' : undefined} pattern={signIn ? '[0-9]*' : undefined}
           />
         )}
+        {signIn && list && !list.length && plants.length > 1 ? <p className="login-kosong">Plant ini belum punya pengguna. Admin Warehouse {plants[0].nama} membuat admin pertamanya di menu Pengguna.</p> : null}
         <button type="submit" className="login-btn" disabled={busy || (signIn && (list === null || !!loadErr))}>{busy ? 'Memeriksa…' : 'Login'}</button>
       </form>
       <div className="login-uk"><span>Ukuran huruf</span><UkuranSwitch terang /></div>

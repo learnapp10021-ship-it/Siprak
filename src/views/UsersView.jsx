@@ -1,3 +1,4 @@
+import { PlantBaru } from '../components/PlantBaru'
 import { useDeferredValue, useState } from 'react'
 import { useApp } from '../store'
 import { Hd, Pill, Filters, AddBar, Empty } from '../components/ui'
@@ -25,6 +26,7 @@ export function VUsr() {
     <>
       {sw}
       <Hd t="Pengguna" s={l.length + ' pengguna. Ketuk untuk mengubah.'} />
+      {wh ? <PlantBaru /> : null}
       {wh ? <WaFonnte /> : null}
       <AddBar onClick={() => setUi({ eu: 'new', self: false })}>+ Tambah pengguna</AddBar>
       <Filters q={ui.uq} setQ={v => setUi({ uq: v })} placeholder="Cari nama atau email" active={wh && d ? 1 : 0}>
