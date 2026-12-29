@@ -137,8 +137,11 @@ export function createSupaApi(client, { domain = AUTH_DOMAIN, masterCache, plant
   }
   async function plants() {
     if (typeof client.schema !== 'function') return []
-    const { data, error } = await client.schema(ASAL).rpc('nrb_plants')
-    if (error) return []
+    let r = await client.schema(ASAL).rpc('nrb_plants')
+    // gangguan sesaat (jaringan, database baru dimuat ulang) dicoba sekali lagi; galat tetap dilempar supaya penyebabnya terlihat
+    if (r.error && r.error.code !== 'PGRST202') { await new Promise(ok => setTimeout(ok, 1500)); r = await client.schema(ASAL).rpc('nrb_plants') }
+    const { data, error } = r
+    if (error) throw errOf(error, 'daftar plant')
     return (Array.isArray(data) ? data : []).filter(p => p && p.kode && p.nama).map(p => ({ kode: String(p.kode), nama: String(p.nama) }))
   }
   function onAuth(cb) {

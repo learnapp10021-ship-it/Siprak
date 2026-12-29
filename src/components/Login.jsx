@@ -3,6 +3,7 @@ import nrbMark from '../assets/nrb-mark.svg'
 import { useThemeColor } from '../lib/themeColor'
 import { UkuranSwitch } from './UkuranSwitch'
 import { PLANT } from '../config'
+import { BUILD_ID, adaVersiBaru, idServer } from '../lib/versi'
 import { daftarPlant } from '../lib/plant'
 
 const ORDER = ['User', 'Atasan', 'Admin Dept', 'Admin Warehouse', 'Spv Warehouse']
@@ -49,20 +50,31 @@ export function Login({ users = [], onPick, signIn, loadUsers, loadPlants, plant
   }, [signIn, loadUsers])
 
   // Pilihan plant: hanya tampil bila databasenya berisi lebih dari satu plant
+  const [info, setInfo] = useState('')
   const [plants, setPlants] = useState(() => (loadPlants ? daftarPlant.baca() : []))
   useEffect(() => {
     if (!loadPlants) return
     let live = true
     loadPlants().then(a => {
       if (!live) return
+      setInfo(a.length ? `${a.length} plant` : 'daftar plant kosong')
       if (!a.length) return // gagal dimuat atau hanya satu plant: biarkan seperti terakhir
       setPlants(a)
       daftarPlant.simpan(a)
       const p = a.find(x => x.kode == plant)
       if (a.length > 1 && p) onNama?.(p)
-    }, () => {})
+    }, e => live && setInfo(e?.code == 'PGRST202' ? 'daftar plant belum terpasang di database' : `daftar plant gagal dimuat (${e?.code || 'jaringan'})`))
     return () => { live = false }
   }, [loadPlants, plant, onNama])
+  // Belum ada yang diisi di layar login, jadi versi lama dari simpanan perangkat aman diganti langsung (sekali per versi).
+  useEffect(() => {
+    if (!import.meta.env.PROD || !signIn) return
+    idServer().then(s => {
+      if (!adaVersiBaru(BUILD_ID, s)) return
+      try { if (sessionStorage.getItem('nrb.versi') === s) return; sessionStorage.setItem('nrb.versi', s) } catch { return }
+      location.reload()
+    })
+  }, [signIn])
 
   const roles = groupByRole(list || [])
 
@@ -134,6 +146,7 @@ export function Login({ users = [], onPick, signIn, loadUsers, loadPlants, plant
         <button type="submit" className="login-btn" disabled={busy || (signIn && (list === null || !!loadErr))}>{busy ? 'Memeriksa…' : 'Login'}</button>
       </form>
       <div className="login-uk"><span>Ukuran huruf</span><UkuranSwitch terang /></div>
+      {signIn && info ? <p className="login-v">Versi {BUILD_ID} · {info}</p> : null}
       </div>
     </div>
   )
