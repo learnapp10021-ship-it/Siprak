@@ -2,41 +2,137 @@ import { useDeferredValue, useState } from 'react'
 import { useApp } from '../store'
 import { Hd, Confirm, Empty, Pill, ReqCard, TabStatus, useMore } from '../components/ui'
 import { CekSrl, useMonitorIdx } from '../components/CekSrl'
+import { Dialog } from '../components/Dialog'
 import { cocokkan } from '../lib/cocok'
 import { D, TODAY, days, sum } from '../lib/utils'
 import { useMedia } from '../lib/useMedia'
 
-function HoldRow({ i, m }) {
+// Menahan satu barang: alasan diisi di dialog, jadi daftar tidak penuh kotak alasan
+function TahanSheet({ i, onClose }) {
   const { sel, act } = useApp()
   const [a, setA] = useState('')
+  const m = sel.mi(i.kode)
+  const simpan = async e => {
+    e.preventDefault()
+    if (await act('tahan', i.id, a.trim())) onClose()
+  }
   return (
-    <div className="item">
-      <div className="between"><span>{sel.pemohonName(sel.RQ(i.req))}, {i.qty} {m.sat}</span><small>{i.req}</small></div>
-      {i.tahan ? (
-        <>
-          <div className="lbl t-warn">Ditahan: {i.alasan}</div>
-          <div className="acts"><button className="btn alt" onClick={() => act('lepas', i.id)}>Lepas tahan</button></div>
-        </>
-      ) : (
-        <>
-        {i.alasan ? <div className="lbl t-warn">{i.alasan}</div> : null}
-        <div className="acts">
-          <input value={a} onChange={e => setA(e.target.value)} placeholder="Alasan menahan" style={{ flex: 1 }} />
-          <button className="btn alt" onClick={() => act('tahan', i.id, a.trim())}>Tahan</button>
+    <>
+      <div className="scrim" onClick={onClose} />
+      <Dialog label="Tahan barang">
+        <h2>Tahan barang</h2>
+        <p className="mut">{m.n}, {i.qty} {m.sat} untuk {sel.pemohonName(sel.RQ(i.req))}. Barang tidak ikut ERO sampai dilepas.</p>
+        <form onSubmit={simpan}>
+          <div className="f"><label>Alasan<input value={a} onChange={e => setA(e.target.value)} placeholder="Contoh: menunggu ukuran dari teknisi" /></label></div>
+          <div className="acts">
+            <button type="button" className="btn alt" onClick={onClose}>Batal</button>
+            <button type="submit" className="btn grow" disabled={!a.trim()}>Tahan</button>
+          </div>
+        </form>
+      </Dialog>
+    </>
+  )
+}
+
+// Keadaan satu barang di pool: label pendek, keterangan panjang di bawahnya
+const keadaan = i =>
+  i.tahan ? ['t-warn', 'Ditahan', i.alasan]
+    : i.alasan ? ['t-warn', /^Dikeluarkan /.test(i.alasan) ? 'Dikembalikan' : 'Catatan', i.alasan.replace(/^Dikeluarkan /, 'oleh ')]
+      : i.datang < TODAY ? ['t-bad', 'Terlewat', '']
+        : ['', 'Siap', '']
+
+// Isian nomor SRL, sama untuk HP dan desktop
+function IsiSrl({ no, setNo, ro, setRo, est, setEst, ready }) {
+  return (
+    <>
+      <label>No. SRL dari ERO<input id="po-srl" value={no} onChange={e => setNo(e.target.value)} placeholder="SRL-2611-003" autoComplete="off" /></label>
+      <CekPool no={no} items={ready} />
+      <div className="po-2">
+        <label>No. RO (opsional)<input value={ro} onChange={e => setRo(e.target.value)} placeholder="Nomor RO" /></label>
+        <label>Estimasi datang (opsional)<input type="date" min={TODAY} value={est} onChange={e => setEst(e.target.value)} />{est ? <small className="mut">{D(est)}</small> : null}</label>
+      </div>
+    </>
+  )
+}
+
+// Bawa kolom nomor SRL ke tengah layar (tidak tertutup tombol bawah), lalu buka papan ketik
+const keNomor = () => {
+  const el = document.getElementById('po-srl')
+  el?.scrollIntoView?.({ block: 'center' })
+  el?.focus({ preventScroll: true })
+}
+
+// HP: satu daftar untuk dicentang sekaligus dibaca saat mengisi ERO. Barang yang sama digabung dengan total qty.
+function PoolHp({ groups, p, off, flip, ready, isi, setTahan, simpan }) {
+  const { sel, act } = useApp()
+  const held = p.filter(i => i.tahan)
+  const Baris = ({ i, banyak }) => {
+    const m = sel.mi(i.kode), who = sel.pemohonName(sel.RQ(i.req)), [c, l, k] = keadaan(i)
+    return (
+      <li className="po-i">
+        <label>
+          <input type="checkbox" checked={!off.includes(i.id)} onChange={() => flip(i.id)} aria-label={'Ikut SRL: ' + who + ', ' + m.n} />
+          <span>
+            {banyak ? null : <b>{m.n}</b>}
+            <small className="mut">{banyak ? '' : i.kode + ' · '}{who}</small>
+            <small className="mut">{i.req} · <span className={i.datang < TODAY ? 't-bad-tx' : ''}>{i.datang < TODAY ? 'terlewat' : 'butuh'} {D(i.datang)}</span></small>
+          </span>
+          <b className="po-q">{i.qty} {m.sat}</b>
+          {k ? <small className="po-k"><Pill t={c}>{l}</Pill> {k}</small> : null}
+        </label>
+        <button type="button" className="lnk" onClick={() => setTahan(i)} aria-label={'Tahan ' + m.n + ', ' + who}>Tahan</button>
+      </li>
+    )
+  }
+  const siap = groups.map(([k, a]) => [k, a.filter(i => !i.tahan)]).filter(([, a]) => a.length)
+  return (
+    <div className="po">
+      <h3 className="stp-h"><i aria-hidden="true">1</i>Input barang ini ke ERO</h3>
+      <p className="mut po-c">{ready.length} dipilih dari {p.length} request. Hapus centang bila belum mau diproses.</p>
+      {siap.length ? (
+        <div className="row po-l">
+          {siap.map(([k, a]) => a.length > 1 ? (
+            <section key={k}>
+              <div className="po-g"><span><b>{sel.mi(k).n}</b><small className="mut">{k}</small></span><b className="po-q">Total {sum(a.filter(i => !off.includes(i.id)), i => i.qty)} {sel.mi(k).sat}</b></div>
+              <ul>{a.map(i => <Baris key={i.id} i={i} banyak />)}</ul>
+            </section>
+          ) : <ul key={k}><Baris i={a[0]} /></ul>)}
         </div>
+      ) : <Empty>Semua request sedang ditahan.</Empty>}
+      {held.length ? (
+        <details className="row po-h">
+          <summary>Ditahan ({held.length})</summary>
+          <ul>
+            {held.map(i => (
+              <li key={i.id}>
+                <span><b>{sel.mi(i.kode).n}</b><small className="mut">{sel.pemohonName(sel.RQ(i.req))} · {i.req} · {i.qty} {sel.mi(i.kode).sat}</small><small>{i.alasan}</small></span>
+                <button type="button" className="lnk" onClick={() => act('lepas', i.id)} aria-label={'Lepas ' + sel.mi(i.kode).n}>Lepas</button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      {siap.length ? (
+        <>
+          <h3 className="stp-h"><i aria-hidden="true">2</i>Isi nomor SRL yang keluar</h3>
+          <div className="row"><div className="f"><IsiSrl {...isi} ready={ready} /></div></div>
+          <div className="fbar" role="group" aria-label="Simpan SRL">
+            {/* Nomor belum diisi: tombol membawa ke kolomnya, bukan menampilkan galat */}
+            <button type="button" className="btn" disabled={!ready.length} onClick={() => (isi.no.trim() ? simpan() : keNomor())}>
+              {isi.no.trim() || !ready.length ? 'Simpan SRL' : 'Isi nomor SRL'} ({ready.length} request)
+            </button>
+          </div>
         </>
-      )}
+      ) : null}
     </div>
   )
 }
 
-function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst, simpan }) {
-  const { sel, me, act } = useApp()
+function PoolGrid({ p, off, flip, setOff, ready, isi, setTahan, simpan }) {
+  const { sel, act } = useApp()
   const [fq, setFq] = useState('')
   const [fs, setFs] = useState('')
-  const [why, setWhy] = useState('')
   const dfq = useDeferredValue(fq)
-  const ready = all.filter(i => !off.includes(i.id))
   const rows = p
     .map(i => ({ i, m: sel.mi(i.kode), who: sel.pemohonName(sel.RQ(i.req)), w: days(i.appr) }))
     .sort((a, b) => ((a.i.datang || '9') < (b.i.datang || '9') ? -1 : (a.i.datang || '9') > (b.i.datang || '9') ? 1 : a.m.n.localeCompare(b.m.n)))
@@ -50,21 +146,10 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst
   const allOn = vis.length > 0 && vis.every(r => !off.includes(r.i.id))
   const tot = {}
   ready.forEach(i => (tot[i.kode] = (tot[i.kode] || 0) + +i.qty))
-  const tahan = async () => {
-    if (!ready.length) return
-    for (const i of ready) if (!(await act('tahan', i.id, why.trim()))) return
-    setWhy('')
-  }
   const toggleAll = () => setOff(o => (allOn ? [...new Set([...o, ...vis.map(r => r.i.id)])] : o.filter(x => !vis.some(r => r.i.id == x))))
   return (
     <div className="erp">
-      <h3 className="stp-h"><i aria-hidden="true">1</i>Pilih request yang masuk SRL</h3>
-      <div className="erp-bar">
-        <input className="eb-in" value={why} onChange={e => setWhy(e.target.value)} placeholder="Alasan menahan" aria-label="Alasan menahan terpilih" />
-        <button className="eb" onClick={tahan} disabled={!ready.length}>Tahan terpilih</button>
-        <span className="grow" />
-        <span className="erp-cnt">{ready.length} dipilih dari {p.length} request</span>
-      </div>
+      <h3 className="stp-h"><i aria-hidden="true">1</i>Pilih request yang masuk SRL<small className="po-n">{ready.length} dipilih dari {p.length} request</small></h3>
       <div className="erp-grid">
         <table className="egrid">
           <thead>
@@ -87,6 +172,7 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst
           <tbody>
             {rows.map(({ i, m, who, w }) => {
               const on = !i.tahan && !off.includes(i.id)
+              const [sc, sl, sk] = keadaan(i)
               return (
                 <tr key={i.id} className={(i.tahan ? 'held ' : '') + (on ? 'on' : '')}>
                   <td className="c">{i.tahan ? null : <input type="checkbox" checked={on} onChange={() => flip(i.id)} aria-label={'Ikut SRL: ' + who + ', ' + m.n} />}</td>
@@ -96,12 +182,10 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst
                   <td className="n">{i.qty} {m.sat}</td>
                   <td className={i.datang < TODAY && !i.tahan ? 'bad' : ''}>{D(i.datang)}</td>
                   <td className="n">{w} hr</td>
-                  <td>
-                    {i.tahan ? <span className="t-warn" title={i.alasan}>Ditahan: {i.alasan}</span> : null}
-                    {!i.tahan && i.alasan ? <span className="t-warn" title={i.alasan}>{i.alasan}</span> : null}
-                    {!i.tahan && !i.alasan ? (i.datang < TODAY ? <span className="t-bad">Terlewat</span> : 'Siap') : null}
-                  </td>
-                  <td className="c">{i.tahan ? <button className="eb sm" onClick={() => act('lepas', i.id)}>Lepas</button> : null}</td>
+                  <td>{sc ? <span className={sc}>{sl}</span> : sl}{sk ? <small>{sk}</small> : null}</td>
+                  <td className="c">{i.tahan
+                    ? <button className="eb sm" onClick={() => act('lepas', i.id)}>Lepas</button>
+                    : <button className="lnk po-t" onClick={() => setTahan(i)} aria-label={'Tahan ' + m.n + ', ' + who}>Tahan</button>}</td>
                 </tr>
               )
             })}
@@ -123,11 +207,8 @@ function PoolGrid({ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst
           </table>
         </div>
         <div className="erp-form">
-          <small className="mut">Input article dan total qty di kiri ke ERO, lalu isi nomor SRL yang keluar. Setelah disimpan, Admin Warehouse memvalidasi.</small>
-          <label>No. SRL dari ERO<input value={no} onChange={e => setNo(e.target.value)} placeholder="SRL-2611-003" /></label>
-          <CekPool no={no} items={ready} />
-          <label>No. RO (opsional, bila ada)<input value={ro} onChange={e => setRo(e.target.value)} placeholder="Nomor RO" /></label>
-          <label>Estimasi datang (opsional)<input type="date" min={TODAY} value={est} onChange={e => setEst(e.target.value)} />{est ? <small className="mut">{D(est)}</small> : null}</label>
+          <small className="mut">Input article dan total qty di kiri ke ERO, lalu isi nomor SRL yang keluar.</small>
+          <IsiSrl {...isi} ready={ready} />
           <button className="btn" disabled={!ready.length} onClick={simpan}>Simpan SRL ({ready.length} request)</button>
         </div>
       </div>
@@ -143,6 +224,8 @@ export function VPool() {
   const [no, setNo] = useState('')
   const [ro, setRo] = useState('')
   const [est, setEst] = useState('')
+  const [tahan, setTahan] = useState(null) // barang yang sedang diisi alasan tahannya
+  const isi = { no, setNo, ro, setRo, est, setEst }
   const d = me.dept
   const p = sel.poolAll(d)
   const all = sel.poolOf(d)
@@ -160,59 +243,17 @@ export function VPool() {
   }
   return (
     <>
-      <Hd t="Buat ERO" s="Request disetujui yang belum dibuat ERO. Urut paling mendesak." />
+      <Hd t="Buat ERO" />
       {done && (
         <div className="pool-done" role="status">
           <span><b>{done.no} tersimpan.</b> {done.n} request menunggu validasi Admin Warehouse.</span>
           <span><button className="btn alt" onClick={() => setUi({ tab: 'kon' })}>Lihat di SRL</button> <button className="btn alt" onClick={() => setDone(null)}>Tutup</button></span>
         </div>
       )}
-      {groups.length > 0 && wide && <PoolGrid {...{ p, all, off, flip, setOff, no, setNo, ro, setRo, est, setEst, simpan }} />}
-      {groups.length > 0 && !wide && (
-        <div className="row eropanel">
-          <b>{new Set(ready.map(i => i.kode)).size} barang dari {new Set(ready.map(i => i.req)).size} request siap dibuat di ERO</b><br />
-          <small className="mut">1. Input article dan qty di bawah ke ERO. 2. Simpan nomor SRL di sini. Admin Warehouse akan memvalidasi barang di SRL itu; yang tidak sesuai bisa dikeluarkan dan kembali ke Pool ini.</small>
-          <table className="pool-sum">
-            <tbody>
-              {Object.entries(ready.reduce((t, i) => ((t[i.kode] = (t[i.kode] || 0) + +i.qty), t), {})).map(([k, q]) => (
-                <tr key={k}><td><b>{k}</b><small className="mut"> {sel.mi(k).n}</small></td><td>{q} {sel.mi(k).sat}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="grid">
-            <label>No. SRL dari ERO<input value={no} onChange={e => setNo(e.target.value)} placeholder="SRL-2611-003" /></label>
-            <CekPool no={no} items={ready} />
-            <label>No. RO (opsional, bila ada)<input value={ro} onChange={e => setRo(e.target.value)} placeholder="Nomor RO" /></label>
-            <label>Estimasi datang (opsional)<input type="date" min={TODAY} value={est} onChange={e => setEst(e.target.value)} />{est ? <small className="mut">{D(est)}</small> : null}</label>
-          </div>
-          <div className="acts"><button className="btn grow" onClick={simpan}>Simpan SRL</button></div>
-        </div>
-      )}
-      {groups.length > 0 && !wide && groups.map(([k, a]) => {
-        const m = sel.mi(k)
-        const ok = a.filter(i => !i.tahan)
-        const late = ok.some(i => i.datang < TODAY)
-        const wt = Math.max(...a.map(i => days(i.appr)))
-        return (
-          <div className="row" key={k}>
-            <div className="between">
-              <b>{m.n}</b>
-              <span>
-                {late && <><Pill t="t-bad">Tanggal datang terlewat</Pill>{' '}</>}
-                {wt >= 3 && <><Pill t="t-warn">Menunggu {wt} hari</Pill>{' '}</>}
-                <Pill t="t-info">{m.buf == '1' ? 'Buffer' : 'Non buffer'}</Pill>
-              </span>
-            </div>
-            <small className="mut">
-              {ok.length
-                ? `${ok.length} request siap, total ${sum(ok, i => i.qty)} ${m.sat}. Datang terawal ${D(ok.map(i => i.datang).sort()[0])}, menunggu ${wt} hari.`
-                : `Semua request ditahan (${a.length}). Belum ikut ERO sampai dilepas.`}
-            </small>
-            {a.map(i => <HoldRow key={i.id} i={i} m={m} />)}
-          </div>
-        )
-      })}
-      {!groups.length && <Empty>Pool kosong. Request yang disetujui atasan akan muncul di sini.</Empty>}
+      {groups.length > 0 && wide && <PoolGrid {...{ p, off, flip, setOff, ready, isi, setTahan, simpan }} />}
+      {groups.length > 0 && !wide && <PoolHp {...{ groups, p, off, flip, ready, isi, setTahan, simpan }} />}
+      {tahan && <TahanSheet i={tahan} onClose={() => setTahan(null)} />}
+      {!groups.length && <Empty>Tidak ada request yang perlu dibuat ERO. Request baru akan muncul di sini.</Empty>}
     </>
   )
 }

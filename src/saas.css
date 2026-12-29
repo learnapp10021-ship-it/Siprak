@@ -308,10 +308,10 @@
   :root:root #app .ipk-o small{font-size:var(--fs-sm)}
 
   /* bilah simpan menyatu dengan menu bawah, tanpa celah */
-  :root:root #app main.v-new .fbar{bottom:0;margin:16px -16px calc(-1*(84px + env(safe-area-inset-bottom,0px)));padding:12px 16px calc(66px + env(safe-area-inset-bottom,0px));gap:10px;z-index:4}
-  :root:root #app main.v-new .fbar-n{display:none}
-  :root:root #app main.v-new .fbar .btn{flex:1.5;min-height:52px;white-space:nowrap;font-size:var(--fs-md)}
-  :root:root #app main.v-new .fbar .btn.alt{flex:1}
+  :root:root #app main:is(.v-new,.v-pool) .fbar{bottom:0;margin:16px -16px calc(-1*(84px + env(safe-area-inset-bottom,0px)));padding:12px 16px calc(66px + env(safe-area-inset-bottom,0px));gap:10px;z-index:4}
+  :root:root #app main:is(.v-new,.v-pool) .fbar-n{display:none}
+  :root:root #app main:is(.v-new,.v-pool) .fbar .btn{flex:1.5;min-height:52px;white-space:nowrap;font-size:var(--fs-md)}
+  :root:root #app main:is(.v-new,.v-pool) .fbar .btn.alt{flex:1}
   :root:root body:has(.fbar) #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}
   :root:root body:has(.fbar) .savebar:not(.warn):not(.bad){bottom:calc(env(safe-area-inset-bottom,0px) + 144px)}
   :root:root #app main.v-new .ln-body .acts{gap:8px;margin-top:20px}
@@ -322,7 +322,7 @@
   :root:root #app .sheet .f{gap:14px}
   :root:root #app .sheet label{font-size:var(--fs-md);font-weight:500;color:var(--ink)}
 }
-@media(max-width:359px){:root:root #app main.v-new .fbar .btn{font-size:var(--fs-sm);padding:0 6px}}
+@media(max-width:359px){:root:root #app main:is(.v-new,.v-pool) .fbar .btn{font-size:var(--fs-sm);padding:0 6px}}
 @media(max-width:1023px){
   :root:root #app main.v-new .stok-mini{margin:10px 2px 0}
   :root:root #app main.v-new .ln-body .chips{margin:0}

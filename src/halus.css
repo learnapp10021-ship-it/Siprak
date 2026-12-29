@@ -107,3 +107,41 @@
   :root:root #app main.v-new .ln-hps .btn{border-color:transparent;background:none;box-shadow:none;color:var(--bad)}
   :root:root #app main.v-new .ln-tbh{display:block;width:100%;min-height:48px;margin-top:4px;text-align:center;text-decoration:none;font-size:var(--fs-md);font-weight:560}
 }
+
+/* ---------- Buat ERO ---------- */
+.po ul,.po-h ul{list-style:none;margin:0;padding:0}
+.po-q{white-space:nowrap;text-align:right}
+.po-n{margin-left:auto;font-size:var(--fs-sm);font-weight:450;color:var(--mut)}
+.po-2{display:grid;gap:14px}
+.t-bad-tx{color:var(--bad)}
+:root:root #app main .po-t{min-height:36px;padding:0 10px;font-size:var(--fs-sm);color:var(--mut);text-decoration:none}
+@media(min-width:1024px){
+  .po-2{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  :root:root #app .erp-form>:is(label,[role=status]){grid-column:1/-1}
+  :root:root #app main.v-pool .erp-grid{border-radius:12px}
+  :root:root #app main.v-pool .erp-grid .egrid td:nth-child(8){max-width:260px}
+  :root:root #app main.v-pool .erp-grid .egrid td:nth-child(8) small{display:block;margin-top:4px;color:var(--mut)}
+}
+@media(max-width:1023px){
+  .po .stp-h{margin-top:4px}
+  :root:root #app main .po-c{margin:-4px 0 12px}
+  :root:root #app main .po-l{padding:0 16px}
+  .po-l>*+*{border-top:1px solid var(--line)}
+  .po-i{position:relative;padding:14px 0}
+  .po-i+.po-i{border-top:1px solid var(--line)}
+  .po-i>label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;gap:2px 12px;align-items:start;color:var(--ink);cursor:pointer}
+  :root:root #app main .po-i input{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--fill)}
+  .po-i label>span,.po-g>span,.po-h li>span{display:grid;gap:3px;min-width:0}
+  .po-i small,.po-h small{font-size:var(--fs-sm)}
+  :root:root #app main .po-i b{color:var(--ink)}
+  .po-l section .po-i{min-height:86px}
+  .po-i .po-q{min-width:52px}
+  .po-k{grid-column:2/-1;margin-top:6px;color:var(--mut)}
+  :root:root #app main .po-i>.lnk{position:absolute;top:38px;right:0;min-height:44px;min-width:52px;padding:0;text-align:right;text-decoration:none;font-size:var(--fs-sm);color:var(--mut)}
+  .po-g{display:flex;justify-content:space-between;gap:12px;padding:14px 0 0}
+  :root:root #app main .po .row+.stp-h{margin-top:24px}
+  .po-h summary::after{content:"";width:9px;height:9px;margin:-5px 4px 0 auto;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg)}
+  .po-h summary{list-style:none;min-height:44px;display:flex;align-items:center;font-weight:560;cursor:pointer}
+  .po-h li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  :root:root #app main .po-h .lnk{text-decoration:none;min-height:44px}
+}
